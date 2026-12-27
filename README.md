@@ -4,7 +4,9 @@
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Revision B** adds a protected 2000 mAh pack with USB-C charging, a MAX17048 gauge and three tactile keys. A stepped graphite sensor hood and fluted flip cover frame the displays. [See the folded view](renders/closed.png).
+**Revision C** follows the TR-580 Mark VII profile. The main display sits in a low instrument bay. A 45° face carries the OLED up to the rounded sensor head. The thick lower door folds into that bay on two short pins, leaving the sensor ports exposed. The Rev B electronics, protected 2000 mAh pack, USB-C charger and three tactile keys carry over.
+
+[Front](renders/front.png) · [Side](renders/side.png) · [Folded](renders/closed.png) · [Assembly changes](ASSEMBLY.md)
 
 | Control | Action |
 |---|---|
@@ -20,9 +22,13 @@ A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) 
 * [KiCad project](electrical/Tricorder.kicad_pro) · [schematic](electrical/Tricorder.kicad_sch) · [PCB](electrical/Tricorder.kicad_pcb)
 * [Firmware](main) · [build status](https://github.com/esp-cpp/tricorder/actions/workflows/package_main.yml)
 
-The XIAO ESP32-S3 keeps native USB-C available for power, flashing and the serial console. One coax-fed antenna serves the integrated radio. Rev B uses passive Wi-Fi reception and does not associate, store SSIDs or send readings to a server. Leave the battery switch on to charge. USB can run the instrument with the switch off.
+The XIAO ESP32-S3 keeps native USB-C available for power, flashing and the serial console. One coax-fed antenna serves the integrated radio. The firmware uses passive Wi-Fi reception and does not associate, store SSIDs or send readings to a server. Leave the battery switch on to charge. USB can run the instrument with the switch off.
 
 <br clear="right">
+
+![Open profile showing the instrument bay and folding wedge](renders/profile.png)
+
+The enclosure proportions and panel layout draw on the [Factory Entertainment Mark VII front](https://factoryent.com/cdn/shop/files/IMG_5493_5429fe91-01fb-4929-b77b-793af5e2d60a.png?v=1721488091&width=1100) and [side reference](https://factoryent.com/cdn/shop/files/IMG_5496.png?v=1721161186&width=1100). The printed shell is sized around the working electronics. All renderings and model geometry here were generated in Blender.
 
 ## Firmware
 
