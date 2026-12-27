@@ -1,0 +1,2 @@
+dependencies:
+  espp/qemu: "^1.6.0"

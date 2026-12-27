@@ -231,6 +231,25 @@ for dx in (-1.27,0,1.27):
 boolean(deck,box('Hall lead relief',(33,-10,12),(4,5.2,1.6),black,.12))
 boolean(leaf,cyl('Magnet seat',(33,-111,15.3),2.2,3))
 magnet=cyl('M1 N42 4x1',(33,-111,16.15),2,1,metal,.09)
+# G. Opposed disc pairs in the bezel lands. Two more pairs face along Y
+# across the open stop, well outside the dynamic ribbon corridor.
+fixed_discs=[]
+moving_discs=[]
+for side in (-1,1):
+    x=38*side
+    boolean(deck,cyl('Catch boss',(x,-42.5,15.68),4.25,1.96,face,.28),'UNION')
+    boolean(deck,cyl('Catch seat',(x,-42.5,16.1),3.2,3.28))
+    fixed_discs.append(cyl('Closure body',(x,-42.5,15.55),3,2,metal,.075))
+    boolean(leaf,cyl('Keeper seat',(x,-82.5,17.28),3.2,2.56))
+    moving_discs.append(cyl('Closure door',(x,-82.5,16.85),3,1.5,metal,.075))
+    x=21*side
+    boolean(shell,box('Open stop',(x,-62,6.3),(11,7.7,11.2),body,.55),'UNION')
+    boolean(shell,cyl('Stop seat',(x,-65.45,6.5),4.2,2.6,side=True))
+    # Back the thin front wall above the rear cover and ahead of the PCB.
+    boolean(leaf,box('Detent backing',(x,-68.42,7.8),(10.5,1.85,8.6),face,.23),'UNION')
+    boolean(leaf,cyl('Stop seat',(x,-66.4,6.5),4.2,2.6,side=True))
+    fixed_discs.append(cyl('Detent body',(x,-65,6.5),4,1.5,metal,.07,True))
+    moving_discs.append(cyl('Detent door',(x,-66.85,6.5),4,1.5,metal,.07,True))
 keys=[]
 for i,x in enumerate((-20.32,0,20.32)):
     y=-35.56
@@ -383,7 +402,10 @@ for part in wake_parts:
         assert not tree(part,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),part.name
 for obstacle in (leaf,pcb,*remote):
     assert not tree(magnet,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),obstacle.name
-fixed=[tree(o,Matrix.Identity(4)) for o in (deck,shell,*keys,*wake_parts)]
+for disc in fixed_discs+moving_discs:
+    for obstacle in (shell,deck,leaf,lid,pcb,*keys,*remote):
+        assert not tree(disc,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),(disc.name,obstacle.name)
+fixed=[tree(o,Matrix.Identity(4)) for o in (deck,shell,*keys,*wake_parts,*fixed_discs)]
 gaps=[]
 pivot=Matrix.Translation((0,-62.5,17.5))
 b.context.view_layer.update()
@@ -393,13 +415,16 @@ for deg in range(181):
     foil=BVHTree.FromPolygons(verts,faces,epsilon=.15)
     assert not any(foil.overlap(ob) for ob in fixed),('fixed flex',deg)
     gaps.append((motion @ magnet.location-hall.location).length)
-    for part in (leaf,lid,magnet,*remote):
+    for part in (leaf,lid,magnet,*moving_discs,*remote):
         moving=tree(part,motion)
         assert not foil.overlap(moving),("moving flex",deg,part.name)
         assert not any(moving.overlap(ob) for ob in fixed),(part.name,deg)
 assert abs(gaps[-1]-5.85)<.01 and min(gaps)==gaps[-1] and gaps[160]>15
 print('Hall center distances at closed, 20 degrees open and open',gaps[-1],gaps[160],gaps[0])
-print('Hinge sweep passed')
+for i,(a,d) in enumerate(zip(fixed_discs,moving_discs)):
+    if i%2==0: assert abs((motion @ d.location-a.location).length-2.6)<.01
+    else: assert abs((d.location-a.location).length-1.85)<.01
+print('Hinge sweep and both pairs of magnetic catches passed')
 open_flex=cable(0)
 # Reuse the actual inlay coordinates in millimetres on an A4 sheet.
 def ink(o):
@@ -438,6 +463,7 @@ b.context.preferences.filepaths.save_version=0
 b.ops.wm.save_as_mainfile(filepath=str(root/'mechanical/Tricorder.blend'),compress=True)
 def render(name):
     s.render.filepath=str(root/'renders'/(name+'.png'));b.ops.render.render(write_still=True)
+if '--geometry-only' in sys.argv: sys.exit(0)
 render('survey')
 original=cam.matrix_world.copy()
 cam.location=(0,-42,500);cam.rotation_euler=(0,0,0)
