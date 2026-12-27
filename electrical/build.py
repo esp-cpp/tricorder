@@ -9,16 +9,23 @@ def add(ref,name,signals,positions,pins=''):
     assert len(nets)==len(positions)
 def dip(x,y,w,n):
     return [(x,y+2*i) for i in range(n)]+[(x+w,y+2*i) for i in reversed(range(n))]
-add('U1','XIAO-ESP32S3','DC RST - CS SDA SCL TX_KEY HOLD CLK RF MOSI V33 GND -',dip(18,2,12,7),'D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 3V3 GND 5V')
+add('U1','XIAO-ESP32S3','DC RST - CS SDA SCL DIN WS CLK BCLK MOSI V33 GND -',dip(18,2,12,7),'D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 3V3 GND 5V')
 for i,name in enumerate(['SSD1306','SHT31','BH1750','LIS3DH']):
     add('J'+str(i+1),name,'GND V33 SDA SCL',[(3+i*9+2*j,30) for j in range(4)])
 add('J5','ST7789','DC RST CS GND V33 CLK MOSI',[(18+2*j,21) for j in range(7)])
 for i,bus in enumerate(['SDA','SCL']):
-    add('R'+str(i+1),'4k7_DNP','V33 '+bus,[(37+i*4,9),(37+i*4,15)])
+    add('R'+str(i+1),'4k7_DNP','V33 '+bus,[(38+i*4,10),(38+i*4,16)])
 add('C1','100nF','V33 GND',[(35,6),(35,4)])
 add('C2','10uF','V33 GND',[(22,25),(24,25)])
 add('J6','MAX17048','GND V33 SDA SCL',[(39+2*j,30) for j in range(4)])
-add('R3','1k','TX_KEY MODE',[(13,15),(13,21)])
+# U4 is a wire harness for the MAX98357A breakout, not a plug-in footprint.
+add('U4','MAX98357A_3006','V33 GND GAIN AMP_EN DIN WS BCLK SP_P SP_N',
+    [(33+2*j,24) for j in range(7)]+[(42,4),(44,4)],'VIN GND GAIN SD DIN LRC BCLK OUT+ OUT-')
+add('LS1','CDS-15118B-L100','SP_P SP_N',[(42,7),(44,7)],'SPK+ SPK-')
+add('R3','100k','V33 GAIN',[(32,12),(32,18)])
+add('R16','10k','V33 AMP_EN',[(35,12),(35,18)])
+add('C5','47uF','V33 GND',[(33,21),(35,21)])
+add('C6','100nF','V33 GND',[(32,27),(34,27)])
 # Panel SPST harness in series with gauge JST positive. BAT- is common ground.
 add('J7','GAUGE_OUT','CELL GND',[(4,6),(6,6)])
 add('J8','POWER_SPST','CELL BAT',[(4,11),(6,11)])
@@ -59,7 +66,7 @@ else:
     add('J10','FFC_4','GND SDA SCL V33',[(21+2*j,86) for j in range(4)])
     leds=['ALPHA','BETA','GAMMA','DELTA','PAGE','FREEZE','RADIO','PWR','LOW','GOOD','PULSE','USB']
     for i,x in enumerate((8,33)):
-        expander(i+2,0x20+i,dip(x,35,6,8),leds[:8] if i==0 else leds[8:]+['-']*4,[(x+9,35),(x+9,37)])
+        expander(i+2,0x20+i,dip(x,35,6,8),leds[:8] if i==0 else leds[8:]+['MODE','HOLD','RF','AMP_EN'],[(x+9,35),(x+9,37)])
     for i,key in enumerate(leds):lamp(i+1,key,6+3*i,53)
     holes=[(x,y) for x in (3,45) for y in (20,69,86)]
 actual={}
@@ -109,7 +116,9 @@ for ref,(name,signals,pos,pins) in parts.items():
         pad.SetNet(nets[net]);key=(round(4*px),round(4*py));actual[key]=xy(px,py);pads[net].append(key)
     lib.append(symbol+'))')
     items.append(inst+f'(instances(project "Tricorder"(path "/{root}"(reference "{ref}")(unit 1)))))')
-open('Tricorder.kicad_sch','w').write(f'(kicad_sch(version 20231120)(generator "eeschema")(uuid {root})(paper "A1")(title_block(title "Tricorder  /  Rev D")(rev "D1"))(lib_symbols '+ '\n'.join(lib)+')\n'+'\n'.join(items)+'(sheet_instances(path "/"(page "1"))))')
+revision="D1" if door else "E1"
+title="Door" if door else "Audio carrier"
+open('Tricorder.kicad_sch','w').write(f'(kicad_sch(version 20231120)(generator "eeschema")(uuid {root})(paper "A1")(title_block(title "Tricorder  /  {title}")(rev "{revision}"))(lib_symbols '+ '\n'.join(lib)+')\n'+'\n'.join(items)+'(sheet_instances(path "/"(page "1"))))')
 open('Tricorder.kicad_pro','w').write(json.dumps({'meta':{'filename':'Tricorder.kicad_pro','version':1}}))
 # Route through-hole pairs on two copper layers, preferring layer changes at pads.
 blocked=[{},{}]
@@ -150,14 +159,14 @@ def path(a,b,net,via=False):
             if not(2<=z[0]<=4*width-2 and 2<=z[1]<=4*height-2) or (z,l) in prev or blocked[l].get(z,net)!=net:continue
             cost=g+1+(0.65 if last and (last[0][0]!=z[0] and last[0][1]!=z[1]) else 0)
             heapq.heappush(queue,(cost+dist(z),cost,z,l,(q,l)))
-edges=[]
+edges=[] if door else [(0,'GND',(132,196),(132,156))]
 for net,nodes in pads.items():
     if net=='GND':continue
     seen=[nodes[0]]
     while len(seen)<len(nodes):
         d,a,b=min((math.dist(a,b),a,b) for a in seen for b in nodes if b not in seen)
         seen.append(b);edges.append((d,net,a,b))
-for d,net,a,b in sorted(edges,key=lambda e:(e[1] not in ('HOLD','RF','ACPT'),e)):
+for d,net,a,b in sorted(edges,key=lambda e:(e[1] not in ('GND','HOLD','RF','ACPT'),e)):
     result=path(a,b,net)
     if not result:result=path(a,b,net,True)
     if not result:raise RuntimeError(('unrouted',net))
@@ -178,11 +187,23 @@ for d,net,a,b in sorted(edges,key=lambda e:(e[1] not in ('HOLD','RF','ACPT'),e))
             for layer in blocked:mark(layer,x,y,3,net)
             l=1-l
         line=[]
+# Stitch ground returns on both sides of the audio runs. Avoid tracks, pads and holes.
+if not door:
+    for X,Y in [(46,14),(33,39),(35,48),(12,31),(36,31),(27,31),(21,31),(30,26),(36,22),(43,21),(28,16),(22,17)]:
+        candidates=[(dx*dx+dy*dy,4*X+dx,4*Y+dy) for dx in range(-9,10) for dy in range(-9,10)]
+        for _,x,y in sorted(candidates):
+            if x>186:continue
+            if any((x+i,y+j) in layer for layer in blocked for i in range(-1,2) for j in range(-1,2)):continue
+            via=p.PCB_VIA(board);via.SetNet(nets['GND']);via.SetPosition(xy(x/4,y/4))
+            via.SetWidth(mm(.7));via.SetDrill(mm(.3));board.Add(via)
+            for layer in blocked:mark(layer,x,y,3,'GND')
+            break
 # Assembly markings on the component side
 legends=[(4,7.6,'+'),(6,7.6,'-'),(8,12.7,'+'),(10,12.7,'-'),(5,12.7,'SW'),
                    (5,2.6,'CELL'),(9,14.3,'BAT'),
 
                    (8,72,'MODE'),(24,72,'HOLD'),(40,72,'RF'),(24,83,'GND SDA SCL 3V3')]
+if not door:legends += [(39,19,'I2S AMP'),(43,2.1,'+   -')]
 if door:legends=[(30,5,'GND SDA SCL 3V3'),(48,44,'SURVEY D')]
 for x,y,legend in legends:
     label=p.PCB_TEXT(board);label.SetText(legend);label.SetPosition(xy(x,y));label.SetLayer(p.F_SilkS)

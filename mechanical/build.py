@@ -130,7 +130,36 @@ for i in range(5):
     boolean(deck,rounded('Air',13+3*i,51,33,1.6,11,12,.75,black))
 for side in (-1,1):
     for j in range(3):
-        boolean(deck,box('Sensor channel',(43*side,48,17.6+j*4.2),(10,17,2.6),black,1.2))
+        if side<0:
+            boolean(deck,box('Sensor channel',(-43,48,17.6+j*4.2),(10,17,2.6),black,1.2))
+        else:
+            boolean(deck,box('Speaker port',(43,48,18.8+j*3),(10,12.2,1.75),black,.8))
+# Right crown audio cassette. Flat bottom at Z14.2, open toward +X.
+cassette=box('Audio cradle',(34.3,48,21.8),(11.8,19.4,15.2),body,.55)
+boolean(cassette,box('Rear volume',(36,48,21.8),(11.8,15.8,11.8),black,.27))
+boolean(cassette,box('Lead notch',(32.6,39.35,21.8),(3.2,4,2.5),black,.35))
+boolean(cassette,box('Tray',(16.9,48,15.1),(24.6,23,1.8),body,.42),'UNION')
+for y in (37.7,58.3):
+    boolean(cassette,box('Edge',(16.9,y,16.6),(21.4,1.65,3.3),body,.35),'UNION')
+audio_parts=[cassette]
+amp=[]
+def module(o):
+    amp.append(o);audio_parts.append(o)
+module(box('U4 MAX98357A module',(16.9,48,17.3),(19.4,17.8,1.6),green,.32))
+module(box('MAX98357A',(16,48,18.7),(3.2,3.2,1.15),black,.16))
+for x in (11,21):
+    for y in (44,47,50):
+        module(box('Bypass',(x,y,18.6),(2,1.1,.95),metal,.13))
+for i in range(7):module(cyl('Audio pad',(9.28+2.54*i,40.6,18.14),.85,.1,gold))
+for x in (14.4,19.4):module(cyl('BTL pad',(x,54.6,18.14),1.25,.1,gold))
+speaker=box('LS1 CDS-15118B-L100',(38.55,48,21.8),(3,15,11),black,.4)
+audio_parts.append(speaker)
+def membrane(name,x,w,h,material):
+    o=rounded(name,0,0,0,w,h,.08,2,material)
+    o.rotation_euler.y=m.pi/2;o.location=(x,48,21.8);audio_parts.append(o)
+membrane('Surround',40.09,9,13,metal)
+membrane('Diaphragm',40.17,7.4,11.4,body)
+
 # Two short interleaved hinges on the shoulder line.
 def axle(x,length,r,a=metal):
     o=cyl('Barrel',(x,-62.5,17.5),r,length,a)
@@ -204,7 +233,7 @@ for i,x in enumerate((-20.32,0,20.32)):
     keys.append(cap)
     box('B3F-1000',(x,y,3.35),(6,6,3.5),black,.25)
     cyl('Tact',(x,y,5.5),1.75,.8,metal)
-for o in (shell,deck,leaf,keys[0],lid,remote[0]):export(o)
+for o in (shell,deck,leaf,keys[0],lid,remote[0],cassette):export(o)
 
 box('XIAO',(0,53.34,3.9),(17.8,21,1.6),black,.3)
 box('USB C',(0,61.5,6.3),(9,8,3.2),metal,.6)
@@ -333,6 +362,13 @@ for cap in remote:
         assert not pushed.overlap(guides),(cap.name,travel)
         assert not any(pushed.overlap(ic) for ic in ics),cap.name
 print('All 11 door keys clear the guides, posts and expander bodies')
+for item in audio_parts:
+    bounds=tree(item,Matrix.Identity(4))
+    for obstacle in [deck,shell,board]+[o for o in s.objects if o.name.startswith(('SHT31','OLED','Sensor','XIAO','USB C','LED','Diffuser'))]:
+        assert not bounds.overlap(tree(obstacle,Matrix.Identity(4))),(item.name,obstacle.name)
+    if item!=cassette:
+        assert not bounds.overlap(tree(cassette,Matrix.Identity(4))),item.name
+print('Crown electronics and speaker clearance passed')
 fixed=[tree(o,Matrix.Identity(4)) for o in (deck,shell,*keys)]
 pivot=Matrix.Translation((0,-62.5,17.5))
 b.context.view_layer.update()
@@ -422,3 +458,13 @@ open_flex.hide_render=True
 for obj in s.objects:
     if obj.type in ('MESH','FONT') and obj.location.z>=0:obj.hide_render=True
 render('power')
+# Isolate the acoustic parts for an exploded installation view.
+for obj in s.objects:
+    if obj.type in ('MESH','FONT'):obj.hide_render=obj not in audio_parts
+for obj in amp:obj.location.z+=11
+for obj in audio_parts:
+    if obj not in amp and obj!=cassette:obj.location.x+=13
+cam.location=(128,-100,129);aim(cam,(29,48,22))
+s.render.resolution_x,s.render.resolution_y=1280,800
+cam.data.ortho_scale=68
+render('audio')

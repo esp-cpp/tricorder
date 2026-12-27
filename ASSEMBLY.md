@@ -1,6 +1,6 @@
-# Revision D assembly
+# Revision E assembly
 
-Use this guide together with the [folding panel BOM and wiring instructions](PANEL.md). Both PCBs and the cable cutouts changed in Rev D. Thread the cable before securing either board.
+Use this guide together with the [folding panel BOM and wiring instructions](PANEL.md). Use the Rev E main board and fascia with the Rev D door board and housing. Follow the [audio assembly guide](audio/README.md) before closing the fascia. Thread the cable before securing either board.
 
 All dimensions are millimetres. Verify actual breakout boards on paper templates before ordering a PCB or printing a full enclosure. The Blender electronics are placement envelopes. Headers, wiring, adhesive and fasteners need individual fit checks.
 
@@ -19,7 +19,9 @@ All dimensions are millimetres. Verify actual breakout boards on paper templates
 | J8 | Maintained SPST slide switch rated ≥2 A DC at 5 V | Body envelope 14 × 6 × 6, actuator 4 × 3.8 projecting 5, check travel in 11 × 4.6 slot |
 | J9 | Two insulated flexible leads | Solder to XIAO underside battery pads before fitting U1 |
 | SW1–3 | Three [Omron B3F-1000](https://omronfs.omron.com/en_US/ecb/products/pdf/en-b3f.pdf) | 6 × 6 body, 4.3 high, 6.5 × 4.5 lead pattern |
-| R3 | 1 kΩ axial, 7.62 pitch | Series resistor on GPIO43 for boot UART activity |
+| R3, R16 | 100 kΩ, 10 kΩ axial respectively, 7.62 pitch | GAIN and SD pull-ups |
+| C5, C6 | 47 µF and 100 nF respectively, 2.54 pitch, ≥6.3 V | U4 supply bypass, observe polarity if polarized |
+| U4, LS1 | Adafruit 3006 MAX98357A and CDS-15118B-L100 | [Wire and mount in the audio cradle](audio/README.md) |
 | R1, R2 | Two optional axial 4.7 kΩ, 7.62 pitch | Leave empty if module pull-ups suffice |
 | C1, C2 | 100 nF and 10 µF ceramic, ≥6.3 V | Radial, 2.54 pitch, nonpolar |
 | Carrier | 60.96 × 114.30 × 1.6 FR4, two layers | 2.54 pitch solder tails, stranded wire and insulating mounting pads |
@@ -49,22 +51,22 @@ The [gauge sockets share the same battery rail](https://learn.adafruit.com/adafr
 
 **Slide ON to run or charge the pack.** OFF isolates the pack positive from the XIAO while the gauge remains connected to the cell. USB can still power the scanner and the gauge can still report charge. The OLED indicates estimated state of charge, not charging current. Disconnect the pack for storage. Neither USB VBUS nor 3V3 goes to the battery pads.
 
-Each normally open key grounds a pulled-up input. SW1 is MODE on D6/GPIO43 through R3, SW2 is HOLD on D7/GPIO44 and SW3 is RF on D9/GPIO8. Use USB Serial/JTAG for logs. Check the two terminals in each horizontal row are common and opposite rows connect only on press. The three-sample filter polls every 10 ms. Display changes follow the next survey refresh. RF shutdown waits for any active scan to finish.
+Each normally open key grounds a pulled-up input. SW1 is MODE on U3 P4, SW2 is HOLD on P5 and SW3 is RF on P6. GPIO43, GPIO44 and GPIO8 now drive U4. Never flash Rev E firmware on the Rev D carrier. Use USB Serial/JTAG for logs. Check the two terminals in each horizontal row are common and opposite rows connect only on press. The three-sample filter polls every 10 ms. Display changes follow the next survey refresh. RF shutdown waits for any active scan to finish.
 
-If the TFT needs a backlight connection, use its documented 3.3 V input only on a breakout with current limiting. Verify the combined radio, backlight and module load against the actual regulator and USB source. Leave U1's 5 V pin unconnected. Check parallel I²C pull-ups and 100 kHz rise times before populating R1/R2. Keep SPI leads short. Review the [XIAO pinout](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) against U1 on a 1:1 print.
+If the TFT needs a backlight connection, use its documented 3.3 V input only on a breakout with current limiting. Verify the combined radio, amplifier, backlight and module load against the actual regulator and USB source. Leave U1's 5 V pin unconnected. Check parallel I²C pull-ups and 100 kHz rise times before populating R1/R2. Keep SPI leads short. Review the [XIAO pinout](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) against U1 on a 1:1 print.
 
 ## Fit and finish
 
-Use the housing, fascia and door from the same revision. Use both Rev D boards. The three original main keycaps carry over. The shell is 88 wide. The closed body is about 49 deep and the open assembly is about 220 long. See the [side elevation](renders/side.png). All coordinates below use the **PCB** as the datum. Its USB edge is at Y = +63.5, the centerline at X = 0 and the PCB underside at Z = 0. The case is asymmetric about this origin.
+Use the board and print combination above. The three original main keycaps carry over. The shell is 88 wide. The closed body is about 49 deep and the open assembly is about 220 long. See the [side elevation](renders/side.png). All coordinates below use the **PCB** as the datum. Its USB edge is at Y = +63.5, the centerline at X = 0 and the PCB underside at Z = 0. The case is asymmetric about this origin.
 
 
 <img src="renders/power.png" width="260" alt="Battery bay and gauge"><img src="renders/inside.png" width="260" alt="Carrier and switch locations">
 
-1. Slice in mm at 100%. Print one housing, one fascia, one shield, one Door back, eleven Door keys and **three copies of Key 1**. Try PETG with 0.2 layers and four walls. Print the housing floor down, fascia with the sensor head up, and door outer face down. Use supports for knuckles, overhangs and the hollow sensor head. Start with light infill in the door and check hinge loading before fitting electronics. Print the keys face down. Clear the hinge bores to 2.5. Dry-fit with a dummy pack first.
+1. Slice in mm at 100%. Print one housing, one fascia, one Audio cradle, one shield, one Door back, eleven Door keys and **three copies of Key 1**. Try PETG with 0.2 layers and four walls. Print the housing floor down, fascia with the sensor head up, and door outer face down. Use supports for knuckles, overhangs and the hollow sensor head. Start with light infill in the door and check hinge loading before fitting electronics. Print the keys face down. Clear the hinge bores to 2.5. Dry-fit with a dummy pack first.
 2. Fit the insulated pack in the rounded lower bay with the lead toward the gauge. Use thin removable battery mounting strips, protect against abrasion and leave room for expansion. Secure the gauge on insulating tape near (0, 36) under the PCB and the switch at the right-side slot centered on Y = 22. Check plug access and wire bends before bonding. Route along the side channels, clear of screws. Disconnect power during assembly.
 3. Trim and insulate all underside leads. Check no metal can touch the pack or gauge. Seat the board on six posts with M2.5 × 6 screws. The component surface sits 1.6 above the post tops. Leave 1.5 between U1 and the carrier for the battery wires and align USB to the north opening. Fit the antenna along the upper left wall centered on Y = 34 above the relocated screw boss.
 4. With the hinge south and +Y north, center the TFT active area at (9, −9) behind the flat 30 × 30 opening. Mount the OLED under the 45° face with its top toward the sensor head. The outer window center is (0, 21.5, 24.5). Position the module behind the window along its normal. Use insulating perimeter tape and shims. Place the BH1750 under (−23, 56) and the SHT31 under (19, 51) inside the crown. The LIS3DH sits under the left indicator strip at (−20, −10). Keep ventilation slots clear. Route the TFT cable north along the PCB and leave service loops for the upper sensors. Check the display boards, solder joints and cables against the available space before bonding.
-5. Insert each retained plunger from underneath the fascia. Centers are X = −20.32, 0, +20.32 at Y = −35.56. The nominal stem gap is 0.1. Test each switch for free return and adjust stem length for printer and switch tolerances. Fit the four M2.5 × 8 screws. Align the two knuckle sets at X = ±25, Y = −62.5, Z = 17.5. Slide a 2 × 26 pin into each set from its outer side. Retain one end of each pin only. Check friction and support the door during use. The design has no latch or positive stop. Check that closing the cover does not actuate a key.
+5. Mount the [speaker and amplifier](audio/README.md) and check wire clearance. Insert each retained plunger from underneath the fascia. Centers are X = −20.32, 0, +20.32 at Y = −35.56. The nominal stem gap is 0.1. Test each switch for free return and adjust stem length for printer and switch tolerances. Fit the four M2.5 × 8 screws. Align the two knuckle sets at X = ±25, Y = −62.5, Z = 17.5. Slide a 2 × 26 pin into each set from its outer side. Retain one end of each pin only. Check friction and support the door during use. The design has no latch or positive stop. Check that closing the cover does not actuate a key.
 6. Use satin gray for the case and door, cream for the three keys and dark gray for the panel backgrounds. Print the [markings](mechanical/decals.svg) at actual size on white adhesive stock, check the 50 mm line and trim each island. The crown, tilted OLED surround, instrument bay, inner door and beveled ID strip are separate groups on the sheet. Separate every movable key label and punch through each LED window. Mount the prewired lamps behind the cutouts before assembly. Keep the moving parts clear. See [open](renders/survey.png) and [closed](renders/closed.png) views.
 
 ## Bring-up

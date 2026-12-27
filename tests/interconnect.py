@@ -53,3 +53,16 @@ check_centers(base / 'Door', (-38.1,-70), 'J1', (0,-73.81),
               [(-27,-81),(-27,-91),(-10,-81),(-10,-91),(22,-85),
                (-26,-113),(-26,-124),(-9,-113),(-9,-124),(9,-118),(26,-118)])
 print('Verified switch centers and flex endpoints against mechanical datums')
+# U4 remote MAX98357A harness, LS1 bridge output, SD, gain, input remap.
+assert main['U4']==dict(enumerate('V33 GND GAIN AMP_EN DIN WS BCLK SP_P SP_N'.split(),1))
+assert main['LS1']=={1:'SP_P',2:'SP_N'}
+assert [main['U1'][j] for j in (7,8,10)]==['DIN','WS','BCLK']
+assert leds[12:]==['MODE','HOLD','RF','AMP_EN']
+for i, key in enumerate(leds[12:15],1):
+    assert main[f'SW{i}']=={1:key,2:key,3:'GND',4:'GND'}
+for ref, net in [('R3','GAIN'),('R16','AMP_EN'),('C5','GND'),('C6','GND')]:
+    assert main[ref]=={1:'V33',2:net}
+for ref, pads in main.items():
+    if ref not in ('U4','LS1'):
+        assert not {'SP_P','SP_N'}.intersection(pads.values())
+print('Verified MAX98357A interface, isolated speaker nets and main keys')

@@ -5,7 +5,13 @@ int main(int argc, char **argv) {
   assert(argc > 1);
   for (int i = 1; i < argc; i++) {
     static uint8_t buf[1000000];
+#ifdef _MSC_VER
+    FILE *file = nullptr;
+    if (fopen_s(&file, argv[i], "rb"))
+      return 1;
+#else
     FILE *file = fopen(argv[i], "rb");
+#endif
     assert(file);
     size_t n = fread(buf, 1, sizeof buf, file);
     fclose(file);

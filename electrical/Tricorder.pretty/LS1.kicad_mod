@@ -1,0 +1,70 @@
+(footprint "LS1"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(property "Reference" "LS1"
+		(at 0 -1.8415 0)
+		(layer "F.SilkS")
+		(uuid "2b5f9aa2-4f82-4065-ae8a-3a6df5780cc9")
+		(effects
+			(font
+				(size 0.85 0.85)
+				(thickness 0.14)
+			)
+		)
+	)
+	(property "Value" "CDS-15118B-L100"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "44474f95-0c9c-4a48-9585-160fe2547037")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "2c2c5a64-b06f-49ea-8f1b-16d35385a2e6")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "f68cb023-255f-405f-842a-32ddf0d646c3")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(duplicate_pad_numbers_are_jumpers no)
+	(pad "1" thru_hole roundrect
+		(at 0 0)
+		(size 1.65 1.65)
+		(drill 1.05)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(roundrect_rratio 0.32)
+		(thermal_bridge_angle 45)
+		(uuid "60d58255-3a87-4093-9c52-39709f4ab242")
+	)
+	(pad "2" thru_hole circle
+		(at 2.54 0)
+		(size 1.65 1.65)
+		(drill 1.05)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "6eaf4cb0-0247-4cae-8fd2-b0ae78fbe860")
+	)
+	(embedded_fonts no)
+)

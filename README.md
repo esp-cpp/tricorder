@@ -4,7 +4,11 @@
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Revision D** adds eleven physical controls to the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
+**Revision E** adds a MAX98357A amplifier and an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
+
+**Use the Rev E main board.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
+
+The instrument has eleven physical controls to the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
 
 [Door key map, LEDs and cable](PANEL.md) · [Door PCB](electrical/Door/Tricorder.kicad_pcb) · [Door schematic](electrical/Door/Tricorder.kicad_sch) · [Flex render](renders/link.png)
 
@@ -34,7 +38,11 @@ The enclosure proportions and panel layout draw on the [Factory Entertainment Ma
 
 ## Door controls
 
-Use **INPUT** to capture a reading, **POOL** to review it and **FWD / RVS** to browse. **I / E** select two eight-record RAM banks. **ERASE** removes a recalled entry. **ACPT** exits review or acknowledges an alert. **INTRSHP** switches USB logging to CSV, **TRICRDR** changes pages and **EMRG** flashes a local visual alert. No speaker is installed.
+Use **INPUT** to capture a reading, **POOL** to review it and **FWD / RVS** to browse. **I / E** select two eight-record RAM banks. **ERASE** removes a recalled entry. **ACPT** exits review or acknowledges an alert. **INTRSHP** switches USB logging to CSV, **TRICRDR** changes pages and **EMRG** flashes a local alert with a short warning sound.
+
+Hold **ACPT**, then tap **TRICRDR** to play the demo, **FWD / RVS** to adjust volume or **POOL** to toggle the scan sound. [espp::Audio](main/sound.hpp) streams embedded WAV files to the amplifier.
+
+<img src="renders/audio.png" width="450" alt="Amplifier, printed cradle and side-facing speaker">
 
 <img src="renders/link.png" width="450" alt="Four-way flex between the boards, covers removed">
 
@@ -69,6 +77,8 @@ clang++ -std=c++20 -Wall -Werror tests/measurements.cpp -o measurements
 ./measurements
 clang++ -std=c++20 -Wall -Werror tests/door.cpp -o door
 ./door
+clang++ -std=c++20 -Wall -Werror tests/audio.cpp -o audio_test
+./audio_test main/*.wav
 ~~~
 
 The Blender generator checks positive volume, manifold edges and leaf interference at 1° intervals. The STL test welds matching coordinates and verifies opposite edge pairs and connectivity. KiCad checks the passive module breakout wiring. It cannot verify module pin order, voltage compatibility, mechanical envelopes or supply headroom.
