@@ -1,7 +1,21 @@
 #include "../main/measurements.hpp"
+#include "../main/controls.hpp"
 #include <assert.h>
 using namespace survey;
 int main() {
+  Key k;
+  bool samples[] = {true, false, true, true};
+  for (bool b : samples)
+    assert(!k.press(b));
+  assert(k.press(true));
+  for (int i = 0; i < 500; i++)
+    assert(!k.press(true));
+  for (int i = 0; i < 3; i++)
+    assert(!k.press(false));
+  assert(!k.press(true) && !k.press(true) && k.press(true));
+  uint8_t cell[] = {0xc8, 0}, half[] = {50, 128}, full[] = {102, 0};
+  assert(volts(cell) == 4.0 && percent(half) == 51 && percent(full) == 100);
+
   uint8_t sample[] = {0xbe, 0xef, 0x92};
   assert(valid(sample));
   sample[1] ^= 1;

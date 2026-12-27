@@ -123,16 +123,17 @@ public:
                       0xa1, 0xc8, 0xda, 0x12, 0x81, 127, 0xd9, 0xf1, 0xdb, 0x40, 0xa4, 0xa6, 0xaf};
     bus.write(0x3c, oled, sizeof oled);
   }
-  void draw(const char *temp, const char *rh, const char *lux, const char *motion, const char *rf) {
-    band(0, 36, 0xfcb1, "FIELD / 07", 3);
-    band(36, 54, 0xff2a, temp, 4);
-    band(90, 44, 0x97ff, rh);
-    band(134, 52, 0xc51f, lux);
+  void draw(const char *temp, const char *rh, const char *lux, const char *motion, const char *rf,
+            const char *battery, const char *voltage, bool frozen, bool alt) {
+    band(0, 36, 0xfcb1, frozen ? "DATA HOLD" : alt ? "SPECTRUM" : "FIELD / 07", 3);
+    band(36, 54, 0xff2a, alt ? rf : temp, 4);
+    band(90, 44, 0x97ff, alt ? voltage : rh);
+    band(134, 52, 0xc51f, alt ? battery : lux);
     band(186, 54, 0xfd08, motion, 2);
     uint8_t window[] = {0, 0x21, 0, 127, 0x22, 0, 7};
     if (!bus.write(0x3c, window, sizeof window))
       return;
-    for (auto str : {"RADIO / 2G", rf, "MOTION MG", motion}) {
+    for (auto str : {battery, voltage, "RADIO / 2G", rf}) {
       for (int half = 0; half < 2; half++) {
         uint8_t page[129] = {0x40};
         int scale = strlen(str) > 10 ? 1 : 2;
