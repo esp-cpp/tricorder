@@ -1,4 +1,6 @@
-# Rev C enclosure · Rev B electronics
+# Revision D assembly
+
+Use this guide together with the [folding panel BOM and wiring instructions](PANEL.md). Both PCBs and the cable cutouts changed in Rev D. Thread the cable before securing either board.
 
 All dimensions are millimetres. Verify actual breakout boards on paper templates before ordering a PCB or printing a full enclosure. The Blender electronics are placement envelopes. Headers, wiring, adhesive and fasteners need individual fit checks.
 
@@ -32,6 +34,7 @@ Use 3.3 V logic and peripheral supply. J7–9 carry raw pack voltage. Pin 1 is t
 | J7 | Gauge second JST positive, negative |
 | J8 | CELL to switch, switched return to BAT |
 | J9 | XIAO BAT+, BAT− |
+| J10 | GND, SDA, SCL, 3V3 to door J1 |
 
 ## Battery and controls
 
@@ -52,17 +55,17 @@ If the TFT needs a backlight connection, use its documented 3.3 V input only on 
 
 ## Fit and finish
 
-Use the housing, fascia and door from the same revision. The existing Rev B PCB and keycaps fit the new design. The shell is 88 wide. The closed body is about 49 deep and the open assembly is about 220 long. See the [side elevation](renders/side.png). All coordinates below use the **PCB** as the datum. Its USB edge is at Y = +63.5, the centerline at X = 0 and the PCB underside at Z = 0. The case is asymmetric about this origin.
+Use the housing, fascia and door from the same revision. Use both Rev D boards. The three original main keycaps carry over. The shell is 88 wide. The closed body is about 49 deep and the open assembly is about 220 long. See the [side elevation](renders/side.png). All coordinates below use the **PCB** as the datum. Its USB edge is at Y = +63.5, the centerline at X = 0 and the PCB underside at Z = 0. The case is asymmetric about this origin.
 
 
 <img src="renders/power.png" width="260" alt="Battery bay and gauge"><img src="renders/inside.png" width="260" alt="Carrier and switch locations">
 
-1. Slice in mm at 100%. Print one housing, one fascia, one shield and **three copies of Key 1**. Try PETG with 0.2 layers and four walls. Print the housing floor down, fascia with the sensor head up, and door outer face down. Use supports for knuckles, overhangs and the hollow sensor head. Start with light infill in the door and check hinge loading before fitting electronics. Print the keys face down. Clear the hinge bores to 2.5. Dry-fit with a dummy pack first.
+1. Slice in mm at 100%. Print one housing, one fascia, one shield, one Door back, eleven Door keys and **three copies of Key 1**. Try PETG with 0.2 layers and four walls. Print the housing floor down, fascia with the sensor head up, and door outer face down. Use supports for knuckles, overhangs and the hollow sensor head. Start with light infill in the door and check hinge loading before fitting electronics. Print the keys face down. Clear the hinge bores to 2.5. Dry-fit with a dummy pack first.
 2. Fit the insulated pack in the rounded lower bay with the lead toward the gauge. Use thin removable battery mounting strips, protect against abrasion and leave room for expansion. Secure the gauge on insulating tape near (0, 36) under the PCB and the switch at the right-side slot centered on Y = 22. Check plug access and wire bends before bonding. Route along the side channels, clear of screws. Disconnect power during assembly.
 3. Trim and insulate all underside leads. Check no metal can touch the pack or gauge. Seat the board on six posts with M2.5 × 6 screws. The component surface sits 1.6 above the post tops. Leave 1.5 between U1 and the carrier for the battery wires and align USB to the north opening. Fit the antenna along the upper left wall centered on Y = 34 above the relocated screw boss.
 4. With the hinge south and +Y north, center the TFT active area at (9, −9) behind the flat 30 × 30 opening. Mount the OLED under the 45° face with its top toward the sensor head. The outer window center is (0, 21.5, 24.5). Position the module behind the window along its normal. Use insulating perimeter tape and shims. Place the BH1750 under (−23, 56) and the SHT31 under (19, 51) inside the crown. The LIS3DH sits under the left indicator strip at (−20, −10). Keep ventilation slots clear. Route the TFT cable north along the PCB and leave service loops for the upper sensors. Check the display boards, solder joints and cables against the available space before bonding.
 5. Insert each retained plunger from underneath the fascia. Centers are X = −20.32, 0, +20.32 at Y = −35.56. The nominal stem gap is 0.1. Test each switch for free return and adjust stem length for printer and switch tolerances. Fit the four M2.5 × 8 screws. Align the two knuckle sets at X = ±25, Y = −62.5, Z = 17.5. Slide a 2 × 26 pin into each set from its outer side. Retain one end of each pin only. Check friction and support the door during use. The design has no latch or positive stop. Check that closing the cover does not actuate a key.
-6. Use satin gray for the case and door, cream for the three keys and dark gray for the panel backgrounds. Print the [markings](mechanical/decals.svg) at actual size on white adhesive stock, check the 50 mm line and trim each island. The crown, tilted OLED surround, instrument bay, inner door and beveled ID strip are separate groups on the sheet. Trim the lens rectangle from the EMRG graphic and fit it into the recessed pocket. The EMRG lens, PWR marking and other printed indicators are decorative. Keep the moving parts clear. See [open](renders/survey.png) and [closed](renders/closed.png) views.
+6. Use satin gray for the case and door, cream for the three keys and dark gray for the panel backgrounds. Print the [markings](mechanical/decals.svg) at actual size on white adhesive stock, check the 50 mm line and trim each island. The crown, tilted OLED surround, instrument bay, inner door and beveled ID strip are separate groups on the sheet. Separate every movable key label and punch through each LED window. Mount the prewired lamps behind the cutouts before assembly. Keep the moving parts clear. See [open](renders/survey.png) and [closed](renders/closed.png) views.
 
 ## Bring-up
 
@@ -71,4 +74,4 @@ Check for shorts with power off. First flash U1, then add the modules one at a t
 Cover the light port, tip the enclosure through each axis and compare temperature and humidity with a reference after warm-up. A stationary horizontal unit should show about ±1000 mg on Z. Check the strongest Wi-Fi reading changes as you move. Record self-heating and optical shading before treating these as calibrated measurements.
 
 
-Test the switch and continuity without a cell, then verify all three key actions over USB. Check the gauge against a meter on battery power. Verify charge current, termination, temperature and USB insertion/removal under actual load on the open bench before closing the enclosure. Do not leave charging unattended. Measure runtime in both RF states before quoting endurance.
+Test the switch and continuity without a cell, then verify the three main keys and eleven door keys over USB. Check the gauge against a meter on battery power. Verify charge current, termination, temperature and USB insertion/removal under actual load on the open bench before closing the enclosure. Do not leave charging unattended. Measure runtime in both RF states before quoting endurance.

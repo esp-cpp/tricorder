@@ -40,3 +40,4 @@ managed_components/
 blender.log
 erc.txt
 drc.txt
+__pycache__/
