@@ -6,7 +6,7 @@
 	(property "Reference" "C3"
 		(at 0 -1.841501 0)
 		(layer "F.SilkS")
-		(uuid "62baf275-ed9d-49c9-a7eb-3a6174cadac0")
+		(uuid "2eab672a-9631-4772-a28f-5a031478d98a")
 		(effects
 			(font
 				(size 0.85 0.85)
@@ -18,7 +18,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "a7de0ae2-3f56-43b4-91e3-729aade09217")
+		(uuid "3d10ed0d-7e54-4e99-a2fa-7ac583c54f06")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29,7 +29,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "dbea2a36-d256-4ea3-ab2f-66108f9938da")
+		(uuid "81dfd312-a6bd-457b-8c5b-4aac40af51bf")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -40,7 +40,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "3c387682-5353-4f6d-b1a7-68bb5e72261a")
+		(uuid "9c6da2b6-6ecf-4e14-80f2-5ba1fd94c98b")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -56,7 +56,7 @@
 		(remove_unused_layers no)
 		(roundrect_rratio 0.32)
 		(thermal_bridge_angle 45)
-		(uuid "e1a957f4-5837-4220-8c4a-53535cd94946")
+		(uuid "62f5579c-3793-411f-b404-7b364f2c4e07")
 	)
 	(pad "2" thru_hole circle
 		(at 0 2.54)
@@ -64,7 +64,7 @@
 		(drill 1.05)
 		(layers "*.Cu" "*.Mask")
 		(remove_unused_layers no)
-		(uuid "358dc869-5d3b-4b21-a6b4-808531fc6b95")
+		(uuid "11d1bac2-51e6-4a11-bfb2-9ee42ed7d988")
 	)
 	(embedded_fonts no)
 )

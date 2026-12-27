@@ -4,11 +4,13 @@
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Revision E** adds a MAX98357A amplifier and an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
+**Revision F** wakes on opening and plays the [opening chirp](main/boot.wav) once unless muted. Close the shield to darken both displays, silence the amplifier, stop Wi-Fi and enter light sleep. Your readings, page and volume stay in RAM. Powering on closed waits silently for the first opening. See the [Hall sensor and magnet installation](ASSEMBLY.md#magnetic-wake).
 
-**Use the Rev E main board.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
+A MAX98357A drives an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
 
-The instrument has eleven physical controls to the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
+**Use the Rev F main board, fascia and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
+
+The instrument has eleven physical controls on the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
 
 [Door key map, LEDs and cable](PANEL.md) · [Door PCB](electrical/Door/Tricorder.kicad_pcb) · [Door schematic](electrical/Door/Tricorder.kicad_sch) · [Flex render](renders/link.png)
 
@@ -66,6 +68,7 @@ Use Blender 5.3 and KiCad 10. Run the electrical generator with KiCad's bundled 
 blender --background --python-exit-code 1 --python mechanical/build.py
 python mechanical/check.py
 python mechanical/flex.py
+python mechanical/hall.py
 python electrical/build.py
 python electrical/build.py --door
 python tests/interconnect.py
@@ -77,6 +80,8 @@ clang++ -std=c++20 -Wall -Werror tests/measurements.cpp -o measurements
 ./measurements
 clang++ -std=c++20 -Wall -Werror tests/door.cpp -o door
 ./door
+clang++ -std=c++20 -Wall -Werror tests/lid.cpp -o lid
+./lid
 clang++ -std=c++20 -Wall -Werror tests/audio.cpp -o audio_test
 ./audio_test main/*.wav
 ~~~

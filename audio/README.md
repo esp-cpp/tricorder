@@ -1,4 +1,4 @@
-# Rev E audio
+# Rev F audio
 
 [Listen to the 4.5-second demo](preview.wav) · [Firmware](../main/sound.hpp) · [Printable cradle](../mechanical/print/Audio%20cradle.stl)
 
@@ -14,13 +14,13 @@ Press ACPT first and keep holding it while tapping a second key. ACPT itself ack
 | FWD / RVS | Raise or lower volume by 10 points. Levels are 0, 10, 20 and 30%. Zero shuts down U4 |
 | POOL | Toggle automatic scan sounds while keeping key and alert feedback |
 
-Power-up restores 20% volume and enables scan sounds. Key feedback can interrupt playback. Scan cues skip a busy player. Muting also silences EMRG. Its lamps remain active.
+Opening the shield plays boot.wav once unless muted. Folding it interrupts playback and disables the amplifier. Light sleep preserves audio settings. Power-up restores 20% volume and enables scan sounds. Key feedback can interrupt playback. Scan cues skip a busy player. Muting also silences EMRG. Its lamps remain active.
 
 ## Assembly
 
 ![Exploded view of the breakout, cradle and speaker](../renders/audio.png)
 
-**Use only the Rev E main carrier with this firmware.** MODE, HOLD and RF ground U3 P4, P5 and P6 respectively. On Rev D those switches would ground active I²S outputs. The door and its four-wire flex are unchanged.
+**Use only the Rev F main carrier with this firmware.** MODE, HOLD and RF ground U3 P4, P5 and P6 respectively. On Rev D those switches would ground active I²S outputs. The door and its four-wire flex are unchanged.
 
 U4 is a wiring harness for the [Adafruit 3006 MAX98357A](https://www.adafruit.com/product/3006). Solder short insulated leads directly to the module without headers or a screw terminal. Match labels using the [breakout pin guide](https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts). The carrier has seven logic and power pads plus two separate output pads.
 

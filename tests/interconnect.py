@@ -66,3 +66,12 @@ for ref, pads in main.items():
     if ref not in ('U4','LS1'):
         assert not {'SP_P','SP_N'}.intersection(pads.values())
 print('Verified MAX98357A interface, isolated speaker nets and main keys')
+
+# U5 is always powered. Only a logic-level backlight enable shares the wake line.
+assert main['U5'] == {1:'V33', 2:'GND', 3:'LID_OPEN'}
+assert main['J11'] == {1:'LID_OPEN', 2:'GND'}
+assert main['R17'] == {1:'V33', 2:'LID_OPEN'}
+assert main['C7'] == {1:'V33', 2:'GND'}
+assert {(ref, pin) for ref, pads in main.items() for pin, net in pads.items()
+        if net == 'LID_OPEN'} == {('U1',3), ('U5',3), ('J11',1), ('R17',2)}
+print('Verified DRV5032, D2 wake line and backlight enable')

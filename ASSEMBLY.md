@@ -1,6 +1,6 @@
-# Revision E assembly
+# Revision F assembly
 
-Use this guide together with the [folding panel BOM and wiring instructions](PANEL.md). Use the Rev E main board and fascia with the Rev D door board and housing. Follow the [audio assembly guide](audio/README.md) before closing the fascia. Thread the cable before securing either board.
+Use this guide together with the [folding panel BOM and wiring instructions](PANEL.md). Use the Rev F main board, fascia and flip shield with the Rev D door board and housing. Follow the [audio assembly guide](audio/README.md) before closing the fascia. Thread the cable before securing either board.
 
 All dimensions are millimetres. Verify actual breakout boards on paper templates before ordering a PCB or printing a full enclosure. The Blender electronics are placement envelopes. Headers, wiring, adhesive and fasteners need individual fit checks.
 
@@ -13,7 +13,11 @@ All dimensions are millimetres. Verify actual breakout boards on paper templates
 | J2 | [SHT31](https://learn.adafruit.com/adafruit-sht31-d-temperature-and-humidity-sensor-breakout) | 0x44, ADDR low |
 | J3 | BH1750 light module | 0x23, ADDR low, continuous high resolution |
 | J4 | [LIS3DH](https://learn.adafruit.com/adafruit-lis3dh-triple-axis-accelerometer-breakout) | 0x18, CS high and SDO low, ±2 g |
-| J5 | ST7789 1.54 inch 240 × 240 SPI TFT | Exposed CS, zero row offset, 3.3 V compatible with onboard backlight limiting |
+| J5 | ST7789 1.54 inch 240 × 240 SPI TFT | Exposed CS, zero row offset, 3.3 V compatible with onboard backlight limiting and separate active-high logic enable |
+| U5 | [TI DRV5032FALPG](https://www.ti.com/lit/ds/symlink/drv5032.pdf) omnipolar Hall switch, TO-92 | Remote on three insulated wires, always on 3.3 V |
+| M1 | Axially magnetized N42 neodymium disc, Ø4 × 1 | Mechanical part inside the flip shield |
+| R17, C7 | 100 kΩ axial 7.62 pitch, 100 nF ceramic 2.54 pitch | Pull-up and bypass on carrier. Add 100 nF directly across the remote sensor supply leads |
+| J11 | Two backlight control pads | Logic only, see below |
 | Pack | [Adafruit 2011](https://www.adafruit.com/product/2011), protected 1S 3.7 V 2000 mAh | 60 × 36 × 7 nominal, 4.2 V full, JST PH |
 | J6, J7 | [Adafruit 5580 MAX17048](https://www.adafruit.com/product/5580) and mating JST PH pigtail | Gauge address 0x36, both JST sockets in parallel |
 | J8 | Maintained SPST slide switch rated ≥2 A DC at 5 V | Body envelope 14 × 6 × 6, actuator 4 × 3.8 projecting 5, check travel in 11 × 4.6 slot |
@@ -37,6 +41,24 @@ Use 3.3 V logic and peripheral supply. J7–9 carry raw pack voltage. Pin 1 is t
 | J8 | CELL to switch, switched return to BAT |
 | J9 | XIAO BAT+, BAT− |
 | J10 | GND, SDA, SCL, 3V3 to door J1 |
+| U5 | 1 VCC (3V3), 2 GND, 3 OUT (LID_OPEN to XIAO D2/GPIO3) |
+| J11 | 1 LID_OPEN to active-high backlight enable, 2 GND |
+
+## Magnetic wake
+
+<img src="renders/hall.png" width="400" alt="Closed alignment with the magnet above the flat face of the Hall sensor, shells hidden">
+
+The [DRV5032FA](https://www.ti.com/lit/ds/symlink/drv5032.pdf) samples at 20 Hz. Either pole can pull its push-pull output low. R17 normally holds the input high if the sensor is disconnected. The stock [XIAO ESP32-S3](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) exposes GPIO3 as D2. Leave the [JTAG strap eFuse](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/jtag-debugging/configure-other-jtag.html) at its factory setting. Boards with STRAP_JTAG_SEL programmed can change debug interface with lid position.
+
+1. Disconnect USB and battery. Fit U5 inside the fascia, centered at (33, −14, 13) with its flat face toward the door and leads toward +Y. Follow TI figure 5-5 for LPG pin numbering. The three pads on the carrier terminate wires. Insulate leads individually and keep the sensor bypass close to pins 1 and 2.
+2. Seat M1 in the Ø4.4 blind pocket from the PCB side of the open shield, centered at (33, −111, 16.15). Place a circular face against the pocket floor. Temporarily secure it for testing. After confirming operation, bond it with epoxy and let it cure before installing the door PCB. Keep the small magnet secured and away from children.
+3. Wire J11 to a buffered active-high BL input. [This display pin guide](https://learn.adafruit.com/adafruit-1-3-and-1-54-240-x-240-wide-angle-tft-lcd-displays/pinouts) illustrates the control type. Check the actual module outline against the 34 × 34 model and verify the enable pin voltage and pull-up before connection. A bare LED anode or a permanently lit backlight needs a separate driver or compatible module.
+4. Test on USB with the door open for flashing. Confirm U5 OUT is near 3.3 V open and near ground closed with J11 connected. Blender predicts 5.85 mm center separation closed and 22.61 mm at 20° open. These are mechanical distances. Check actual switching with the speaker installed, at different hinge angles and across print tolerances. Check for false triggers during playback.
+5. Power on closed and confirm silence. Open for one chirp. Save a reading, change volume, close during a scan or playback, then reopen. Check both displays, all lamps, audio, saved readings and RF recovery. Repeat with mute and with RF disabled. Verify brief field changes do not retrigger the chirp. Measure closed and open current on battery with USB removed.
+
+The [magnetic field estimate](mechanical/hall.py) integrates both pole faces of the 4 × 1 mm disc in free space. At an assumed 1.30 T remanence it predicts 11.13 mT closed and 0.22 mT at 20° open. With 1 mm extra separation, 1 mm lateral offset and 1.25 T it predicts 6.58 mT closed. With 1 mm less separation and 1.35 T it predicts at most 0.26 mT from 20° to 180° at one-degree samples. Compare with the [FA limits in section 6.6](https://www.ti.com/lit/ds/symlink/drv5032.pdf) of 4.8 mT maximum operate and 0.5 mT minimum release. These estimates omit the speaker field, magnetic hardware and actual die offset.
+
+The [lid filter](main/lid.hpp) requires twelve closed samples and six open samples at nominal 10 ms intervals. The backlight follows the Hall output directly. Firmware stops Wi-Fi, mutes U4, blanks the lamps, sleeps both display controllers and powers down the BH1750 and LIS3DH. The SHT31 uses single-shot measurements. [GPIO high-level wake from light sleep](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-reference/system/sleep_modes.html) preserves RAM. Keep the battery switch on. The regulator, Hall sensor, expanders and gauge remain supplied. USB charging is independent of the lid.
 
 ## Battery and controls
 
@@ -51,9 +73,9 @@ The [gauge sockets share the same battery rail](https://learn.adafruit.com/adafr
 
 **Slide ON to run or charge the pack.** OFF isolates the pack positive from the XIAO while the gauge remains connected to the cell. USB can still power the scanner and the gauge can still report charge. The OLED indicates estimated state of charge, not charging current. Disconnect the pack for storage. Neither USB VBUS nor 3V3 goes to the battery pads.
 
-Each normally open key grounds a pulled-up input. SW1 is MODE on U3 P4, SW2 is HOLD on P5 and SW3 is RF on P6. GPIO43, GPIO44 and GPIO8 now drive U4. Never flash Rev E firmware on the Rev D carrier. Use USB Serial/JTAG for logs. Check the two terminals in each horizontal row are common and opposite rows connect only on press. The three-sample filter polls every 10 ms. Display changes follow the next survey refresh. RF shutdown waits for any active scan to finish.
+Each normally open key grounds a pulled-up input. SW1 is MODE on U3 P4, SW2 is HOLD on P5 and SW3 is RF on P6. GPIO43, GPIO44 and GPIO8 now drive U4. Never flash Rev F firmware on the Rev D carrier. Use USB Serial/JTAG for logs. Check the two terminals in each horizontal row are common and opposite rows connect only on press. The three-sample filter polls every 10 ms. Display changes follow the next survey refresh. RF shutdown waits for any active scan to finish.
 
-If the TFT needs a backlight connection, use its documented 3.3 V input only on a breakout with current limiting. Verify the combined radio, amplifier, backlight and module load against the actual regulator and USB source. Leave U1's 5 V pin unconnected. Check parallel I²C pull-ups and 100 kHz rise times before populating R1/R2. Keep SPI leads short. Review the [XIAO pinout](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) against U1 on a 1:1 print.
+Use a high-impedance 3.3 V logic input for backlight enable. Never put LED current through J11. Verify the combined radio, amplifier, backlight and module load against the actual regulator and USB source. Leave U1's 5 V pin unconnected. Check parallel I²C pull-ups and 100 kHz rise times before populating R1/R2. Keep SPI leads short. Review the [XIAO pinout](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) against U1 on a 1:1 print.
 
 ## Fit and finish
 

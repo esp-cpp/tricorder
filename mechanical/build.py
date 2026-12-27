@@ -222,6 +222,15 @@ port(leaf,31,-85,17.7,2.8,4)
 # Bore from the ID face to the bay. Seat the LED near the opening.
 port(leaf,-30,-144.5,10.2,4,7,m.pi/4)
 boolean(leaf,box('ID leads',(-30,-137,7.6),(4.5,13,3.6),black,.45))
+# Blind pockets open into the two bays. Keep both artwork surfaces intact.
+boolean(deck,box('Hall recess',(33,-14,12.4),(4.7,3.95,3),black,.22))
+hall=box('U5 DRV5032FALPG',(33,-14,13),(4.1,3.4,1.6),black,.22)
+wake_parts=[hall]
+for dx in (-1.27,0,1.27):
+    wake_parts.append(box('Hall pin',(33+dx,-10,12.48),(.37,4.95,.25),metal,.06))
+boolean(deck,box('Hall lead relief',(33,-10,12),(4,5.2,1.6),black,.12))
+boolean(leaf,cyl('Magnet seat',(33,-111,15.3),2.2,3))
+magnet=cyl('M1 N42 4x1',(33,-111,16.15),2,1,metal,.09)
 keys=[]
 for i,x in enumerate((-20.32,0,20.32)):
     y=-35.56
@@ -369,7 +378,13 @@ for item in audio_parts:
     if item!=cassette:
         assert not bounds.overlap(tree(cassette,Matrix.Identity(4))),item.name
 print('Crown electronics and speaker clearance passed')
-fixed=[tree(o,Matrix.Identity(4)) for o in (deck,shell,*keys)]
+for part in wake_parts:
+    for obstacle in (deck,shell,board,*keys):
+        assert not tree(part,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),part.name
+for obstacle in (leaf,pcb,*remote):
+    assert not tree(magnet,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),obstacle.name
+fixed=[tree(o,Matrix.Identity(4)) for o in (deck,shell,*keys,*wake_parts)]
+gaps=[]
 pivot=Matrix.Translation((0,-62.5,17.5))
 b.context.view_layer.update()
 for deg in range(181):
@@ -377,10 +392,13 @@ for deg in range(181):
     verts,faces=ribbon(deg)
     foil=BVHTree.FromPolygons(verts,faces,epsilon=.15)
     assert not any(foil.overlap(ob) for ob in fixed),('fixed flex',deg)
-    for part in (leaf,lid,*remote):
+    gaps.append((motion @ magnet.location-hall.location).length)
+    for part in (leaf,lid,magnet,*remote):
         moving=tree(part,motion)
         assert not foil.overlap(moving),("moving flex",deg,part.name)
         assert not any(moving.overlap(ob) for ob in fixed),(part.name,deg)
+assert abs(gaps[-1]-5.85)<.01 and min(gaps)==gaps[-1] and gaps[160]>15
+print('Hall center distances at closed, 20 degrees open and open',gaps[-1],gaps[160],gaps[0])
 print('Hinge sweep passed')
 open_flex=cable(0)
 # Reuse the actual inlay coordinates in millimetres on an A4 sheet.
@@ -468,3 +486,10 @@ cam.location=(128,-100,129);aim(cam,(29,48,22))
 s.render.resolution_x,s.render.resolution_y=1280,800
 cam.data.ortho_scale=68
 render('audio')
+
+# Detail of the seated switch and disc in the closed position, housings hidden.
+for obj in s.objects:
+    if obj.type in ('MESH','FONT'):obj.hide_render=obj not in (*wake_parts,magnet)
+magnet.matrix_world=motion @ magnet.matrix_world
+cam.location=(57,17,36);aim(cam,(33,-12,15.5));cam.data.ortho_scale=17
+render('hall')

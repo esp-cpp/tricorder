@@ -9,7 +9,7 @@ def add(ref,name,signals,positions,pins=''):
     assert len(nets)==len(positions)
 def dip(x,y,w,n):
     return [(x,y+2*i) for i in range(n)]+[(x+w,y+2*i) for i in reversed(range(n))]
-add('U1','XIAO-ESP32S3','DC RST - CS SDA SCL DIN WS CLK BCLK MOSI V33 GND -',dip(18,2,12,7),'D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 3V3 GND 5V')
+add('U1','XIAO-ESP32S3','DC RST LID_OPEN CS SDA SCL DIN WS CLK BCLK MOSI V33 GND -',dip(18,2,12,7),'D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 3V3 GND 5V')
 for i,name in enumerate(['SSD1306','SHT31','BH1750','LIS3DH']):
     add('J'+str(i+1),name,'GND V33 SDA SCL',[(3+i*9+2*j,30) for j in range(4)])
 add('J5','ST7789','DC RST CS GND V33 CLK MOSI',[(18+2*j,21) for j in range(7)])
@@ -63,6 +63,11 @@ if door:
     lamp(1,'ALARM',37,5)
     lamp(2,'IDENT',30,35)
 else:
+    # Remote TO-92 Hall switch. J11 drives only a high impedance active-high BL enable.
+    add('U5','DRV5032FALPG','V33 GND LID_OPEN',[(10,18),(12,18),(14,18)],'VCC GND OUT')
+    add('J11','TFT_BL_EN','LID_OPEN GND',[(12,24),(14,24)],'EN GND')
+    add('R17','100k','V33 LID_OPEN',[(3,24),(9,24)])
+    add('C7','100nF','V33 GND',[(11,15),(13,15)])
     add('J10','FFC_4','GND SDA SCL V33',[(21+2*j,86) for j in range(4)])
     leds=['ALPHA','BETA','GAMMA','DELTA','PAGE','FREEZE','RADIO','PWR','LOW','GOOD','PULSE','USB']
     for i,x in enumerate((8,33)):
@@ -116,8 +121,8 @@ for ref,(name,signals,pos,pins) in parts.items():
         pad.SetNet(nets[net]);key=(round(4*px),round(4*py));actual[key]=xy(px,py);pads[net].append(key)
     lib.append(symbol+'))')
     items.append(inst+f'(instances(project "Tricorder"(path "/{root}"(reference "{ref}")(unit 1)))))')
-revision="D1" if door else "E1"
-title="Door" if door else "Audio carrier"
+revision="D1" if door else "F1"
+title="Door" if door else "Hall and audio carrier"
 open('Tricorder.kicad_sch','w').write(f'(kicad_sch(version 20231120)(generator "eeschema")(uuid {root})(paper "A1")(title_block(title "Tricorder  /  {title}")(rev "{revision}"))(lib_symbols '+ '\n'.join(lib)+')\n'+'\n'.join(items)+'(sheet_instances(path "/"(page "1"))))')
 open('Tricorder.kicad_pro','w').write(json.dumps({'meta':{'filename':'Tricorder.kicad_pro','version':1}}))
 # Route through-hole pairs on two copper layers, preferring layer changes at pads.
@@ -159,7 +164,7 @@ def path(a,b,net,via=False):
             if not(2<=z[0]<=4*width-2 and 2<=z[1]<=4*height-2) or (z,l) in prev or blocked[l].get(z,net)!=net:continue
             cost=g+1+(0.65 if last and (last[0][0]!=z[0] and last[0][1]!=z[1]) else 0)
             heapq.heappush(queue,(cost+dist(z),cost,z,l,(q,l)))
-edges=[] if door else [(0,'GND',(132,196),(132,156))]
+edges=[] if door else [(0,'GND',(32,140),(48,120)),(0,'GND',(132,196),(132,156))]
 for net,nodes in pads.items():
     if net=='GND':continue
     seen=[nodes[0]]
@@ -203,7 +208,7 @@ legends=[(4,7.6,'+'),(6,7.6,'-'),(8,12.7,'+'),(10,12.7,'-'),(5,12.7,'SW'),
                    (5,2.6,'CELL'),(9,14.3,'BAT'),
 
                    (8,72,'MODE'),(24,72,'HOLD'),(40,72,'RF'),(24,83,'GND SDA SCL 3V3')]
-if not door:legends += [(39,19,'I2S AMP'),(43,2.1,'+   -')]
+if not door:legends += [(13,20,'HALL'),(14,26,'BL EN'),(24,33,'SURVEY F'),(39,19,'I2S AMP'),(43,2.1,'+   -')]
 if door:legends=[(30,5,'GND SDA SCL 3V3'),(48,44,'SURVEY D')]
 for x,y,legend in legends:
     label=p.PCB_TEXT(board);label.SetText(legend);label.SetPosition(xy(x,y));label.SetLayer(p.F_SilkS)
