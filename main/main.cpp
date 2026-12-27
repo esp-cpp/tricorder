@@ -2,24 +2,15 @@
 #include "esp_netif.h"
 #include "esp_wifi.h"
 #include "logger.hpp"
+#include "measurements.hpp"
 #include "nvs_flash.h"
 #include "panels.hpp"
 #include "task.hpp"
 #include <atomic>
+using namespace survey;
 
 using namespace std::chrono_literals;
 namespace {
-bool valid(const uint8_t *p) {
-  uint8_t crc = 0xff;
-  for (int i = 0; i < 2; i++) {
-    crc ^= p[i];
-    for (int b = 0; b < 8; b++)
-      crc = (crc << 1) ^ ((crc & 128) ? 0x31 : 0);
-  }
-  return crc == p[2];
-}
-int word(const uint8_t *p) { return p[0] * 256 + p[1]; }
-int mg(const uint8_t *p) { return static_cast<int16_t>(p[1] * 256 + p[0]) / 16; }
 void radio(void *arg) {
   auto &level = *static_cast<std::atomic<int> *>(arg);
   wifi_scan_config_t cfg{};
@@ -65,12 +56,12 @@ extern "C" void app_main() {
                         if (bus.write(0x44, trigger, 2)) {
                           std::this_thread::sleep_for(20ms);
                           if (bus.read(0x44, data, 6) && valid(data) && valid(data + 3)) {
-                            snprintf(t, sizeof t, "%.1f C", -45. + 175. * word(data) / 65535);
-                            snprintf(h, sizeof h, "%.1f %% RH", 100. * word(data + 3) / 65535);
+                            snprintf(t, sizeof t, "%.1f C", temperature(data));
+                            snprintf(h, sizeof h, "%.1f %% RH", humidity(data + 3));
                           }
                         }
                         if (bus.read(0x23, data, 2))
-                          snprintf(lux, sizeof lux, "%.0f LX", word(data) / 1.2);
+                          snprintf(lux, sizeof lux, "%.0f LX", light(data));
                         if (bus.write(0x18, axes, 1) && bus.read(0x18, data, 6))
                           snprintf(xyz, sizeof xyz, "%d %d %d", mg(data), mg(data + 2),
                                    mg(data + 4));

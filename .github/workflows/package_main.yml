@@ -8,12 +8,11 @@ on:
   workflow_dispatch:
 
 env:
-  # TODO: Update the below variables for your project
   APP_NAME: "Tricorder"
   IDF_TARGET: 'esp32s3'
   IDF_VERSION: 'v6.1'
   IDF_COMPONENT_MANAGER: "1" # whether to enable the component manager or not
-  FLASH_TOTAL_OVERRIDE: '1500000' # number of bytes of total flash (for percentage calculations)
+  FLASH_TOTAL_OVERRIDE: '3145728' # number of bytes of total flash (for percentage calculations)
 
 jobs:
   build:
@@ -103,5 +102,4 @@ jobs:
       - uses: esp-cpp/esp-packaged-programmer-action@v1
         with:
           zipfile-id: ${{ needs.build.outputs.zipfile-id }}
-          # TODO: update programmer name to be what you want to call it
-          programmer-name: 'your_programmer'
+          programmer-name: 'tricorder'

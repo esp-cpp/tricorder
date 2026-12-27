@@ -34,3 +34,9 @@ build/
 sdkconfig
 sdkconfig.old
 managed_components/
+*.kicad_prl
+*.blend1
+*-backups/
+blender.log
+erc.txt
+drc.txt
