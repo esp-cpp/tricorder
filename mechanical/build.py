@@ -171,7 +171,7 @@ for i,(x,y,t) in enumerate(locations):
     boolean(leaf,rounded('Guide',x,y,17,13.2,7.2,5,1.3,black))
     cap=rounded('Door key' if not i else 'Key '+t,x,y,16.55,12.6,6.6,3.3,1,red if i==4 else cream)
     soften(cap,.23)
-    boolean(cap,rounded('Foot',x,y,14.85,14.4,8.1,1.1,1.1,face),'UNION')
+    boolean(cap,rounded('Foot',x,y,14.85,14.4,8.1,1.1,3.8,face),'UNION')
     boolean(cap,cyl('Tip',(x,y,13.75),1.9,1.7),'UNION')
     remote.append(cap)
     box('Door SW'+str(i+1),(x,y,10.25),(6,6,3.5),black,.2)
@@ -324,6 +324,15 @@ def cable(deg):
     mod=o.modifiers.new('Film','SOLIDIFY');mod.thickness=.15;mod.offset=0
     return o
 b.context.view_layer.update()
+# Exercise the retaining flanges below the face, clear of the rest stop.
+guides=tree(leaf,Matrix.Identity(4))
+ics=[tree(o,Matrix.Identity(4)) for o in s.objects if o.name.startswith('PCF door')]
+for cap in remote:
+    for travel in (.02,.1,.25,.4):
+        pushed=tree(cap,Matrix.Translation((0,0,-travel)))
+        assert not pushed.overlap(guides),(cap.name,travel)
+        assert not any(pushed.overlap(ic) for ic in ics),cap.name
+print('All 11 door keys clear the guides, posts and expander bodies')
 fixed=[tree(o,Matrix.Identity(4)) for o in (deck,shell,*keys)]
 pivot=Matrix.Translation((0,-62.5,17.5))
 b.context.view_layer.update()

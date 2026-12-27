@@ -29,3 +29,27 @@ for board, outputs in [(main,leds[:12]),(door,keys[11:13])]:
         assert board[f'R{i+3}'] == {1:'V33',2:f'AN{i}'}
         assert board[f'D{i}'] == {1:f'AN{i}',2:signal}
 print('Verified FFC, four expander maps, eleven switches and fourteen LED circuits')
+
+# PCB origins relative to the open Blender assembly. Compare centers, in mm.
+def check_centers(folder, origin, cable, cable_xy, switches):
+    board = pcb.LoadBoard(str(folder / 'Tricorder.kicad_pcb'))
+    targets = {f'SW{i}': point for i, point in enumerate(switches, 1)}
+    targets[cable] = cable_xy
+    for f in board.GetFootprints():
+        name = f.GetReference()
+        if name not in targets:
+            continue
+        x, y = targets.pop(name)
+        pads = [pad.GetPosition() for pad in f.Pads()]
+        assert len(pads) == 4
+        cx = origin[0] + sum(pcb.ToMM(p.x) for p in pads)/4 - 100
+        cy = origin[1] - sum(pcb.ToMM(p.y) for p in pads)/4 + 70
+        assert abs(cx-x) < .01 and abs(cy-y) < .01, (name, cx, cy)
+    assert not targets
+
+check_centers(base, (-30.48,63.5), 'J10', (0,-45.72),
+              [(-20.32,-35.56),(0,-35.56),(20.32,-35.56)])
+check_centers(base / 'Door', (-38.1,-70), 'J1', (0,-73.81),
+              [(-27,-81),(-27,-91),(-10,-81),(-10,-91),(22,-85),
+               (-26,-113),(-26,-124),(-9,-113),(-9,-124),(9,-118),(26,-118)])
+print('Verified switch centers and flex endpoints against mechanical datums')
