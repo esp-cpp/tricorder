@@ -6,6 +6,7 @@
 #include "measurements.hpp"
 #include "nvs_flash.h"
 #include "panels.hpp"
+#include "sound.hpp"
 #include "task.hpp"
 #include <atomic>
 #include <mutex>
@@ -22,20 +23,26 @@ void buttons(espp::I2c &bus) {
   unsigned tick = 0;
   Lamps previous{255, 255, 255};
   bool connected = false;
-  constexpr gpio_num_t pins[] = {GPIO_NUM_43, GPIO_NUM_44, GPIO_NUM_8};
-  for (auto pin : pins) {
-    ESP_ERROR_CHECK(gpio_reset_pin(pin));
-    ESP_ERROR_CHECK(gpio_set_direction(pin, GPIO_MODE_INPUT));
-    ESP_ERROR_CHECK(gpio_set_pull_mode(pin, GPIO_PULLUP_ONLY));
-  }
   Key keys[3];
+  bool main_connected = false;
   while (true) {
-    if (keys[0].press(!gpio_get_level(pins[0])))
-      alternate = !alternate.load();
-    if (keys[1].press(!gpio_get_level(pins[1])))
-      hold = !hold.load();
-    if (keys[2].press(!gpio_get_level(pins[2])))
-      enabled = !enabled.load();
+    if (main_connected || tick % 100 == 0) {
+      uint8_t raw = 255;
+      main_connected = bus.read(0x21, &raw, 1);
+      if (main_connected) {
+        for (int k = 0; k < 3; k++) {
+          if (!keys[k].press((raw & (16 << k)) == 0))
+            continue;
+          if (k == 0)
+            alternate = !alternate.load();
+          if (k == 1)
+            hold = !hold.load();
+          if (k == 2)
+            enabled = !enabled.load();
+          fx::cue(k == 2 && !enabled.load() ? fx::Back : fx::Tick);
+        }
+      }
+    }
     // Single-byte transactions only. Register-based sensors are on other addresses.
     if (connected || tick % 100 == 0) {
       uint8_t a = 255, b = 255;
@@ -44,8 +51,29 @@ void buttons(espp::I2c &bus) {
         std::lock_guard lock(guard);
         for (unsigned i = 0; i < Count; i++)
           if (remote[i].press((pressed(a, b) & (1u << i)) != 0)) {
-            if (door.act(static_cast<Action>(i)))
-              alternate = !alternate.load();
+            auto action = static_cast<Action>(i);
+            if (remote[Accept].stable && (action == Forward || action == Reverse)) {
+              int level = fx::volume.load() + (action == Forward ? 10 : -10);
+              level = level < 0 ? 0 : level > 30 ? 30 : level;
+              fx::volume = level;
+              static constexpr const char *levels[] = {"MUTED", "VOL 10", "VOL 20", "VOL 30"};
+              door.message = levels[level / 10];
+              fx::cue(fx::Tick);
+            } else if (remote[Accept].stable && action == Tricorder) {
+              door.message = "PLAY";
+              fx::cue(fx::Playback);
+            } else if (remote[Accept].stable && action == Pool) {
+              fx::scanning = !fx::scanning.load();
+              door.message = fx::scanning.load() ? "SOUND ON" : "QUIET";
+              fx::cue(fx::Tick);
+            } else {
+              if (door.act(action))
+                alternate = !alternate.load();
+              fx::cue(action == Alert && door.alert          ? fx::Alarm
+                      : action == Input                      ? fx::Save
+                      : action == Erase || action == Reverse ? fx::Back
+                                                             : fx::Tick);
+            }
           }
       } else
         for (auto &key : remote)
@@ -62,6 +90,8 @@ void buttons(espp::I2c &bus) {
         old = value;
     };
     output(0x20, now.main, previous.main);
+    // Quasi-bidirectional P4..6 stay high for input. P7 controls amplifier SD.
+    now.crown = (now.crown & 0x0f) | 0x70 | (fx::powered() ? 0x80 : 0);
     output(0x21, now.crown, previous.crown);
     if (connected)
       output(0x25, now.door, previous.door);
@@ -94,6 +124,8 @@ void radio(void *arg) {
       level = strongest.rssi;
     else
       level = 0;
+    if (enabled.load() && fx::scanning.load())
+      fx::cue(fx::Scan);
     for (int i = 0; i < 100 && enabled.load(); ++i)
       std::this_thread::sleep_for(100ms);
   }
@@ -105,6 +137,8 @@ extern "C" void app_main() {
   espp::I2c bus({.sda_io_num = GPIO_NUM_5, .scl_io_num = GPIO_NUM_6, .clk_speed = 100000});
   scan::Panels panels(bus);
   panels.init();
+  if (!fx::init())
+    log.error("Audio unavailable");
   uint8_t continuous[] = {0x10}, rate[] = {0x20, 0x47}, resolution[] = {0x23, 0x88};
   bus.write(0x23, continuous, 1);
   bus.write(0x18, rate, 2);
