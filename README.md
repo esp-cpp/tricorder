@@ -1,17 +1,26 @@
 # Tricorder · Survey 07
 
-<img src="renders/survey.png" width="390" align="right" alt="Open slate grey scanner with two live-data display mockups and a folding reference panel">
+<img src="renders/survey.png" width="390" align="right" alt="Open silver and graphite scanner with two live-data display mockups and a folding reference panel">
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Revision A is a digital prototype.** The three printed parts and two-layer board have passed geometry and electrical design checks. Bench validation, calibration and a fit print are outstanding. Display values in the render are illustrative. The colored keys are decals. Scanning starts at boot.
+**Revision B** adds a protected 2000 mAh pack with USB-C charging, a MAX17048 gauge and three tactile keys. A stepped graphite sensor hood and fluted flip cover frame the displays. [See the folded view](renders/closed.png).
+
+| Control | Action |
+|---|---|
+| MODE | Switch between the environment and radio/power pages |
+| HOLD | Freeze or resume environmental and motion readings |
+| RF | Stop or restart passive Wi-Fi scanning |
+| Side slider | Connect the battery for portable use and charging |
+
+**Digital prototype.** The firmware builds and the CAD checks pass. Printing, charging, power consumption and operation on real hardware remain unverified. Screen values are examples. The small colored markings and inside cover artwork are decorative.
 
 * [Build guide, parts and wiring](ASSEMBLY.md)
 * [Blender assembly](mechanical/Tricorder.blend) · [STLs](mechanical/print) · [decals](mechanical/decals.svg)
 * [KiCad project](electrical/Tricorder.kicad_pro) · [schematic](electrical/Tricorder.kicad_sch) · [PCB](electrical/Tricorder.kicad_pcb)
 * [Firmware](main) · [build status](https://github.com/esp-cpp/tricorder/actions/workflows/package_main.yml)
 
-The XIAO ESP32-S3 keeps native USB-C available for power, flashing and the serial console. One coax-fed antenna serves the integrated radio. Rev A uses passive Wi-Fi reception and does not associate, store SSIDs or send readings to a server. Use a USB power bank for walking surveys.
+The XIAO ESP32-S3 keeps native USB-C available for power, flashing and the serial console. One coax-fed antenna serves the integrated radio. Rev B uses passive Wi-Fi reception and does not associate, store SSIDs or send readings to a server. Leave the battery switch on to charge. USB can run the instrument with the switch off.
 
 <br clear="right">
 
@@ -25,7 +34,7 @@ idf.py build
 idf.py -p PORT flash monitor
 ~~~
 
-[espp::Task](main/main.cpp) runs a nominal 1 Hz sampling loop. espp::I2c connects four peripherals and espp::Logger mirrors readings to USB Serial/JTAG. A separate FreeRTOS task scans Wi-Fi and waits ten seconds between scans. The [display driver](main/panels.hpp) streams RGB565 rows over SPI and writes monochrome pages over I²C. Dashes mean no valid sample. Restart after connecting modules.
+[espp::Task](main/main.cpp) runs a nominal 1 Hz sampling loop. espp::I2c connects five peripherals and espp::Logger mirrors readings to USB Serial/JTAG. A separate FreeRTOS task scans Wi-Fi and waits ten seconds between scans. The [display driver](main/panels.hpp) streams RGB565 rows over SPI and writes monochrome pages over I²C. The OLED shows pack voltage, estimated charge and radio status even during HOLD. At 15% or below the gauge reads LOW. Dashes mean no valid sample. Restart after connecting modules.
 
 ## Reproduce the design checks
 

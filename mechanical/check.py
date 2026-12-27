@@ -2,7 +2,7 @@
 import collections, struct
 from pathlib import Path
 files=sorted(Path(__file__).with_name('print').glob('*.stl'))
-assert len(files)==3
+assert len(files)==4
 for path in files:
     data=path.read_bytes()
     edges=collections.Counter()
