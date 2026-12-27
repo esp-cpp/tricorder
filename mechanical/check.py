@@ -5,6 +5,7 @@ files=sorted(Path(__file__).with_name('print').glob('*.stl'))
 assert len(files)==7
 files+=sorted(Path(__file__).with_name('fit').glob('*.stl'))
 assert len(files)==13
+files.append(Path(__file__).with_name('Sensor head trial.stl'))
 for path in files:
     data=path.read_bytes()
     edges=collections.Counter()

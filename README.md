@@ -8,6 +8,8 @@ A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) 
 
 [![Firmware field page and OLED capture](renders/screens.png)](renders/screens.html)
 
+**[Interactive ESPP QEMU simulator](sim/README.md)** · [Forward camera and radar study](SENSORS.md)
+
 The Rev F electronics wake on opening and play the [opening chirp](main/boot.wav) once unless muted. Close the shield to darken both displays, silence the amplifier, stop Wi-Fi and enter light sleep. Your readings, page and volume stay in RAM. Powering on closed waits silently for the first opening. See the [Hall sensor and magnet installation](ASSEMBLY.md#magnetic-wake).
 
 A MAX98357A drives an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
@@ -71,6 +73,7 @@ Use Blender 5.3 and KiCad 10. Run the electrical generator with KiCad's bundled 
 ~~~sh
 blender --background --python-exit-code 1 --python mechanical/build.py
 blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/fit.py
+blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/head.py
 python mechanical/check.py
 python mechanical/flex.py
 python mechanical/hall.py
