@@ -43,7 +43,7 @@ void buttons(espp::I2c &bus) {
       if (connected) {
         std::lock_guard lock(guard);
         for (unsigned i = 0; i < Count; i++)
-          if(remote[i].press(!((a|(b<<8))&(1u<<i))) {
+          if (remote[i].press((pressed(a, b) & (1u << i)) != 0)) {
             if (door.act(static_cast<Action>(i)))
               alternate = !alternate.load();
           }

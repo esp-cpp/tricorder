@@ -2,6 +2,11 @@
 #include <assert.h>
 using namespace survey;
 int main() {
+  for (unsigned i = 0; i < Count; i++) {
+    unsigned mask = 1u << i;
+    assert(pressed(~mask, (~mask >> 8) & 7) == mask);
+  }
+  assert(!pressed(255, 7));
   Panel p;
   p.act(Pool);
   assert(!p.reviewing);

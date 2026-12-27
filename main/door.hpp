@@ -17,6 +17,9 @@ enum Action {
   External,
   Count
 };
+inline unsigned pressed(uint8_t a, uint8_t b) {
+  return ~(unsigned(a) | (unsigned(b) << 8)) & ((1u << Count) - 1);
+}
 struct Reading {
   char temp[20] = "-- C", humidity[20] = "-- % RH", light[20] = "-- LX", axes[24] = "-- -- --",
        rf[20] = "-- DBM";
