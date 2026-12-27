@@ -1,4 +1,4 @@
-#include "controls.hpp"
+#include "door.hpp"
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "esp_wifi.h"
@@ -8,12 +8,20 @@
 #include "panels.hpp"
 #include "task.hpp"
 #include <atomic>
+#include <mutex>
 using namespace survey;
 
 using namespace std::chrono_literals;
 namespace {
 std::atomic<bool> enabled{true}, hold{false}, alternate{false};
-void buttons() {
+Panel door;
+std::mutex guard;
+std::atomic<bool> low_battery{false};
+void buttons(espp::I2c &bus) {
+  Key remote[Count];
+  unsigned tick = 0;
+  Lamps previous{255, 255, 255};
+  bool connected = false;
   constexpr gpio_num_t pins[] = {GPIO_NUM_43, GPIO_NUM_44, GPIO_NUM_8};
   for (auto pin : pins) {
     ESP_ERROR_CHECK(gpio_reset_pin(pin));
@@ -28,6 +36,36 @@ void buttons() {
       hold = !hold.load();
     if (keys[2].press(!gpio_get_level(pins[2])))
       enabled = !enabled.load();
+    // Single-byte transactions only. Register-based sensors are on other addresses.
+    if (connected || tick % 100 == 0) {
+      uint8_t a = 255, b = 255;
+      connected = bus.read(0x24, &a, 1) && bus.read(0x25, &b, 1);
+      if (connected) {
+        std::lock_guard lock(guard);
+        for (unsigned i = 0; i < Count; i++)
+          if(remote[i].press(!((a|(b<<8))&(1u<<i))) {
+            if (door.act(static_cast<Action>(i)))
+              alternate = !alternate.load();
+          }
+      } else
+        for (auto &key : remote)
+          key = Key{};
+    }
+    Lamps now;
+    {
+      std::lock_guard lock(guard);
+      now = lights(alternate.load(), hold.load(), enabled.load(), door.reviewing, door.alert,
+                   door.streaming, low_battery.load(), (tick / 35) % 2);
+    }
+    auto output = [&](uint8_t addr, uint8_t value, uint8_t &old) {
+      if ((value != old || tick % 100 == 0) && bus.write(addr, &value, 1))
+        old = value;
+    };
+    output(0x20, now.main, previous.main);
+    output(0x21, now.crown, previous.crown);
+    if (connected)
+      output(0x25, now.door, previous.door);
+    ++tick;
     std::this_thread::sleep_for(10ms);
   }
 }
@@ -92,6 +130,7 @@ extern "C" void app_main() {
            snprintf(voltage, sizeof voltage, "%.2f V", volts(data));
            if (bus.write(0x36, &sreg, 1) && bus.read(0x36, data, 2)) {
              auto soc = percent(data);
+             low_battery = soc <= 15;
              snprintf(battery, sizeof battery, "%s %u%%", soc <= 15 ? "LOW" : "BAT", soc);
            }
          }
@@ -117,9 +156,32 @@ extern "C" void app_main() {
            strcpy(rf, "RF OFF");
          else if (int signal = dbm.load())
            snprintf(rf, sizeof rf, "%d DBM", signal);
-         panels.draw(t, h, lux, xyz, rf, battery, voltage, frozen, alternate.load());
-         log.info("{} | {} | {} | mg {} | {} | {} {} | {}", t, h, lux, xyz, rf, battery, voltage,
-                  frozen ? "HOLD" : "LIVE");
+         Reading view;
+         char status[22];
+         bool stream, review, alert;
+         {
+           std::lock_guard lock(guard);
+           auto &sample = door.live;
+           strcpy(sample.temp, t);
+           strcpy(sample.humidity, h);
+           strcpy(sample.light, lux);
+           strcpy(sample.axes, xyz);
+           strcpy(sample.rf, rf);
+           view = door.shown();
+           stream = door.streaming;
+           review = door.reviewing;
+           alert = door.alert;
+           auto &bank = door.bank();
+           snprintf(status, sizeof status, "%c %u/%u %s", door.selected ? 'E' : 'I',
+                    review ? bank.cursor + 1 : 0, bank.size, door.message);
+         }
+         panels.draw(view.temp, view.humidity, view.light, view.axes, view.rf, battery, voltage,
+                     frozen, alternate.load(), status, review, alert);
+         if (stream)
+           printf("SURVEY,%s,%s,%s,%s,%s,%s,%s\n", t, h, lux, xyz, rf, battery, voltage);
+         else
+           log.info("{} | {} | {} | mg {} | {} | {} {} | {}", t, h, lux, xyz, rf, battery, voltage,
+                    status);
          std::unique_lock lock(mutex);
          cv.wait_until(lock, next);
          return false;
@@ -129,5 +191,5 @@ extern "C" void app_main() {
     log.error("Survey task failed");
     return;
   }
-  buttons();
+  buttons(bus);
 }
