@@ -123,6 +123,20 @@ public:
                       0xa1, 0xc8, 0xda, 0x12, 0x81, 127, 0xd9, 0xf1, 0xdb, 0x40, 0xa4, 0xa6, 0xaf};
     bus.write(0x3c, oled, sizeof oled);
   }
+  void sleep() {
+    cmd(0x28);
+    cmd(0x10);
+    uint8_t off[] = {0, 0xae, 0x8d, 0x10};
+    bus.write(0x3c, off, sizeof off);
+    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+  }
+  void wake() {
+    cmd(0x11);
+    std::this_thread::sleep_for(std::chrono::milliseconds(120));
+    cmd(0x29);
+    uint8_t on[] = {0, 0x8d, 0x14, 0xaf};
+    bus.write(0x3c, on, sizeof on);
+  }
   void draw(const char *temp, const char *rh, const char *lux, const char *motion, const char *rf,
             const char *battery, const char *voltage, bool frozen, bool alt, const char *status,
             bool review, bool alert) {

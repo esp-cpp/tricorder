@@ -26,7 +26,8 @@ inline const survey::Pcm clips[] = {FILE_DATA(boot),    FILE_DATA(tick),  FILE_D
 inline QueueHandle_t requests = nullptr;
 inline std::atomic<int> volume{20};
 inline std::atomic<bool> busy{false}, scanning{true};
-inline bool powered() { return requests && volume.load() > 0; }
+inline std::atomic<bool> suspended{false};
+inline bool powered() { return requests && !suspended.load() && volume.load() > 0; }
 inline void cue(Cue sound) {
   if (powered() && (sound != Scan || (!busy.load() && !uxQueueMessagesWaiting(requests))))
     xQueueOverwrite(requests, &sound);
@@ -80,7 +81,6 @@ inline bool init() {
     requests = nullptr;
     return false;
   }
-  cue(Boot);
   return true;
 }
 } // namespace fx

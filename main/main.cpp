@@ -1,7 +1,9 @@
 #include "door.hpp"
 #include "esp_event.h"
 #include "esp_netif.h"
+#include "esp_sleep.h"
 #include "esp_wifi.h"
+#include "lid.hpp"
 #include "logger.hpp"
 #include "measurements.hpp"
 #include "nvs_flash.h"
@@ -18,7 +20,70 @@ std::atomic<bool> enabled{true}, hold{false}, alternate{false};
 Panel door;
 std::mutex guard;
 std::atomic<bool> low_battery{false};
-void buttons(espp::I2c &bus) {
+constexpr auto hall = GPIO_NUM_3;
+std::atomic<bool> sleeping{false};
+std::mutex survey_io, radio_io;
+bool started = false; // protected by radio_io
+
+void standby(espp::I2c &bus) {
+  uint8_t dark = 0xff, mute = 0x7f, off = 0, stop[] = {0x20, 0};
+  bus.write(0x21, &mute, 1);
+  bus.write(0x20, &dark, 1);
+  bus.write(0x25, &dark, 1);
+  bus.write(0x23, &off, 1);
+  bus.write(0x18, stop, sizeof stop);
+}
+void measure(espp::I2c &bus) {
+  uint8_t continuous = 0x10, rate[] = {0x20, 0x47}, resolution[] = {0x23, 0x88};
+  bus.write(0x23, &continuous, 1);
+  bus.write(0x18, rate, sizeof rate);
+  bus.write(0x18, resolution, sizeof resolution);
+}
+void wait_open(Lid &lid) {
+  ESP_ERROR_CHECK(gpio_wakeup_enable(hall, GPIO_INTR_HIGH_LEVEL));
+  ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup());
+  while (lid.closed) {
+    if (!gpio_get_level(hall)) {
+      lid.update(false);
+      // A release between the level check and sleep entry can reject sleep.
+      if (esp_light_sleep_start() != ESP_OK)
+        std::this_thread::sleep_for(10ms);
+    } else {
+      std::this_thread::sleep_for(10ms);
+      lid.update(gpio_get_level(hall));
+    }
+  }
+  ESP_ERROR_CHECK(esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO));
+  ESP_ERROR_CHECK(gpio_wakeup_disable(hall));
+}
+void opening(espp::I2c &bus) {
+  fx::suspended = false;
+  uint8_t crown = fx::powered() ? 0xff : 0x7f;
+  bus.write(0x21, &crown, 1);
+  fx::cue(fx::Boot);
+}
+void fold(espp::I2c &bus, scan::Panels &panels, Lid &lid) {
+  sleeping = true;
+  fx::suspended = true;
+  {
+    std::lock_guard radio_lock(radio_io);
+    if (started) {
+      esp_wifi_scan_stop();
+      ESP_ERROR_CHECK(esp_wifi_stop());
+      started = false;
+    }
+  }
+  std::lock_guard survey_lock(survey_io);
+  standby(bus);
+  panels.sleep();
+  wait_open(lid);
+  opening(bus);
+  panels.wake();
+  measure(bus);
+  sleeping = false;
+}
+void buttons(espp::I2c &bus, scan::Panels &panels) {
+  Lid lid;
   Key remote[Count];
   unsigned tick = 0;
   Lamps previous{255, 255, 255};
@@ -26,6 +91,11 @@ void buttons(espp::I2c &bus) {
   Key keys[3];
   bool main_connected = false;
   while (true) {
+    if (lid.update(gpio_get_level(hall)) && lid.closed) {
+      fold(bus, panels, lid);
+      tick = 0; // refresh every lamp latch and key expander after standby
+      continue;
+    }
     if (main_connected || tick % 100 == 0) {
       uint8_t raw = 255;
       main_connected = bus.read(0x21, &raw, 1);
@@ -103,13 +173,14 @@ void radio(void *arg) {
   auto &level = *static_cast<std::atomic<int> *>(arg);
   wifi_scan_config_t cfg{};
   cfg.scan_type = WIFI_SCAN_TYPE_PASSIVE;
-  bool started = false;
   while (true) {
-    if (!enabled.load()) {
+    std::unique_lock radio_lock(radio_io);
+    if (sleeping.load() || !enabled.load()) {
       if (started)
         ESP_ERROR_CHECK(esp_wifi_stop());
       started = false;
       level = 0;
+      radio_lock.unlock();
       std::this_thread::sleep_for(100ms);
       continue;
     }
@@ -119,14 +190,19 @@ void radio(void *arg) {
     }
     wifi_ap_record_t strongest{};
     uint16_t count = 1;
-    if (esp_wifi_scan_start(&cfg, true) == ESP_OK &&
-        esp_wifi_scan_get_ap_records(&count, &strongest) == ESP_OK && count)
+    radio_lock.unlock();
+    const auto result = esp_wifi_scan_start(&cfg, true);
+    radio_lock.lock();
+    if (!started || sleeping.load())
+      continue;
+    if (result == ESP_OK && esp_wifi_scan_get_ap_records(&count, &strongest) == ESP_OK && count)
       level = strongest.rssi;
     else
       level = 0;
     if (enabled.load() && fx::scanning.load())
       fx::cue(fx::Scan);
-    for (int i = 0; i < 100 && enabled.load(); ++i)
+    radio_lock.unlock();
+    for (int i = 0; i < 100 && enabled.load() && !sleeping.load(); ++i)
       std::this_thread::sleep_for(100ms);
   }
 }
@@ -136,13 +212,25 @@ extern "C" void app_main() {
   espp::Logger log({.tag = "Tricorder", .level = espp::Logger::Verbosity::INFO});
   espp::I2c bus({.sda_io_num = GPIO_NUM_5, .scl_io_num = GPIO_NUM_6, .clk_speed = 100000});
   scan::Panels panels(bus);
+  gpio_config_t input{};
+  input.pin_bit_mask = 1ULL << hall;
+  input.mode = GPIO_MODE_INPUT;
+  ESP_ERROR_CHECK(gpio_config(&input));
+  // Keep the TFT in reset until the Hall switch has made its first conversion.
+  ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_2, GPIO_MODE_OUTPUT));
+  ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_2, 0));
+  standby(bus);
+  uint8_t dark[] = {0, 0xae, 0x8d, 0x10};
+  bus.write(0x3c, dark, sizeof dark);
+  std::this_thread::sleep_for(100ms);
+  Lid startup{.closed = true};
+  wait_open(startup);
   panels.init();
   if (!fx::init())
     log.error("Audio unavailable");
-  uint8_t continuous[] = {0x10}, rate[] = {0x20, 0x47}, resolution[] = {0x23, 0x88};
-  bus.write(0x23, continuous, 1);
-  bus.write(0x18, rate, 2);
-  bus.write(0x18, resolution, 2);
+  if (gpio_get_level(hall))
+    opening(bus);
+  measure(bus);
   static std::atomic<int> dbm{0};
   ESP_ERROR_CHECK(nvs_flash_init());
   ESP_ERROR_CHECK(esp_netif_init());
@@ -157,6 +245,12 @@ extern "C" void app_main() {
   espp::Task sampler(
       {.callback = [&](auto &mutex, auto &cv) -> bool {
          auto next = std::chrono::steady_clock::now() + 1s;
+         std::unique_lock io(survey_io);
+         if (sleeping.load()) {
+           io.unlock();
+           std::this_thread::sleep_for(20ms);
+           return false;
+         }
          char rf[20] = "-- DBM", battery[20] = "BAT --", voltage[20] = "-- V";
          uint8_t trigger[] = {0x24, 0}, data[6]{}, axes[] = {0xa8};
          uint8_t vreg = 2, sreg = 4;
@@ -216,6 +310,7 @@ extern "C" void app_main() {
          else
            log.info("{} | {} | {} | mg {} | {} | {} {} | {}", t, h, lux, xyz, rf, battery, voltage,
                     status);
+         io.unlock();
          std::unique_lock lock(mutex);
          cv.wait_until(lock, next);
          return false;
@@ -225,5 +320,5 @@ extern "C" void app_main() {
     log.error("Survey task failed");
     return;
   }
-  buttons(bus);
+  buttons(bus, panels);
 }
