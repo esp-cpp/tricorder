@@ -1,5 +1,9 @@
 # Tricorder · Survey 07
 
+**[Launch the interactive tricorder](https://esp-cpp.github.io/tricorder/)** · [Controls and local builds](sim/README.md)
+
+Try **TRANSPORT** (4), enable **SOUND**, then tap **ENERGIZE** (A) at pattern lock. Toggle **HOLODECK** (L) to try a fictional scan. Both screens run locally in your browser using the same C++ display code as the instrument.
+
 <img src="renders/survey.png" width="390" align="right" alt="Open silver and graphite scanner with two live-data display mockups and a folding reference panel">
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
@@ -18,7 +22,9 @@ The new [angled hinge](mechanical/FIT.md#rev-l-hinge-and-magnet-trials) raises t
 
 [![Open side profile](renders/side.png)](renders/assembly.mp4)
 
-The Rev K fascia lets you replace the camera, radar or depth board separately. Each sensor sits in a printed pocket behind a removable two-screw plate. The fascia recesses the XIAO ESP32-S3 Sense camera above USB-C and fits an 8×8 time-of-flight sensor beside it. A 5.8 GHz motion radar sits behind the end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence, camera, depth, overlay, IMU and 3D attitude views.
+The Rev K fascia lets you replace the camera, radar or depth board separately. Each sensor sits in a printed pocket behind a removable two-screw plate. The fascia recesses the XIAO ESP32-S3 Sense camera above USB-C and fits an 8×8 time-of-flight sensor beside it. A 5.8 GHz motion radar sits behind the end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence, camera, depth, overlay, IMU, 3D attitude and four LCARS scans.
+
+**[Science and Holodeck](sim/README.md#away-team)** share the same two-screen renderer on the S3 and QEMU. Try **1–4** in the simulator for Life Signs, Geology, Subspace and Transport. **L** switches between sensor interpretation and clearly marked fiction. On the handheld hold **ACPT** and tap **INPUT**.
 
 [![Recessed camera and intact crown](renders/flush.png)](SENSORS.md)
 

@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / 'build'
-KEYS = 'mhw apstxfnrkie FRPT z.cdgouvbyjq'.replace(' ', '')
+KEYS = 'mhw apstxfnrkie FRPTN l1234z.cdgouvbyjq'.replace(' ', '')
 
 
 def png(ppm):
@@ -120,10 +120,10 @@ class Machine:
                     break
                 if not key:
                     print(line, flush=True)
-            _, *values = line.split(' ', 14)
-            names = ['closed','alt','hold','rf','alert','stream','volume','scans','review','motion','radar','camera','depth_mode']
-            snapshot = dict(zip(names, map(int,values[:13])))
-            snapshot.update(status=values[-1],csv=self.csv)
+            _, *values = line.split(' ', 17)
+            names = ['closed','alt','hold','rf','alert','stream','volume','scans','review','motion','radar','camera','depth_mode','holo','acquired','beam']
+            snapshot = dict(zip(names, map(int,values[:16])))
+            snapshot.update(status=values[-1],csv=self.csv,transport_video=True)
             self.command('screendump',filename='panel.ppm')
             picture = png((self.work/'panel.ppm').read_bytes())
             snapshot['pixels'] = base64.b64encode(picture).decode()
@@ -143,6 +143,8 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path=='/':
             self.send('text/html; charset=utf-8',(HERE/'console.html').read_bytes())
+        elif self.path in ('/save.wav','/scan.wav','/tick.wav','/boot.wav','/transport.wav'):
+            self.send('audio/wav',(HERE.parent/'main'/self.path[1:]).read_bytes())
         elif self.path=='/screen':
             self.send('application/json',json.dumps(self.server.vm.state).encode())
         else:

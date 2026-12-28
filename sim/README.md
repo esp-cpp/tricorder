@@ -1,8 +1,8 @@
 # Live tricorder console
 
-[Open the running simulator](http://127.0.0.1:8077/) · [Offline captures](../renders/screens.html)
+[Play in your browser](https://esp-cpp.github.io/tricorder/) · [Connect to local QEMU](http://127.0.0.1:8077/) · [Offline captures](../renders/screens.html)
 
-The interactive target runs on Espressif's ESP32-S3 QEMU machine. The browser sends each key to the guest UART. The guest uses the same [display code](../main/interface.hpp) and [record bank logic](../main/door.hpp) as the handheld. ESPP writes two rectangles to one virtual 400 × 240 RGB565 panel. QMP captures that panel after every action. The browser extracts the TFT at (0,0), 240 × 240, and OLED at (256,88), 128 × 64. The OLED colors represent lit and unlit pixels.
+The local guest runs on Espressif's ESP32-S3 QEMU machine. The browser sends each key to the guest UART. The guest uses the same [display code](../main/interface.hpp) and [record bank logic](../main/door.hpp) as the handheld. ESPP writes two rectangles to one virtual 400 × 240 RGB565 panel. QMP captures that panel after every action. The browser extracts the TFT at (0,0), 240 × 240, and OLED at (256,88), 128 × 64. The OLED colors represent lit and unlit pixels.
 
 ## Run
 
@@ -29,12 +29,70 @@ python run.py
 
 Open http://127.0.0.1:8077/ on the same machine. Stop a foreground run with Ctrl+C. The server is loopback-only. All tabs share one guest, so use one active controller. A new process starts with empty banks. The launcher uses SDL's dummy video backend to service display transfers without a second window. QMP uses private pipes and the serial link uses a temporary local port. The IDF simulator image is for QEMU only. Never flash it onto the instrument.
 
+## Away team
+
+Use **1–4** to start a scan. **L** switches between Science and Holodeck. **Shift+N** sends the equivalent ACPT + INPUT chord. From a legacy page the chord opens Life Signs. The original eight instrument views stay available. Their readings are independent of the Holodeck setting.
+
+| Key | View | SCI on the handheld | SIM in Holodeck |
+| --- | --- | --- | --- |
+| 1 | Life Signs | Radar motion event and independent minimum ToF range | A badge resolves during the sweep |
+| 2 | Geology | Relative relief from 64 ToF zones, with missing cells omitted | A moving dilithium seam |
+| 3 | Subspace | Strongest Wi-Fi RSSI from each survey | Two phase traces converge and drift apart |
+| 4 | Transport | Live camera, projected depth, tracking brackets and gyro stability | Three animated gates converge on pattern lock |
+
+![Science and Holodeck frames captured from QEMU](../renders/away-team.png)
+
+The radar has no bearing or identity information. A range can belong to a different object. Science reports surface relief, signal strength and stability only. All QEMU sensor inputs are synthetic, including those marked SCI.
+
+- **AUTO** advances simulated time. Turn it off to step with period. **SOUND** opts into browser previews of the project effects. The guest decides acquisition and scan sound enablement. The browser plays the clips without emulating an amplifier.
+- Try **1**, then **G** after warm-up. Toggle **O** for radar loss. **B** cycles depth data, no returns and sensor loss. **U** toggles camera availability. **W** switches the radio.
+- In **4** the synthesized target periodically settles. The Science counter needs a camera frame, a central registered return, low angular rate and eight fresh stable range comparisons. A missing sensor, movement or a jump over 35 mm resets it. The thresholds are provisional until bench testing.
+- **H** freezes both displays. **N** records the displayed scan into the selected eight-entry RAM bank. **P** recalls, **R/F** browse and **A** returns to live operation. A recalled scan retains its original SCI or SIM label and phase. The camera record is a 24 × 18 four-level thumbnail. No full camera frame goes into a bank.
+- On the instrument use **MODE** or **TRICRDR** to cycle from Attitude to the four scans. Hold **ACPT** and tap **INPUT** to toggle the interpretation. Plain INPUT still saves. ACPT + POOL mutes or restores scan effects.
+
+### Simulated transport
+
+Enable **SOUND**, select **4** (Transport) and wait for **PATTERN LOCK** in Science or Holodeck. Tap **A** or click **ENERGIZE** to start. On the handheld, tap **ACPT**. The action fires on release so using a button combination won't start a transport. **H** (HOLD) can preserve a live lock. Recalling a saved lock cannot initiate transport.
+
+The [four-second sequence](../renders/transport.mp4) shows the simulated beam on the main screen and buffer progress on the lower display. Acquisition restarts after completion. Close the lid or leave Transport to cancel. The cue follows scan effects and volume settings.
+
+### Science transporter
+
+Press **4** with Holodeck off. The canister moves across the simulated bench and then rests in the center. **SOUND** enables the lock chirp. The guest generates the canister and the depth grid from one scene.
+
+During a Science transport, keep the camera steady. The depth samples at lock define a fixed region. The handheld continues capturing JPEG frames and fills the swept region by interpolating between the two visible sides of each live row. This approximation works best with a small object against a plain background. A moving object can escape the effect. After completion the normal live view returns.
+
+The QEMU scene has known geometry, so the sweep removes the cylinder and its shadow to expose the animated bench. The local webcam preview uses the same simulated silhouette and blends pixels from either side. Center the subject inside the brackets. Holodeck uses the standalone transporter animation.
+
+![Acquiring a moving canister](../renders/transport-tracking.png)
+![Pattern lock](../renders/transport-lock.png)
+
+On the handheld the camera feeds RGB565 pixels directly to the display between the header and footer. The renderer projects each valid ToF zone through the same optics as the camera overlay. Lavender points show distant returns, gold marks the near surface and mint marks lock. The brackets follow the connected region around the closest visible return. The meter advances only on fresh depth samples. A centered stable target triggers a short expanding ring. This is a geometric range check, without object recognition.
+
+**USE WEBCAM** optionally replaces the simulated background in this browser tab. Allow video if prompted. The overlay still follows the simulated canister, so it will not track objects in your webcam image. No webcam pixels are sent to QEMU or the server. HOLD freezes the preview. INPUT records the guest thumbnail, never the webcam. Changing views, hiding the tab or choosing STOP WEBCAM stops the local stream.
+
+## Browser hosting
+
+[GitHub Pages](https://esp-cpp.github.io/tricorder/) runs the C++ [simulator](main/simulator.hpp) in WebAssembly. Each tab has its own instrument and volatile record banks. Reload to reset. Both builds use the same input handling, simulated sensors, ESPP render3d scenes, firmware drawing code, and console. The [browser adapter](web/adapter.mjs) reads both RGB565 buffers directly from WebAssembly memory. Use QEMU to exercise the ESP32-S3 guest and serial path.
+
+To build locally, activate Emscripten 4.0.23 and use Python 3 and Node 22 or later from the repo root.
+
+~~~sh
+git submodule update --init vendor/espp
+git -C vendor/espp submodule update --init --depth 1 components/format/detail/fmt
+python3 sim/web/build.py
+node sim/web/check.mjs
+python3 -m http.server 8081 --bind 127.0.0.1 --directory sim/build/pages
+~~~
+
+Open http://127.0.0.1:8081/. The [Pages workflow](../.github/workflows/pages.yml) tests and deploys this folder when simulator or firmware sources change on main. Only the five bundled sound cues are copied. The optional webcam stays local.
+
 ## Sensor views
 
 ![Presence history and OLED](../renders/radar.png)
 ![Camera test pattern and OLED](../renders/camera.png)
 
-MODE and TRICRDR cycle through field, spectrum, presence, camera, depth, overlay, IMU and 3D attitude. D, C, V, Y, J and Q jump to the sensor views. Press period twice or enable AUTO for radar warm-up. Toggle G to see motion history. In camera view, HOLD freezes the moving target while the OLED continues to show radar status. Toggle O or U to inject a disconnected module and again to recover. These shortcuts and the synthetic test pattern exist only in the simulator.
+MODE and TRICRDR cycle through field, spectrum, presence, camera, depth, overlay, IMU, 3D attitude, Life Signs, Geology, Subspace and Transport. D, C, V, Y, J and Q jump to the sensor views. Press period twice or enable AUTO for radar warm-up. Toggle G to see motion history. In camera view, HOLD freezes the moving target while the OLED continues to show radar status. Toggle O or U to inject a disconnected module and again to recover. These shortcuts and the synthetic test pattern exist only in the simulator.
 
 ![3D depth map and OLED](../renders/depth.png)
 
@@ -79,7 +137,7 @@ Press **Y** and enable **AUTO**. A 100 mm square moves 250 mm in front of the ca
 | Motion, radar connected, camera connected | G, O, U |
 | Lid, sample | Z, period |
 
-This target injects debounced actions and synthetic samples. Lid blanking, indicators, volume and playback status are simulated. It does not emulate the physical switch buses, sleep current, radio scans, audio output, optical capture or radar hardware. A separate test guest checks all fourteen actions, ACPT combinations, retained state and framebuffer changes without touching your current session.
+This target injects debounced actions and synthetic samples. Lid blanking, indicators, volume and playback status are simulated. It does not emulate the physical switch buses, sleep current, radio scans, I²S audio output, optical capture or radar hardware. A separate test guest checks all fourteen actions, ACPT combinations, retained state and framebuffer changes without touching your current session.
 
 ## Offline regression captures
 

@@ -7,6 +7,7 @@
 #include "img_converters.h"
 #include "optics.hpp"
 #include "registration.hpp"
+#include "survey_scan.hpp"
 #include "vl53l5cx.hpp"
 #include <chrono>
 
@@ -26,6 +27,7 @@ class Head {
   Overlay overlay;
   static constexpr Registration calibration{}; // Replace with tools/calibrate.py output.
   Ranges ranges{};
+  bool fresh = false;
   bool configured = false, ranging = false, tried = false, received = false;
   Clock::time_point deadline{};
 
@@ -37,12 +39,15 @@ class Head {
     ranges.fill(0);
   }
   template <class Screen>
-  void measure_depth(Screen &screen, bool hold, const char *status, bool fused = false) {
+  void measure_depth(Screen &screen, bool hold, const char *status, bool fused = false,
+                     bool data_only = false) {
+    fresh = false;
     std::error_code ec;
     if (!tried) {
       tried = true;
       if (!configured) {
-        depth.show(screen, ranges, hold, "LOADING", status);
+        if (!data_only)
+          depth.show(screen, ranges, hold, "LOADING", status);
         configured = tof.initialize(ec) && tof.set_resolution(ToF::Resolution::ZONES_8X8, ec) &&
                      tof.set_ranging_frequency_hz(4, ec);
       }
@@ -56,7 +61,7 @@ class Head {
       if (tof.is_data_ready(ec) && tof.get_ranging_data(data, ec)) {
         for (size_t i = 0; i < 64; ++i)
           ranges[i] = data.is_valid(i) && data.distance_mm[i] > 0 ? data.distance_mm[i] : 0;
-        received = true;
+        fresh = received = true;
         deadline = Clock::now() + std::chrono::seconds(2);
       } else if (ec || Clock::now() > deadline) {
         stop_depth();
@@ -66,6 +71,8 @@ class Head {
     } else if (hold && received) {
       deadline = Clock::now() + std::chrono::seconds(2);
     }
+    if (data_only)
+      return;
     if (fused) {
       overlay.prepare(ranges, !ranging ? "NO TOF" : !received ? "WAITING" : nullptr, calibration);
       return;
@@ -128,7 +135,61 @@ class Head {
       esp_camera_fb_return(frame);
   }
 
+  void poll_radar(bool sample) {
+    if (!active) {
+      active = true;
+      std::error_code ec;
+      uint8_t release = 0xff;
+      ready =
+          bus.write(0x22, &release, 1) && radar.initialize(ec) && radar.set_rf_enabled(true, ec);
+      settle = Clock::now() + std::chrono::milliseconds(2100);
+    }
+    if (sample || !trace.count) {
+      uint8_t ports = 0;
+      trace.push(!ready || !bus.read(0x22, &ports, 1) ? Echo::Offline
+                 : Clock::now() < settle              ? Echo::Warming
+                 : (ports & 1)                        ? Echo::Motion
+                                                      : Echo::Clear);
+    }
+  }
+
 public:
+  template <class Screen>
+  void sample_scan(Screen &screen, ScanFrame &f, int rate, bool radio, int dbm, unsigned survey) {
+    if (f.holo || f.page == Page::Subspace) {
+      if (active || attempted || tried)
+        stop();
+      if (!f.holo && (!f.tick || f.radio != radio || f.survey != survey)) {
+        f.signal(radio, dbm);
+        f.survey = survey;
+      }
+      return;
+    }
+    if (active && f.page != Page::Life)
+      stop();
+    if (attempted && f.page != Page::Transport)
+      stop_camera();
+    if (f.page == Page::Life) {
+      poll_radar(true);
+      f.echo = trace.state;
+    }
+    measure_depth(screen, false, "", false, true);
+    if (f.page == Page::Transport) {
+      capture(false);
+      f.preview(valid, rate, [this](int x, int y) { return pixels[y * 240 + x]; });
+    }
+    f.measure(ranges, ranging, fresh, calibration);
+  }
+  // Borrowed only during the synchronous row transfers on the survey task.
+  const uint16_t *viewfinder() const { return valid ? pixels : nullptr; }
+  const uint16_t *refresh_viewfinder() {
+    capture(false);
+    return viewfinder();
+  }
+  void pause_scan() {
+    if (ranging)
+      deadline = Clock::now() + std::chrono::seconds(2);
+  }
   Trace trace;
   // Raw zone order for checking grid rotation and fine-tuning registration.
   DepthView &graphics() { return depth; }
@@ -182,21 +243,7 @@ public:
         measure_depth(screen, hold, status);
       return;
     }
-    if (!active) {
-      active = true;
-      std::error_code ec;
-      uint8_t release = 0xff;
-      ready =
-          bus.write(0x22, &release, 1) && radar.initialize(ec) && radar.set_rf_enabled(true, ec);
-      settle = Clock::now() + std::chrono::milliseconds(2100);
-    }
-    if (!hold || !trace.count || page == Page::Camera) {
-      uint8_t ports = 0;
-      trace.push(!ready || !bus.read(0x22, &ports, 1) ? Echo::Offline
-                 : Clock::now() < settle              ? Echo::Warming
-                 : (ports & 1)                        ? Echo::Motion
-                                                      : Echo::Clear);
-    }
+    poll_radar(!hold || page == Page::Camera);
     if (page == Page::Camera) {
       capture(hold);
       screen.camera([this](int x, int y) { return pixels[y * 240 + x]; }, valid, hold, trace.state,

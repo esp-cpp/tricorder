@@ -4,6 +4,7 @@
 #include "esp_sleep.h"
 #include "esp_wifi.h"
 #include "head.hpp"
+#include "lcars.hpp"
 #include "lid.hpp"
 #include "logger.hpp"
 #include "measurements.hpp"
@@ -21,6 +22,8 @@ namespace {
 std::atomic<bool> enabled{true}, hold{false};
 std::atomic<scan::Page> page{scan::Page::Field};
 Panel door;
+std::atomic<unsigned> radio_epoch{0};
+std::atomic<bool> holodeck{false};
 std::mutex guard;
 std::atomic<bool> low_battery{false};
 constexpr auto hall = GPIO_NUM_3;
@@ -87,6 +90,7 @@ void fold(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &motion
 void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &motion) {
   Lid lid;
   Key remote[Count];
+  bool pending_accept = false;
   unsigned tick = 0;
   Lamps previous{255, 255, 255};
   bool connected = false;
@@ -94,6 +98,11 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
   bool main_connected = false;
   while (true) {
     if (lid.update(gpio_get_level(hall)) && lid.closed) {
+      {
+        std::lock_guard lock(guard);
+        door.finish_beam(true);
+      }
+      pending_accept = false;
       fold(bus, panels, head, motion, lid);
       tick = 0; // refresh every lamp latch and key expander after standby
       continue;
@@ -105,6 +114,13 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
         for (int k = 0; k < 3; k++) {
           if (!keys[k].press((raw & (16 << k)) == 0))
             continue;
+          {
+            std::lock_guard lock(guard);
+            if (door.beaming && k != 0)
+              continue;
+            door.finish_beam(true);
+            pending_accept = false;
+          }
           if (k == 0)
             page = scan::next(page.load());
           if (k == 1)
@@ -121,10 +137,29 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
       connected = bus.read(0x24, &a, 1) && bus.read(0x25, &b, 1);
       if (connected) {
         std::lock_guard lock(guard);
+        bool was_down = remote[Accept].stable;
         for (unsigned i = 0; i < Count; i++)
           if (remote[i].press((pressed(a, b) & (1u << i)) != 0)) {
             auto action = static_cast<Action>(i);
-            if (remote[Accept].stable && (action == Forward || action == Reverse)) {
+            pending_accept = false;
+            if (door.beaming) {
+              if (action != Alert && action != Tricorder)
+                continue;
+              door.finish_beam(true);
+            }
+            if (action == Accept && !door.reviewing && !door.alert &&
+                page.load() == scan::Page::Transport) {
+              pending_accept = true;
+              continue;
+            }
+            if (remote[Accept].stable && action == Input) {
+              door.act(Accept);
+              holodeck = !holodeck.load();
+              if (!scan::away(page.load()))
+                page = scan::Page::Life;
+              door.message = holodeck.load() ? "HOLO" : "SCIENCE";
+              fx::cue(fx::Tick);
+            } else if (remote[Accept].stable && (action == Forward || action == Reverse)) {
               int level = fx::volume.load() + (action == Forward ? 10 : -10);
               level = level < 0 ? 0 : level > 30 ? 30 : level;
               fx::volume = level;
@@ -147,9 +182,22 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
                                                              : fx::Tick);
             }
           }
-      } else
+        if (was_down && !remote[Accept].stable && pending_accept) {
+          pending_accept = false;
+          if (door.energize(page.load(), holodeck.load(), beam_clock())) {
+            hold = false;
+            if (fx::scanning.load())
+              fx::cue(fx::Transport);
+          } else {
+            door.act(Accept);
+            fx::cue(fx::Tick);
+          }
+        }
+      } else {
+        pending_accept = false;
         for (auto &key : remote)
           key = Key{};
+      }
     }
     Lamps now;
     {
@@ -201,7 +249,8 @@ void radio(void *arg) {
       level = strongest.rssi;
     else
       level = 0;
-    if (enabled.load() && fx::scanning.load())
+    ++radio_epoch;
+    if (enabled.load() && fx::scanning.load() && !scan::away(page.load()))
       fx::cue(fx::Scan);
     radio_lock.unlock();
     for (int i = 0; i < 100 && enabled.load() && !sleeping.load(); ++i)
@@ -220,6 +269,7 @@ extern "C" void app_main() {
   ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_21, 1));
   ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT));
   static scan::Panels panels(bus);
+  static scan::Lcars lcars;
   static scan::Head head(bus);
   static Motion motion(bus);
   head.stop();
@@ -301,6 +351,8 @@ extern "C" void app_main() {
          {
            std::lock_guard lock(guard);
            auto &sample = door.live;
+           if (!scan::away(page.load()))
+             sample.frame.page = scan::Page::Field;
            strcpy(sample.temp, t);
            strcpy(sample.humidity, h);
            strcpy(sample.light, lux);
@@ -314,11 +366,70 @@ extern "C" void app_main() {
            snprintf(status, sizeof status, "%c %u/%u %s", door.selected ? 'E' : 'I',
                     review ? bank.cursor + 1 : 0, bank.size, door.message);
          }
-         // Recall or an alert takes priority over live optics. No images enter the record banks.
          auto selected = page.load();
+         bool simulation = holodeck.load();
          auto shown = review || alert ? scan::Page::Field : selected;
-         head.update(panels, shown, frozen, battery, status);
-         if (shown == scan::Page::Field || shown == scan::Page::Spectrum)
+         auto render_scan = [&](bool refresh) {
+           uint32_t elapsed;
+           {
+             std::lock_guard lock(guard);
+             elapsed = door.beam_time(beam_clock());
+             view.frame = door.live.frame;
+           }
+           if (elapsed) {
+             head.pause_scan();
+             auto &f = view.frame;
+             const auto *image = f.holo ? nullptr : head.refresh_viewfinder();
+             lcars.beam(panels, elapsed, f, [&](int x, int y, uint16_t ink, bool gone) {
+               if (ink || !image)
+                 return ink;
+               const auto *row = image + 240 * y;
+               if (!gone)
+                 return row[x];
+               // Approximate the hidden surface from both sides of this live row.
+               int a = std::max(0, f.targetX - f.halfWidth - 4);
+               int b = std::min(239, f.targetX + f.halfWidth + 4);
+               int w = (x - a) * 32 / (b - a);
+               auto blend = [&](int mask) {
+                 return (((row[a] & mask) * (32 - w) + (row[b] & mask) * w) >> 5) & mask;
+               };
+               return uint16_t(blend(0xf800) | blend(0x07e0) | blend(31));
+             });
+             return;
+           }
+           auto &f = view.frame;
+           bool enter = f.page != shown || f.holo != simulation;
+           if (!frozen || enter) {
+             bool previous = !enter && f.acquired();
+             f.advance(shown, simulation);
+             if (refresh && shown == scan::Page::Transport && !simulation)
+               motion.sample();
+             head.sample_scan(panels, f, motion.valid ? int(motion.data.rate.norm()) : -1,
+                              enabled.load(), dbm.load(), radio_epoch.load());
+             std::lock_guard lock(guard);
+             if (!door.beaming && !door.alert && !door.reviewing && page.load() == selected &&
+                 holodeck.load() == simulation) {
+               door.live.frame = f;
+               if (fx::scanning.load() && !previous && f.acquired())
+                 fx::cue(fx::Save);
+             }
+           } else
+             head.pause_scan();
+           if (shown == scan::Page::Transport && !simulation && head.viewfinder()) {
+             const auto *image = head.viewfinder();
+             lcars.draw(panels, f, frozen, false, status, [image](int x, int y, uint16_t ink) {
+               return ink ? ink : image[y * 240 + x];
+             });
+           } else
+             lcars.draw(panels, f, frozen, false, status);
+         };
+         if (scan::away(shown))
+           render_scan(false);
+         else
+           head.update(panels, shown, frozen, battery, status);
+         if (review && !alert && scan::away(view.frame.page))
+           lcars.draw(panels, view.frame, false, true, status);
+         else if (shown == scan::Page::Field || shown == scan::Page::Spectrum)
            panels.draw(view.temp, view.humidity, view.light, view.axes, view.rf, battery, voltage,
                        frozen, shown == scan::Page::Spectrum, status, review, alert);
          if (shown == scan::Page::Attitude)
@@ -341,9 +452,10 @@ extern "C" void app_main() {
            std::unique_lock lock(mutex);
            cv.wait_for(lock, shown == scan::Page::Depth ? 240ms : 100ms);
            lock.unlock();
-           if (sleeping.load() || page.load() != selected || hold.load() != frozen)
+           if (sleeping.load() || page.load() != selected || hold.load() != frozen ||
+               holodeck.load() != simulation)
              break;
-           if ((shown == scan::Page::Camera || shown == scan::Page::Overlay ||
+           if ((scan::away(shown) || shown == scan::Page::Camera || shown == scan::Page::Overlay ||
                 shown == scan::Page::Depth || shown == scan::Page::Attitude) &&
                !frozen) {
              std::lock_guard refresh(survey_io);
@@ -354,7 +466,9 @@ extern "C" void app_main() {
                if (door.reviewing || door.alert)
                  break;
              }
-             if (shown == scan::Page::Attitude) {
+             if (scan::away(shown))
+               render_scan(true);
+             else if (shown == scan::Page::Attitude) {
                motion.sample();
                head.graphics().attitude(panels, motion.data, motion.valid, false);
              } else {

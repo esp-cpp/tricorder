@@ -1,0 +1,53 @@
+name: WebAssembly simulator
+on:
+  push:
+    branches: [main]
+    paths: ['main/**', 'sim/**', 'vendor/espp', '.github/workflows/pages.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - name: Fetch ESPP formatting headers
+        run: git -C vendor/espp submodule update --init --depth 1 components/format/detail/fmt
+      - uses: actions/checkout@v7
+        with:
+          repository: emscripten-core/emsdk
+          ref: 8a318c8b9a41a21936328f0fdff3498d46b7b518
+          path: build/emsdk
+          persist-credentials: false
+      - name: Compile and exercise the browser instrument
+        run: |
+          build/emsdk/emsdk install 4.0.23
+          build/emsdk/emsdk activate 4.0.23
+          source build/emsdk/emsdk_env.sh
+          python3 sim/web/build.py
+          node sim/web/check.mjs
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: sim/build/pages
+
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v5
+        id: publish

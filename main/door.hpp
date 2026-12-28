@@ -1,7 +1,13 @@
 #pragma once
 #include "controls.hpp"
+#include "survey_scan.hpp"
+#include <chrono>
 #include <stdint.h>
 namespace survey {
+inline uint32_t beam_clock() {
+  using namespace std::chrono;
+  return uint32_t(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+}
 // Physical order matches SW1..11 on the door. Active-low PCF8574 ports.
 enum Action {
   Accept,
@@ -23,6 +29,7 @@ inline unsigned pressed(uint8_t a, uint8_t b) {
 struct Reading {
   char temp[20] = "-- C", humidity[20] = "-- % RH", light[20] = "-- LX", axes[24] = "-- -- --",
        rf[20] = "-- DBM";
+  scan::ScanFrame frame{};
 };
 struct Library {
   Reading saved[8]{};
@@ -52,6 +59,36 @@ struct Panel {
   unsigned selected = 0;
   bool reviewing = false, alert = false, streaming = false;
   const char *message = "READY";
+  // A live lock may be held, but a recalled record never authorizes a transport.
+  static constexpr uint32_t duration = 4000;
+  bool beaming = false;
+  uint32_t beam_start = 0;
+  bool energize(scan::Page page, bool holo, uint32_t now) {
+    if (beaming || reviewing || alert || page != scan::Page::Transport || live.frame.page != page ||
+        live.frame.holo != holo || !live.frame.acquired())
+      return false;
+    beaming = true;
+    beam_start = now;
+    message = "ENERGIZE";
+    return true;
+  }
+  void finish_beam(bool aborted) {
+    if (!beaming)
+      return;
+    beaming = false;
+    live.frame = {};
+    message = aborted ? "ABORT" : "COMPLETE";
+  }
+  uint32_t beam_time(uint32_t now) {
+    if (!beaming)
+      return 0;
+    uint32_t elapsed = now - beam_start;
+    if (elapsed >= duration) {
+      finish_beam(false);
+      return 0;
+    }
+    return elapsed + 1; // zero means idle
+  }
   Library &bank() { return banks[selected]; }
   const Reading &shown() { return reviewing ? bank().saved[bank().cursor] : live; }
   // Return true to request a page change.

@@ -1,0 +1,470 @@
+#pragma once
+#include "survey_scan.hpp"
+#include <cstring>
+namespace scan {
+inline const uint8_t *glyph(char);
+// Indexed RGB565 canvas, one shared display task. 28.1 KiB regardless of scene.
+class Lcars {
+  enum Ink { Black, Grid, Violet, Lilac, Ice, Gold, Red, White, Sea, Dim, Mid, Pale };
+  static constexpr uint16_t colors[] = {0x0843, 0x2129, 0x52d2, 0xc51f, 0x97ff, 0xfd48,
+                                        0xfb46, 0xffbc, 0x5e59, 0x10c6, 0x32d0, 0x5557};
+  uint8_t buf[240 * 120]{};
+  void dot(int x, int y, int c) {
+    if (unsigned(x) >= 240 || unsigned(y) >= 240)
+      return;
+    auto &v = buf[y * 120 + x / 2];
+    v = x & 1 ? (v & 15) | (c << 4) : (v & 240) | c;
+  }
+  void box(int x, int y, int w, int h, int c) {
+    for (int j = 0; j < h; j++)
+      for (int i = 0; i < w; i++)
+        dot(x + i, y + j, c);
+  }
+  void line(int x, int y, int a, int b, int c) {
+    int n = std::max(std::abs(a - x), std::abs(b - y));
+    if (!n) {
+      dot(x, y, c);
+      return;
+    }
+    for (int i = 0; i <= n; i++)
+      dot(x + (a - x) * i / n, y + (b - y) * i / n, c);
+  }
+  void arc(int x, int y, int r, float start, float length, int c, int w = 1) {
+    float a = cosf(start), b = sinf(start), cs = cosf(.012f), sn = sinf(.012f);
+    for (int i = 0; i <= int(length / .012f); i++) {
+      for (int j = 0; j < w; j++)
+        dot(x + int((r + j) * a), y + int((r + j) * b), c);
+      float u = a * cs - b * sn;
+      b = b * cs + a * sn;
+      a = u;
+    }
+  }
+  void text(int x, int y, const char *s, int c, int scale = 2) {
+    for (; *s; s++, x += 6 * scale) {
+      const auto *g = glyph(*s);
+      for (int i = 0; i < 5; i++)
+        for (int j = 0; j < 7; j++)
+          if (g[i] & (1 << j))
+            box(x + i * scale, y + j * scale, scale, scale, c);
+    }
+  }
+  void bracket(int x, int y, int r) {
+    for (int i : {-1, 1})
+      for (int j : {-1, 1}) {
+        box(x + i * r - (i > 0 ? 10 : 0), y + j * r, 12, 2, Ice);
+        box(x + i * r, y + j * r - (j > 0 ? 10 : 0), 2, 12, Ice);
+      }
+  }
+  static constexpr float tau = 6.2831853f;
+  void life(const ScanFrame &f, float t, int phase) {
+    for (int i = 0; i < 4; i++)
+      arc(120, 114, 19 + i * 19, 0, tau, Grid);
+    line(42, 114, 198, 114, Grid);
+    line(120, 36, 120, 192, Grid);
+    for (int j = 15; j >= 0; j--) {
+      float a = t * 2.4f - j * .034f;
+      line(120, 114, 120 + int(76 * cosf(a)), 114 + int(76 * sinf(a)),
+           j > 8   ? Violet
+           : j > 1 ? Sea
+                   : Ice);
+    }
+    if (f.holo) {
+      int x = 117 + int(33 * sinf(t * .67f)), y = 103 + int(15 * cosf(t * .9f));
+      for (int i = 0; i < std::min(phase, 58); i++) {
+        float r = sqrtf(float(i)) * 2;
+        box(x + int(r * cosf(2.4f * i)), y + int(1.4f * r * sinf(2.4f * i)), 3, 3,
+            i % 4 ? Gold : White);
+      }
+      bracket(x, y, 40 - std::min(phase, 54) / 3);
+    } else if (f.echo == Echo::Motion) {
+      arc(120, 114, 22 + phase % 49, 0, tau, Gold, 3);
+      box(115, 109, 11, 11, Red);
+    }
+    snprintf(result, sizeof result, "%s",
+             f.holo ? (f.acquired() ? "COMM BADGE 07" : "RESOLVING") : echo_text(f.echo));
+    snprintf(detail, sizeof detail, "%s", f.holo ? "SIM BIO 07" : "RADAR / TOF");
+    if (f.holo)
+      snprintf(value, sizeof value, "MATCH %d%%", std::min(100, phase * 100 / 58));
+    else if (f.nearest)
+      snprintf(value, sizeof value, "%d MM MIN", f.nearest);
+    else
+      strcpy(value, f.tof ? "NO RANGE" : "NO TOF");
+  }
+  void geology(const ScanFrame &f, float t) {
+    int peak = -1, bx = 0, by = 0;
+    for (int j = 0; j < 8; j++)
+      for (int i = 0; i < 8; i++) {
+        int d = f.mm[j * 8 + i];
+        if (!d && !f.holo)
+          continue;
+        float dx = i - 4 - 1.5f * sinf(t * .75f), dy = j - 3;
+        int h = f.holo ? int(10 + 45 * expf(-.34f * (dx * dx + dy * dy)) + 3 * sinf(i + j + t))
+                       : 6 + std::max(0, 48 - (d - f.nearest) / 12);
+        int x = 119 + 13 * (i - j), y = 94 + 7 * (i + j);
+        box(x - 5, y - h, 11, h, Violet);
+        box(x + 2, y - h, 4, h, Mid);
+        box(x - 5, y - h, 11, 5, h >= 42 ? Gold : h > 27 ? Lilac : Ice);
+        if (h > peak) {
+          peak = h;
+          bx = x;
+          by = y - h;
+        }
+      }
+    if (peak >= 0) {
+      line(bx, by, bx, 39, Gold);
+      line(25, 39, bx, 39, Gold);
+      text(23, 44, f.holo ? "DL 07" : "MIN", Gold, 1);
+    }
+    strcpy(result, f.holo     ? "DILITHIUM SEAM"
+                   : !f.tof   ? "NO TOF"
+                   : !f.zones ? "NO RETURNS"
+                              : "SURFACE / 8X8");
+    if (f.holo) {
+      strcpy(detail, "SIM GEO");
+      snprintf(value, sizeof value, "ORE %d%%", peak + 32);
+    } else {
+      snprintf(detail, sizeof detail, "%d/64 VALID", f.zones);
+      if (f.nearest)
+        snprintf(value, sizeof value, "%d MM MIN", f.nearest);
+    }
+  }
+  void space(const ScanFrame &f, float t) {
+    for (int i = 20; i < 230; i += 20)
+      line(i, 55, i, 170, Grid);
+    for (int j = 55; j <= 170; j += 23)
+      line(17, j, 221, j, Grid);
+    if (f.holo) {
+      float delta = f.variance();
+      for (int k = 0; k < 2; k++) {
+        int last = 0;
+        for (int i = 18; i < 221; i++) {
+          int y = 113 + int(35 * sinf(i * .096f - t * 3 + k * delta) + 9 * sinf(i * .2f - t));
+          if (i > 18)
+            line(i - 1, last, i, y, k ? Gold : Ice);
+          last = y;
+        }
+      }
+      text(19, 36, "REF 01", Ice);
+      text(153, 36, "SIG 02", Gold);
+      strcpy(result, f.acquired() ? "IN PHASE" : "PHASE DRIFT");
+      strcpy(detail, "SIM / 047");
+      snprintf(value, sizeof value, "%d DEG", int(delta * 57.3f));
+      meter(1 - delta / 3.6f);
+    } else {
+      text(20, 36, "WI-FI / RSSI", Ice);
+      for (int i = 0; i < 32; i++) {
+        int h = std::clamp(106 + int(f.history[i]), 0, 100);
+        if (f.history[i])
+          box(23 + i * 6, 170 - h, 5, h, h > 45 ? Gold : Ice);
+      }
+      int n = f.history.back();
+      strcpy(detail, "WI-FI MAX");
+      strcpy(result, !f.radio ? "RF OFF" : !n ? "NO SIGNAL" : "PEAK RSSI");
+      if (n)
+        snprintf(value, sizeof value, "%d DBM", n);
+      box(18 + int(f.tick % 50) * 4, 181, 5, 8, Lilac);
+    }
+  }
+  void meter(float p) {
+    for (int i = 0; i < 29; i++)
+      box(20 + i * 7, 187, 5, 9, i < 29 * p ? Lilac : Grid);
+  }
+  void tracking(const ScanFrame &f, float t, float p) {
+    int x = f.targetX, y = f.targetY;
+    bool locked = f.acquired();
+    unsigned elapsed = f.tick - f.lockedAt;
+    // Stationary boresight and three counter-rotating gates.
+    for (int i = 0; i < 3; i++) {
+      float a = i * tau / 3 + t * .58f;
+      arc(120, 115, 66, a, 1.57f, i ? Lilac : Gold, 3);
+      float turn = locked ? 0 : t * (1 - p);
+      arc(x, y, 18 + i * 8 + int((1 - p) * 19), i * tau / 3 - turn, 1.67f, locked ? Sea : Ice, 2);
+    }
+    for (int i = 0; i < 64; i++) {
+      auto spot = f.spots[i];
+      if (!spot.x)
+        continue;
+      bool near = f.foreground(i);
+      int r = near ? 2 : 1;
+      box(spot.x - r - 1, spot.y - r - 1, 2 * r + 3, 2 * r + 3, Dim);
+      box(spot.x - r, spot.y - r, 2 * r + 1, 2 * r + 1, near ? (locked ? Sea : Gold) : Lilac);
+      if (near) {
+        int dy = (f.tick + unsigned(i * 7)) % 12;
+        box(spot.x - 1, spot.y - 4 - dy, 2, 2, dy < 6 ? White : Ice);
+      }
+    }
+    if (f.center) {
+      int r = f.radius + int((1 - p) * 6);
+      int l = std::max(10, x - r), right = std::min(228, x + r);
+      int top = std::max(28, y - r), bottom = std::min(183, y + r);
+      for (int a : {l, right})
+        for (int b : {top, bottom}) {
+          int u = a == l ? a : a - 10, v = b == top ? b : b - 10;
+          box(u - 1, b - 1, 14, 5, Dim);
+          box(a - 1, v - 1, 5, 14, Dim);
+          box(u, b, 13, 3, locked ? Sea : White);
+          box(a, v, 3, 13, locked ? Sea : White);
+        }
+    }
+    if (locked && elapsed < 6)
+      arc(x, y, 16 + elapsed * 8, 0, tau, White, 3);
+    box(17, 184, 205, 15, Dim);
+  }
+  void transport(const ScanFrame &f, float t, int phase) {
+    float p = f.holo ? std::min(1.f, phase / 68.f) : f.stable / 8.f;
+    int x = 120, y = 110;
+    if (f.holo) {
+      x += int(44 * sinf(t * 2) * (1 - p));
+      y += int(24 * cosf(t) * (1 - p));
+      for (int i = 0; i < 65; i++)
+        box(x + int(cosf(i * 2.4f) * (i % 13)), y + int((i * 7 + f.tick * 3) % 39) - 19, 2, 3,
+            i % 2 ? Gold : White);
+      for (int i = 0; i < 3; i++) {
+        float a = i * tau / 3 + t * (1 - p);
+        arc(120, 110, 68, a, 1.87f, i ? Lilac : Gold, 4);
+        arc(x, y, 26 + i * 10 + int((1 - p) * 17), -a, 1.82f, Ice, 3);
+      }
+      bracket(120, 110, 29);
+    } else if (f.camera)
+      tracking(f, t, p);
+    meter(p);
+    if (f.holo) {
+      strcpy(result, p >= 1 ? "PATTERN LOCK" : "ACQUIRING");
+      snprintf(detail, sizeof detail, "GATES %d/3", int(p * 3));
+    } else {
+      strcpy(result, !f.camera    ? "NO CAMERA"
+                     : !f.tof     ? "NO TOF"
+                     : f.rate < 0 ? "NO IMU"
+                     : !f.center  ? "NO TARGET"
+                     : !f.aimed() ? "CENTER TARGET"
+                     : f.rate > 8 ? "HOLD STEADY"
+                     : p >= 1     ? "PATTERN LOCK"
+                                  : "ACQUIRING");
+      if (f.center)
+        snprintf(detail, sizeof detail, "%d MM", f.center);
+      else
+        strcpy(detail, "-- MM");
+    }
+    snprintf(value, sizeof value, "STABLE %d/8", int(p * 8));
+  }
+  char result[22], detail[22], value[22];
+
+public:
+  // A simulated matter stream. Sequence time is independent of display refresh rate.
+  template <class Output, class Feed>
+  void beam(Output &out, unsigned ms, const ScanFrame &f, Feed feed) {
+    memset(buf, 0, sizeof buf);
+    float t = ms * .001f;
+    auto ramp = [](float v) { return std::clamp(v, 0.f, 1.f); };
+    float charge = ramp(t / .6f), dissolve = ramp((t - .55f) / 1.8f),
+          depart = ramp((t - 2.32f) / .98f);
+    int level = std::min(100, int(ms / 34));
+    const char *phase = t < .55f    ? "ENERGIZING"
+                        : t < 2.35f ? "DEMATERIALIZE"
+                        : t < 3.4f  ? "IN TRANSIT"
+                                    : "COMPLETE";
+    box(0, 0, 170, 25, Lilac);
+    box(173, 0, 67, 25, Gold);
+    text(13, 5, "TRANSPORT", Black);
+    text(188, 5, "SIM", Black);
+    for (int i = 0; i < 10; i++) {
+      int c = i <= level / 10 ? Ice : Violet;
+      box(0, 30 + i * 17, 8, 14, c);
+      box(232, 30 + i * 17, 8, 14, c);
+    }
+    int cx = f.targetX, cy = f.targetY, rx = f.halfWidth, ry = f.halfHeight;
+    int front = cy + ry + 10 - int((2 * ry + 20) * dissolve);
+    if (!f.holo) {
+      // Leave the target visible through the filaments. Sweep the locked area
+      // from the base up, carrying a cloud of bright fragments off the screen.
+      int bottom = std::min(184, cy + ry), top = std::max(40, cy - ry);
+      if (t < 3.3f) {
+        int width = int((rx + 5) * (1 - depart));
+        for (int y : {top, bottom})
+          for (int i = 0; i < 240; i++) {
+            float angle = i * tau / 240;
+            if ((i + ms / 10) % 60 < 49)
+              box(cx + int(width * cosf(angle)), y + int(6 * sinf(angle)), 2, 2,
+                  i % 13 ? Ice : White);
+          }
+        for (int i = -6; i <= 6; i++) {
+          int x = cx + i * width / 6;
+          for (int y = bottom - int((bottom - top) * charge); y < bottom; y++)
+            if ((y + ms / 9 + i * 21) % 37 < 12)
+              dot(x, y, (i + int(ms / 75)) % 4 ? Violet : Ice);
+        }
+        uint32_t seed = 179;
+        auto next = [&]() { return (seed = 1664525u * seed + 1013904223u) >> 16; };
+        for (int i = 0; i < 540; i++) {
+          int y = bottom - next() % (bottom - top);
+          int x = cx + (int(next() % 201) - 100) * width / 110;
+          int rise = std::max(0, y - front) * (next() % 100) / 128;
+          if (y < front - 9 && i > 45)
+            continue;
+          y -= rise + int(depart * 140);
+          if (y >= 31)
+            box(x, y, 2, rise ? 4 : 2, (i + ms / 50) % 5 ? (i % 3 ? Ice : Gold) : White);
+        }
+        if (front >= top && front <= bottom)
+          box(cx - rx, front, 2 * rx, 2, White);
+      }
+    } else {
+      for (int x = 30; x < 230; x += 18)
+        line(x, 35, x, 179, Dim);
+      for (int y = 40; y < 180; y += 18)
+        line(18, y, 221, y, Dim);
+      // Foreshortened emitter rings above and below the target.
+      for (int end : {39, 165})
+        for (int j = 0; j < 3; j++) {
+          float r = 51 + j * 7 + 4 * sinf(5 * t + j);
+          for (int i = 0; i < 430; i++) {
+            float a = tau * i / 430;
+            int x = 120 + int(r * cosf(a)), y = end + int((7 + j * 2) * sinf(a));
+            if ((i + int(t * 80) + j * 35) % 107 < 86)
+              box(x, y, 2, 2, j == 1 ? Ice : Violet);
+          }
+        }
+      if (t < 3.4f) {
+        for (int i = -10; i <= 10; i++) {
+          int x = 120 + int(i * 4.8f * (1 - .8f * depart));
+          int h = int(123 * charge * (1 - depart));
+          int y = 42 + int((1 - charge) * 123);
+          box(x - 2, y, 4, h, Mid);
+          box(x, y, 1, h, (i + int(t * 18)) % 4 == 0 ? Ice : Violet);
+        }
+        // Repeatable point cloud. Each particle rises at its own velocity.
+        uint32_t seed = 71;
+        auto rand = [&]() {
+          seed = 1664525u * seed + 1013904223u;
+          return seed >> 16;
+        };
+        for (int i = 0; i < 840; i++) {
+          float a = (int(rand() % 2001) - 1000) * .001f;
+          float y = (rand() % 124);
+          float depth = (rand() % 1000) * .001f;
+          float r = (y < 16 ? 19 : y < 24 ? 25 : y < 98 ? 31 : 23);
+          bool free = depth < dissolve;
+          if (free) {
+            y -= ((dissolve - depth) * (.4f + depth) * 84 + depart * 125);
+            r += 12 * sinf(depth * 7 + t * 3);
+          }
+          int u = 120 + int(a * r * (1 - depart * .85f)), v = 42 + int(y);
+          if (v < 36 || v > 166)
+            continue;
+          int ink = (i + int(t * 23)) % 7 == 0 ? White : free ? Ice : i % 3 ? Gold : Lilac;
+          box(u, v, 2, free ? 4 : 2, ink);
+        }
+        int sweep = 163 - int(120 * dissolve);
+        if (t > .54f && t < 2.35f)
+          box(74, sweep, 92, 2, White);
+      } else {
+        arc(120, 103, 33, 0, tau, Sea, 3);
+        for (int i = 0; i < 4; i++) {
+          line(102, 102 + i, 115, 115 + i, White);
+          line(115, 115 + i, 139, 88 + i, White);
+        }
+      }
+    }
+    meter(level * .01f);
+    box(0, 205, 14, 35, Lilac);
+    box(18, 205, 222, 35, Gold);
+    text(26, 216, phase, Black);
+    uint16_t row[240];
+    out.window(0, 240);
+    for (int y = 0; y < 240; y++) {
+      for (int x = 0; x < 240; x++) {
+        auto v = buf[y * 120 + x / 2];
+        int index = x & 1 ? v >> 4 : v & 15;
+        uint16_t pixel = colors[index];
+        if (!f.holo && x >= 10 && x < 230 && y >= 30 && y < 200) {
+          int noise = ((x * 73 ^ y * 37 ^ x * y) & 15) - 8;
+          bool gone = std::abs(x - cx) <= rx && std::abs(y - cy) <= ry && y >= front + noise;
+          pixel = feed(x, y, index == Black ? 0 : pixel, gone);
+        }
+        row[x] = __builtin_bswap16(pixel);
+      }
+      out.line(y, row);
+    }
+    char percent[16];
+    snprintf(percent, sizeof percent, "%d%%", level);
+    out.oled("SIM / BEAM", phase, percent, level == 100 ? "TRANSFER OK" : "BUFFER 01");
+  }
+  // Default feed for stored records. Live RGB565 pixels are composited only
+  // in the final scanline pass so no second full camera buffer is needed.
+  template <class Output>
+  void draw(Output &out, const ScanFrame &f, bool hold, bool recall, const char *status) {
+    draw(out, f, hold, recall, status, [&f](int x, int y, uint16_t ink) {
+      if (ink)
+        return ink;
+      int shade = f.image[(y - 30) / 10 * 24 + x / 10];
+      return colors[shade == 3 ? Ice : Dim + shade];
+    });
+  }
+  template <class Output, class Feed>
+  void draw(Output &out, const ScanFrame &f, bool hold, bool recall, const char *status,
+            Feed feed) {
+    memset(buf, 0, sizeof buf);
+    strcpy(value, "--");
+    int phase = f.phase();
+    float t = f.seconds();
+    const char *title = "";
+    switch (f.page) {
+    case Page::Life:
+      title = "LIFE SIGNS";
+      life(f, t, phase);
+      break;
+    case Page::Geology:
+      title = "GEOSCAN";
+      geology(f, t);
+      break;
+    case Page::Subspace:
+      title = "SUBSPACE";
+      space(f, t);
+      break;
+    case Page::Transport:
+      title = "TRANSPORT";
+      transport(f, t, phase);
+      break;
+    default:
+      return;
+    }
+    for (int i = 0; i < 10; i++) {
+      box(0, 30 + i * 17, 8, 14, i < 4 ? Gold : i < 7 ? Red : Lilac);
+      box(232, 30 + i * 17, 8, 14, i == int(f.tick % 10) ? White : i % 3 ? Lilac : Ice);
+    }
+    box(0, 0, 174, 25, Lilac);
+    box(177, 0, 63, 25, f.holo ? Gold : Ice);
+    box(9, 0, 5, 25, Black);
+    text(19, 5, title, Black);
+    if (hold || recall)
+      text(144, 9, recall ? "LOG" : "HOLD", Black, 1);
+    text(190, 5, f.holo ? "SIM" : "SCI", Black);
+    box(0, 205, 14, 35, Lilac);
+    box(18, 205, 222, 35, Gold);
+    text(26, 216, result, Black);
+    if (f.page == Page::Transport && f.acquired() && !recall) {
+      box(175, 205, 65, 35, Ice);
+      text(184, 216, "ACPT", Black);
+    }
+    out.window(0, 240);
+    uint16_t row[240];
+    for (int y = 0; y < 240; y++) {
+      for (int x = 0; x < 240; x++) {
+        int v = buf[y * 120 + x / 2];
+        int index = x & 1 ? v >> 4 : v & 15;
+        uint16_t pixel = colors[index];
+        if (f.page == Page::Transport && !f.holo && f.camera && x >= 10 && x < 230 && y >= 30 &&
+            y < 200)
+          pixel = feed(x, y, index == Black ? 0 : pixel);
+        row[x] = __builtin_bswap16(pixel);
+      }
+      out.line(y, row);
+    }
+    out.oled(recall   ? (f.holo ? "SIM RECALL" : "SCI RECALL")
+             : hold   ? (f.holo ? "SIM HOLD" : "SCI HOLD")
+             : f.holo ? "HOLODECK"
+                      : "SCIENCE",
+             detail, value, status);
+  }
+};
+} // namespace scan

@@ -118,6 +118,8 @@ def verify(vm):
     missing=tap('b')
     assert missing['pixels']!=disturbed['pixels']
     assert tap('b')['pixels']!=missing['pixels']
+    for page in range(8,12):
+        tap('t',alt=page,holo=0)
     field=tap('t',alt=0)
     saved=tap('n',status='I 0/1 SAVED')
     # INPUT changes only the status row, so this tests the OLED transfer.
@@ -140,4 +142,125 @@ def verify(vm):
     dark=tap('z',closed=1)
     assert tap('m',alt=0)['pixels']==dark['pixels']
     assert tap('z',closed=0)['pixels']!=dark['pixels']
+    # Each record contains sensor values AND animation phase. Verify the graphic
+    # between the header and footer survives a hold, page change and recall.
+    for holo in (0,1):
+        if holo:
+            tap('N',holo=1)
+        for i,name in enumerate(('life','geology','subspace','transport')):
+            tap(str(i+1),alt=8+i,holo=holo)
+            initial=surface()
+            for _ in range((64,18,33,73)[i] if holo else 9):
+                frame=tap('.')
+            if holo and i!=1:
+                assert frame['acquired'],name
+            assert initial!=surface(),name
+            if not holo and i==0:
+                tap('g',motion=1,acquired=1)
+                frame=tap('.',acquired=1)
+                tap('g',motion=0)
+            capture(('sim-' if holo else 'sci-')+name,frame)
+            held=tap('h',hold=1)
+            frozen=surface()
+            assert tap('.')['pixels']==held['pixels']
+            tap('n')
+            tap('h',hold=0)
+            tap('m')
+            tap('p',review=1)
+            if i==3 and not holo:
+                # Records deliberately store a thumbnail. The lock geometry stays
+                # at the same coordinates but camera detail must drop on recall.
+                recalled=surface()
+                def colors(p):
+                    return len(set(zip(p[::3],p[1::3],p[2::3])))
+                assert colors(frozen)>50 and colors(recalled)<20
+                assert tap('.')['pixels']==tap('.')['pixels']
+            elif i==3:
+                # The live ACPT prompt starts at row 205. A saved lock has no prompt.
+                assert surface()[:175*720]==frozen[:175*720],name
+                assert surface()[175*720:]!=frozen[175*720:]
+            else:
+                assert surface()==frozen,name
+            tap('a',review=0)
+    tap('l',holo=0,alt=8)
+    tap('4',alt=11)
+    for _ in range(36):
+        locked=tap('.')
+        if locked['acquired']:
+            capture('sci-transport',locked)
+            break
+    else:
+        raise AssertionError('Stable transport never acquired')
+    # The one-shot acquisition pulse expands while the target remains still.
+    before=surface()
+    tap('.',acquired=1)
+    assert surface()!=before
+    for _ in range(16):
+        moving=tap('.')
+        if not moving['acquired']:
+            break
+    assert not moving['acquired']
+    capture('tracking',tap('.'))
+    tap('h',hold=1)
+    hold=tap('u',camera=0)
+    assert tap('.')['pixels']==hold['pixels']
+    assert tap('h',hold=0,acquired=0)['pixels']!=hold['pixels']
+    tap('u',camera=1)
+    bare=tap('b',depth_mode=1)
+    assert tap('b',depth_mode=2)['pixels']!=bare['pixels']
+    tap('b',depth_mode=0)
+    tap('l',holo=1)
+    tap('z',closed=1)
+    tap('z',closed=0,holo=1,alt=11)
+    # ACPT only transports from live lock. A chord or a recalled lock cannot start it.
+    tap('a',beam=0)
+    import time
+    for holo in (1,0):
+        if not holo:
+            tap('l',holo=0)
+        for _ in range(105):
+            if tap('.')['acquired']:
+                break
+        else:
+            raise AssertionError('No transport lock')
+        tap('h',hold=1)
+        tap('n')
+        tap('p',review=1)
+        tap('a',review=0,beam=0)
+        tap('F',beam=0)
+        start=time.monotonic()
+        first=tap('a',hold=0,acquired=0)
+        assert first['beam']>0
+        if holo:
+            tap('z',closed=1,beam=0)
+            tap('z',closed=0,acquired=0)
+            continue
+        # Read the actual guest framebuffer before sending another command.
+        def viewport():
+            raw=(vm.work/'panel.ppm').read_bytes().split(b'\n',3)[3]
+            def region(x,y,w,h):
+                return b''.join(raw[(row*400+x)*3:(row*400+x+w)*3] for row in range(y,y+h))
+            return region(110,103,20,21),region(15,63,50,7)
+        capture('energize',first)
+        cylinder,wall=viewport()
+        assert sum(b>140 for b in cylinder[2::3])>180  # lit blue instrument
+        assert tap('a')['beam']>=first['beam']
+        stages=set()
+        while time.monotonic()-start<9:
+            frame=tap('.')
+            ms=frame['beam']
+            if not ms:
+                break
+            for threshold,name in ((800,'dematerialize'),(2440,'transit'),(3450,'complete')):
+                if ms>=threshold and name not in stages:
+                    capture(name,frame)
+                    if name=='complete':
+                        empty,live_wall=viewport()
+                        assert max(empty[2::3])<110  # no instrument or beam left
+                        assert any(r>180 for r in live_wall[::3])  # bench light
+                        assert live_wall!=wall  # background kept advancing
+                    stages.add(name)
+        assert not frame['beam'] and not frame['acquired'] and len(stages)==3, stages
+        print('PASS: ACPT transport, lock gating, abort and completion',round(time.monotonic()-start,2))
+    print('PASS: LCARS Science + Holodeck, four scans, frozen and recalled scenes, faults and lid',flush=True)
     print('PASS: attitude, IMU, HOLD, overlay, depth, presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)

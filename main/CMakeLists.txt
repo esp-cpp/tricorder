@@ -2,7 +2,7 @@
 # the embedded symbol names from the basename, independent of the folder.
 set(TRICORDER_AUDIO_DIR "" CACHE PATH "Optional local WAV overrides")
 set(cues "")
-foreach(cue boot tick save back alarm scan playback)
+foreach(cue boot tick save back alarm scan playback transport)
     if(TRICORDER_AUDIO_DIR AND EXISTS "${TRICORDER_AUDIO_DIR}/${cue}.wav")
         list(APPEND cues "${TRICORDER_AUDIO_DIR}/${cue}.wav")
     else()

@@ -5,7 +5,7 @@
 #include <atomic>
 
 namespace fx {
-enum Cue : uint8_t { Boot, Tick, Save, Back, Alarm, Scan, Playback };
+enum Cue : uint8_t { Boot, Tick, Save, Back, Alarm, Scan, Playback, Transport };
 #define ASSET(name)                                                                                \
   extern const uint8_t name##_start[] asm("_binary_" #name "_wav_start");                          \
   extern const uint8_t name##_end[] asm("_binary_" #name "_wav_end");
@@ -16,12 +16,13 @@ ASSET(back)
 ASSET(alarm)
 ASSET(scan)
 ASSET(playback)
+ASSET(transport)
 #undef ASSET
 #define FILE_DATA(name)                                                                            \
   survey::parse_wave(name##_start, uintptr_t(name##_end) - uintptr_t(name##_start))
-inline const survey::Pcm clips[] = {FILE_DATA(boot),    FILE_DATA(tick),  FILE_DATA(save),
-                                    FILE_DATA(back),    FILE_DATA(alarm), FILE_DATA(scan),
-                                    FILE_DATA(playback)};
+inline const survey::Pcm clips[] = {FILE_DATA(boot),     FILE_DATA(tick),     FILE_DATA(save),
+                                    FILE_DATA(back),     FILE_DATA(alarm),    FILE_DATA(scan),
+                                    FILE_DATA(playback), FILE_DATA(transport)};
 #undef FILE_DATA
 inline QueueHandle_t requests = nullptr;
 inline std::atomic<int> volume{20};

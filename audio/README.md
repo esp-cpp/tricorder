@@ -4,6 +4,10 @@
 
 The sound set uses original synthesized effects. Short rising chirps mark button presses, a paired tone confirms a capture, and a fluttering sweep follows a completed Wi-Fi survey. EMRG adds a one-shot warning to the flashing lamps. The preview is the digital source. The small driver, grille and enclosure will change its timbre.
 
+## Simulated transport
+
+Run `python audio/transport.py` from the repository root to rebuild `main/transport.wav` from the project's original effects. The firmware and QEMU console share the four-second, 24 kHz mono PCM cue. Enable **SOUND** in the console to hear it when you tap **ACPT** at pattern lock.
+
 ## Controls
 
 Press ACPT first and keep holding it while tapping a second key. ACPT itself acknowledges an alert and exits review immediately.
