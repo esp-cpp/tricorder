@@ -1,4 +1,4 @@
-# Rev F audio
+# Rev H audio
 
 [Listen to the 4.5-second demo](preview.wav) · [Firmware](../main/sound.hpp) · [Printable cradle](../mechanical/print/Audio%20cradle.stl)
 
@@ -20,7 +20,7 @@ Opening the shield plays boot.wav once unless muted. Folding it interrupts playb
 
 ![Exploded view of the breakout, cradle and speaker](../renders/audio.png)
 
-**Use only the Rev F main carrier with this firmware.** MODE, HOLD and RF ground U3 P4, P5 and P6 respectively. On Rev D those switches would ground active I²S outputs. The door and its four-wire flex are unchanged.
+**Use only the Rev H main carrier with this firmware.** MODE, HOLD and RF ground U3 P4, P5 and P6 respectively. On Rev D those switches would ground active I²S outputs. The door and its four-wire flex are unchanged.
 
 U4 is a wiring harness for the [Adafruit 3006 MAX98357A](https://www.adafruit.com/product/3006). Solder short insulated leads directly to the module without headers or a screw terminal. Match labels using the [breakout pin guide](https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts). The carrier has seven logic and power pads plus two separate output pads.
 
@@ -38,7 +38,7 @@ U4 is a wiring harness for the [Adafruit 3006 MAX98357A](https://www.adafruit.co
 
 Fit C5 (47 µF) and C6 (100 nF) across the supply, pad 1 positive. LS1 is a [CDS-15118B-L100](https://media.digikey.com/pdf/Data%20Sheets/CUI%20Inc%20All%20Brands%20PDFs/CDS-15118B-L100.pdf), 15 × 11 × 3 mm, 8 Ω, 0.7 W rated. Keep the speaker leads together as a short twisted pair. Both outputs are driven. **Never ground either lead or attach a common-ground headphone jack.**
 
-1. Print the cradle flat base down. Dry-fit the bare breakout on approximately 0.5 mm insulating tape in the tray. Check solder clearance underneath and the height of actual components against the sensor head.
+1. Print the Rev H cradle flat base down. The amplifier tray moves inward to clear the camera. Dry-fit the bare breakout on approximately 0.5 mm insulating tape in the tray. Check solder clearance underneath and the height of actual components against the sensor head.
 2. Thread the speaker wires through the side slot and seat the driver with the diaphragm facing the right grille. Seal the slot around the leads. Keep adhesive away from the diaphragm.
 3. Align the chamber at Y 48, Z 21.8 mm using the [assembly datum](../ASSEMBLY.md). Bond the rim to the inner fascia with a thin perimeter gasket, nominally 0.3 mm compressed. Keep the grille and sensor vents open. Leave enough wire slack to lift the fascia.
 4. With power disconnected, check polarity and isolation from ground. Test on USB with the battery disconnected first. Check startup, mute, demo, all keys and LED operation. Listen for rattles, clipping and startup pops.
@@ -46,6 +46,6 @@ Fit C5 (47 µF) and C6 (100 nF) across the supply, pad 1 positive. LS1 is a [CDS
 
 ## Custom playback
 
-Replace [main/playback.wav](../main/playback.wav) with a short uncompressed 24 kHz mono signed 16-bit little-endian PCM WAV, then rebuild and flash. Allow 48 kB per second plus the header within the 3 MiB app partition. Check the final image size. All seven clips must parse or audio startup logs “Audio unavailable”.
+Replace [main/playback.wav](../main/playback.wav) with a short uncompressed 24 kHz mono signed 16-bit little-endian PCM WAV, then rebuild and flash. Allow 48 kB per second plus the header within the 6 MiB app partition. Check the final image size. All seven clips must parse or audio startup logs “Audio unavailable”.
 
 The [renderer](render.py) uses Python's standard library. Run `python audio/render.py` from the repository root to regenerate the six effects and preview. Copy the preview to main/playback.wav to restore the demo. The [PCM reader](../main/wave.hpp) feeds both stereo slots identically to [espp::Audio](https://esp-cpp.github.io/espp/audio/audio_example.html) from a separate task.

@@ -1,9 +1,10 @@
-"""Crop the production geometry for a right-hand hinge and catch trial."""
+"""Crop the production geometry for hinge, catch and sensor trials."""
 import bpy as b
 from pathlib import Path
 folder=Path(__file__).resolve().parent/'fit'
 folder.mkdir(exist_ok=True)
 for name,lo,hi in [
+    ('Fascia',(-41,52,10),(41,69,35)),
     ('Housing',(10,-69,.25),(45,-38,22)),
     ('Fascia',(10,-69,0),(45,-37,24)),
     ('Flip shield',(10,-89,-2),(45,-58,25)),
@@ -26,5 +27,5 @@ for name,lo,hi in [
     mod.solver='EXACT'
     mod.operation='INTERSECT'
     b.ops.object.modifier_apply(modifier=mod.name)
-    part=('Right ' if lo[0]==10 else 'Hall ')+name
+    part=('Right ' if lo[0]==10 else 'Crown ' if lo[0]<0 else 'Hall ')+name
     b.ops.wm.stl_export(filepath=str(folder/(part+'.stl')),export_selected_objects=True)

@@ -1,4 +1,5 @@
 #pragma once
+#include "optics.hpp"
 #include <stdint.h>
 #include <string.h>
 namespace scan {
@@ -85,6 +86,51 @@ public:
     band(90, 44, 0x97ff, alt ? voltage : rh);
     band(134, 52, 0xc51f, alt ? battery : lux);
     band(186, 54, 0xfd08, motion, 2);
+    oled(battery, voltage, status, rf);
+  }
+  // Newest sample at right. The module reports a binary event, not a range.
+  void presence(const Trace &trace, bool hold, const char *battery, const char *status) {
+    band(0, 36, 0xfcb1, hold ? "RADAR HOLD" : "PRESENCE", 3);
+    uint16_t color = trace.state == Echo::Motion ? 0xfb26 : 0x97ff;
+    band(36, 66, color, echo_text(trace.state), 4);
+    out().window(102, 88);
+    for (int y = 0; y < 88; ++y) {
+      uint16_t row[240];
+      for (int x = 0; x < 240; ++x) {
+        int age = 29 - x / 8;
+        bool known = age < trace.count;
+        int bar = ((trace.bits >> age) & 1) ? 60 : 6;
+        bool ink = known && x % 8 < 6 && y < 74 && y >= 74 - bar;
+        row[x] = __builtin_bswap16(ink ? (bar > 6 ? 0xfb26 : 0x97ff)
+                                       : (y == 75 || y == 12 ? 0x39c9 : 0x0843));
+      }
+      out().line(102 + y, row);
+    }
+    band(190, 50, 0xc51f, "EVENT HISTORY", 2);
+    oled(battery, hold ? "RADAR HOLD" : "5.8 GHZ", status, echo_text(trace.state));
+  }
+  template <class Pixel>
+  void camera(Pixel pixel, bool valid, bool hold, Echo echo, const char *status) {
+    if (valid) {
+      out().window(0, 240);
+      for (int y = 0; y < 240; ++y) {
+        uint16_t row[240];
+        for (int x = 0; x < 240; ++x) {
+          int dx = x < 120 ? 120 - x : x - 120, dy = y < 120 ? 120 - y : y - 120;
+          bool mark = (dx < 2 && dy >= 6 && dy <= 17) || (dy < 2 && dx >= 6 && dx <= 17) ||
+                      (dx > 82 && dy > 82 && dx <= 98 && dy <= 98 && (dx >= 96 || dy >= 96));
+          row[x] = __builtin_bswap16(mark ? (echo == Echo::Motion ? 0xfd08 : 0xffff) : pixel(x, y));
+        }
+        out().line(y, row);
+      }
+    } else {
+      band(0, 52, 0xfcb1, "CAMERA", 3);
+      band(52, 132, 0xff2a, "NO FRAME", 4);
+      band(184, 56, 0x97ff, "CHECK FLEX", 3);
+    }
+    oled("CAMERA", !valid ? "NO FRAME" : hold ? "HOLD" : "LIVE", status, echo_text(echo));
+  }
+  void oled(const char *battery, const char *voltage, const char *status, const char *rf) {
     if (!out().oled_start())
       return;
     int index = 0;

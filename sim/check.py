@@ -20,6 +20,30 @@ def verify(vm):
     assert tap('.')['pixels']==held['pixels']
     tap('h',hold=0)
     tap('w',rf=1)
+    def capture(name,state):
+        (path/(name+'.png')).write_bytes(base64.b64decode(state['pixels']))
+    tap('t',alt=2)
+    tap('.')
+    clear=tap('.')
+    moving=tap('g',motion=1)
+    assert moving['pixels']!=clear['pixels']
+    capture('radar',moving)
+    tap('o',radar=0)
+    tap('o',radar=1)
+    tap('.')
+    tap('.')
+    cam=tap('m',alt=3)
+    capture('camera',cam)
+    assert tap('.')['pixels']!=cam['pixels']
+    hold=tap('h',hold=1)
+    assert tap('.')['pixels']==hold['pixels']
+    tap('h',hold=0)
+    lost=tap('u',camera=0)
+    assert lost['pixels']!=cam['pixels']
+    tap('u',camera=1)
+    tap('d',alt=2)
+    tap('g',motion=0)
+    tap('c',alt=3)
     field=tap('t',alt=0)
     saved=tap('n',status='I 0/1 SAVED')
     # INPUT changes only the status row, so this tests the OLED transfer.
@@ -42,4 +66,4 @@ def verify(vm):
     dark=tap('z',closed=1)
     assert tap('m',alt=0)['pixels']==dark['pixels']
     assert tap('z',closed=0)['pixels']!=dark['pixels']
-    print('PASS: 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)
+    print('PASS: presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)

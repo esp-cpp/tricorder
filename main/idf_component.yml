@@ -4,3 +4,5 @@ dependencies:
   espp/logger: "^1.6.0"
   espp/i2c: "^1.6.0"
   espp/audio: "^1.6.0"
+  espp/at581x: "^1.6.0"
+  espressif/esp32-camera: "^2.2.0"

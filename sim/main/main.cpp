@@ -20,18 +20,36 @@ extern "C" void app_main() {
   Preview screen(write);
   using namespace survey;
   static Panel panel;
-  bool alt = false, frozen = false, rf = true, closed = false, scans = true;
+  using scan::Page;
+  Page page = Page::Field;
+  scan::Trace trace;
+  bool motion = false, radar_ok = true, camera_ok = true;
+  int warm = 0;
+  bool frozen = false, rf = true, closed = false, scans = true;
   int volume = 20, sample = 0, reading = 0;
   constexpr char controls[] = "apstxfnrkie";
   static_assert(sizeof(controls) == Count + 1);
   // The serial transport supplies debounced button actions. Uppercase means ACPT+key.
   char key = '.';
   for (;;) {
+    auto previous = page;
     if (key == 'z')
       closed = !closed;
     else if (!closed) {
       if (key == 'm')
-        alt = !alt;
+        page = scan::next(page);
+      if (key == 'c')
+        page = Page::Camera;
+      if (key == 'd')
+        page = Page::Presence;
+      if (key == 'g')
+        motion = !motion;
+      if (key == 'u')
+        camera_ok = !camera_ok;
+      if (key == 'o') {
+        radar_ok = !radar_ok;
+        warm = 2;
+      }
       if (key == 'h')
         frozen = !frozen;
       if (key == 'w')
@@ -55,7 +73,7 @@ extern "C" void app_main() {
       }
       if (key && strchr(controls, key)) {
         if (panel.act(static_cast<Action>(strchr(controls, key) - controls)))
-          alt = !alt;
+          page = scan::next(page);
       }
       if (key == '.')
         ++sample;
@@ -81,8 +99,42 @@ extern "C" void app_main() {
       memset(static_cast<void *>(tft), 0, sizeof tft);
       memset(static_cast<void *>(oled), 0, sizeof oled);
     } else {
-      screen.draw(v.temp, v.humidity, v.light, v.axes, v.rf, "BAT 82%", "3.98 V", frozen, alt,
-                  status, panel.reviewing, panel.alert);
+      auto shown = panel.reviewing || panel.alert ? Page::Field : page;
+      if (shown == Page::Presence || shown == Page::Camera) {
+        if (previous == Page::Field || previous == Page::Spectrum || key == 'z' || key == 'a')
+          warm = 2;
+        if (key == '.' && warm)
+          --warm;
+        if (!frozen || !trace.count || shown == Page::Camera)
+          trace.push(!radar_ok ? scan::Echo::Offline
+                     : warm    ? scan::Echo::Warming
+                     : motion  ? scan::Echo::Motion
+                               : scan::Echo::Clear);
+        if (shown == Page::Presence)
+          screen.presence(trace, frozen, "BAT 82%", status);
+        else
+          screen.camera(
+              [reading](int x, int y) -> uint16_t {
+                // Asymmetric synthetic calibration chart. The target moves with sample time.
+                static constexpr uint16_t bars[] = {0xffce, 0x27fa, 0xfc88, 0x6772, 0xad5f, 0xeaf2};
+                if (y < 44)
+                  return bars[x / 40];
+                int dx = x - (38 + (reading * 11) % 164), dy = y - 149;
+                int r = dx * dx + dy * dy;
+                if (r < 1156)
+                  return r < 121 ? 0xffff : r < 529 ? 0x20e6 : 0x06fa;
+                if (y >= 208)
+                  return (x / 12 % 2) ? 0x7bef : 0x1082;
+                if (x % 24 == 0 || y % 24 == 0)
+                  return 0x3189;
+                return 0x10c4;
+              },
+              camera_ok, frozen, trace.state, status);
+      } else {
+        trace = {};
+        screen.draw(v.temp, v.humidity, v.light, v.axes, v.rf, "BAT 82%", "3.98 V", frozen,
+                    shown == Page::Spectrum, status, panel.reviewing, panel.alert);
+      }
       assert(screen.lines == 240 && screen.pages == 8);
       if (panel.streaming)
         printf("SURVEY,%s,%s,%s,%s,%s,BAT 82%%,3.98 V\n", v.temp, v.humidity, v.light, v.axes,
@@ -90,8 +142,9 @@ extern "C" void app_main() {
     }
     board.write_lcd_lines(0, 0, 239, 239, tft);
     board.write_lcd_lines(256, 88, 383, 151, oled);
-    printf("SURVEY_UI %d %d %d %d %d %d %d %d %d %s\n", closed, alt, frozen, rf, panel.alert,
-           panel.streaming, volume, scans, panel.reviewing, status);
+    printf("SURVEY_UI %d %d %d %d %d %d %d %d %d %d %d %d %s\n", closed, int(page), frozen, rf,
+           panel.alert, panel.streaming, volume, scans, panel.reviewing, motion, radar_ok,
+           camera_ok, status);
     fflush(stdout);
     while (read(STDIN_FILENO, &key, 1) != 1)
       vTaskDelay(pdMS_TO_TICKS(10));

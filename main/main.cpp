@@ -3,6 +3,7 @@
 #include "esp_netif.h"
 #include "esp_sleep.h"
 #include "esp_wifi.h"
+#include "head.hpp"
 #include "lid.hpp"
 #include "logger.hpp"
 #include "measurements.hpp"
@@ -16,7 +17,8 @@ using namespace survey;
 
 using namespace std::chrono_literals;
 namespace {
-std::atomic<bool> enabled{true}, hold{false}, alternate{false};
+std::atomic<bool> enabled{true}, hold{false};
+std::atomic<scan::Page> page{scan::Page::Field};
 Panel door;
 std::mutex guard;
 std::atomic<bool> low_battery{false};
@@ -62,7 +64,7 @@ void opening(espp::I2c &bus) {
   bus.write(0x21, &crown, 1);
   fx::cue(fx::Boot);
 }
-void fold(espp::I2c &bus, scan::Panels &panels, Lid &lid) {
+void fold(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Lid &lid) {
   sleeping = true;
   fx::suspended = true;
   {
@@ -74,6 +76,7 @@ void fold(espp::I2c &bus, scan::Panels &panels, Lid &lid) {
     }
   }
   std::lock_guard survey_lock(survey_io);
+  head.stop();
   standby(bus);
   panels.sleep();
   wait_open(lid);
@@ -82,7 +85,7 @@ void fold(espp::I2c &bus, scan::Panels &panels, Lid &lid) {
   measure(bus);
   sleeping = false;
 }
-void buttons(espp::I2c &bus, scan::Panels &panels) {
+void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head) {
   Lid lid;
   Key remote[Count];
   unsigned tick = 0;
@@ -92,7 +95,7 @@ void buttons(espp::I2c &bus, scan::Panels &panels) {
   bool main_connected = false;
   while (true) {
     if (lid.update(gpio_get_level(hall)) && lid.closed) {
-      fold(bus, panels, lid);
+      fold(bus, panels, head, lid);
       tick = 0; // refresh every lamp latch and key expander after standby
       continue;
     }
@@ -104,7 +107,7 @@ void buttons(espp::I2c &bus, scan::Panels &panels) {
           if (!keys[k].press((raw & (16 << k)) == 0))
             continue;
           if (k == 0)
-            alternate = !alternate.load();
+            page = scan::next(page.load());
           if (k == 1)
             hold = !hold.load();
           if (k == 2)
@@ -138,7 +141,7 @@ void buttons(espp::I2c &bus, scan::Panels &panels) {
               fx::cue(fx::Tick);
             } else {
               if (door.act(action))
-                alternate = !alternate.load();
+                page = scan::next(page.load());
               fx::cue(action == Alert && door.alert          ? fx::Alarm
                       : action == Input                      ? fx::Save
                       : action == Erase || action == Reverse ? fx::Back
@@ -152,8 +155,8 @@ void buttons(espp::I2c &bus, scan::Panels &panels) {
     Lamps now;
     {
       std::lock_guard lock(guard);
-      now = lights(alternate.load(), hold.load(), enabled.load(), door.reviewing, door.alert,
-                   door.streaming, low_battery.load(), (tick / 35) % 2);
+      now = lights(page.load() != scan::Page::Field, hold.load(), enabled.load(), door.reviewing,
+                   door.alert, door.streaming, low_battery.load(), (tick / 35) % 2);
     }
     auto output = [&](uint8_t addr, uint8_t value, uint8_t &old) {
       if ((value != old || tick % 100 == 0) && bus.write(addr, &value, 1))
@@ -211,7 +214,12 @@ void radio(void *arg) {
 extern "C" void app_main() {
   espp::Logger log({.tag = "Tricorder", .level = espp::Logger::Verbosity::INFO});
   espp::I2c bus({.sda_io_num = GPIO_NUM_5, .scl_io_num = GPIO_NUM_6, .clk_speed = 100000});
+  // The unpopulated Sense SD socket shares GPIO7/8/9 with SPI and I2S.
+  ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_21, 1));
+  ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT));
   scan::Panels panels(bus);
+  scan::Head head(bus);
+  head.stop();
   gpio_config_t input{};
   input.pin_bit_mask = 1ULL << hall;
   input.mode = GPIO_MODE_INPUT;
@@ -303,22 +311,44 @@ extern "C" void app_main() {
            snprintf(status, sizeof status, "%c %u/%u %s", door.selected ? 'E' : 'I',
                     review ? bank.cursor + 1 : 0, bank.size, door.message);
          }
-         panels.draw(view.temp, view.humidity, view.light, view.axes, view.rf, battery, voltage,
-                     frozen, alternate.load(), status, review, alert);
+         // Recall or an alert takes priority over live optics. No images enter the record banks.
+         auto selected = page.load();
+         auto shown = review || alert ? scan::Page::Field : selected;
+         head.update(panels, shown, frozen, battery, status);
+         if (shown == scan::Page::Field || shown == scan::Page::Spectrum)
+           panels.draw(view.temp, view.humidity, view.light, view.axes, view.rf, battery, voltage,
+                       frozen, shown == scan::Page::Spectrum, status, review, alert);
          if (stream)
            printf("SURVEY,%s,%s,%s,%s,%s,%s,%s\n", t, h, lux, xyz, rf, battery, voltage);
          else
            log.info("{} | {} | {} | mg {} | {} | {} {} | {}", t, h, lux, xyz, rf, battery, voltage,
                     status);
          io.unlock();
-         std::unique_lock lock(mutex);
-         cv.wait_until(lock, next);
+         // Refresh the viewfinder between one-second environmental samples.
+         while (std::chrono::steady_clock::now() < next) {
+           std::unique_lock lock(mutex);
+           cv.wait_for(lock, 100ms);
+           lock.unlock();
+           if (sleeping.load() || page.load() != selected || hold.load() != frozen)
+             break;
+           if (shown == scan::Page::Camera && !frozen) {
+             std::lock_guard refresh(survey_io);
+             if (sleeping.load())
+               break;
+             {
+               std::lock_guard state(guard);
+               if (door.reviewing || door.alert)
+                 break;
+             }
+             head.update(panels, shown, false, battery, status);
+           }
+         }
          return false;
        },
-       .task_config = {.name = "Survey", .stack_size_bytes = 8192}});
+       .task_config = {.name = "Survey", .stack_size_bytes = 16384}});
   if (!sampler.start()) {
     log.error("Survey task failed");
     return;
   }
-  buttons(bus, panels);
+  buttons(bus, panels, head);
 }

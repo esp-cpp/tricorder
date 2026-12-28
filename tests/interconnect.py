@@ -28,7 +28,12 @@ for board, outputs in [(main,leds[:12]),(door,keys[11:13])]:
     for i, signal in enumerate(outputs,1):
         assert board[f'R{i+3}'] == {1:'V33',2:f'AN{i}'}
         assert board[f'D{i}'] == {1:f'AN{i}',2:signal}
-print('Verified FFC, four expander maps, eleven switches and fourteen LED circuits')
+assert ports(main,'U6',0x22)[0] == 'MOTION'
+assert main['J12'] == dict(enumerate('GND V33 SDA SCL RAD_OUT'.split(),1))
+assert main['R18'] == {1:'RAD_OUT',2:'MOTION'}
+for ref in ('C8','C9'):
+    assert main[ref] == {1:'V33',2:'GND'}
+print('Verified FFC, five expander maps, eleven switches and fourteen LED circuits')
 
 # PCB origins relative to the open Blender assembly. Compare centers, in mm.
 def check_centers(folder, origin, cable, cable_xy, switches):

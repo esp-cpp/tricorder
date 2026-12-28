@@ -1,38 +1,43 @@
-# Forward camera and presence radar study
+# Revision H · forward sensor installation
 
-[Blender study](mechanical/Sensor%20head%20study.blend) · [Fit shell](mechanical/Sensor%20head%20trial.stl) · [Generator](mechanical/head.py)
+![Top edge of the assembled scanner](renders/flush.png)
 
-![Top edge with an optical aperture above USB-C and a nonmetallic radar window](renders/head.png)
+Aim the USB end (+Y) at the subject. The camera looks through a recessed opening above and right of USB-C. The radar looks through the left side of the same end wall. The original outer profile stays intact. The old Sensor head trial, head.py and separate study blend are historical alternatives. Omit them from this build.
 
-The existing Rev F carrier uses a base XIAO ESP32-S3. There is currently no camera or radar on the production BOM. This separate model tests placement and aiming without cutting the Rev G crown. No changes to the production board or firmware are implied.
+[Blender assembly](mechanical/Tricorder.blend) · [Carrier schematic](electrical/Tricorder.kicad_sch) · [PCB](electrical/Tricorder.kicad_pcb) · [Driver](main/head.hpp)
 
-## Camera
+![Inside the crown](renders/flush_inside.png)
 
-Use a [XIAO ESP32-S3 Sense](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) as the first bench prototype. Its expansion connector exposes the camera signals separately from D0–D10, which are already occupied. Confirm the supplied camera before sizing the mount. Seeed lists OV5640 and OV3660 variants. The [ESPP Sense BSP](https://github.com/esp-cpp/espp/tree/v1.6.0/components/xiao-esp32s3-sense) provides camera pin helpers. Verify their mapping against the actual board before using [esp32-camera](https://github.com/espressif/esp32-camera).
+## Dry fit before ordering a board
 
-| Function | ESP32-S3 GPIO |
-|---|---|
-| Camera XCLK, PCLK, VSYNC, HREF | 10, 13, 38, 47 |
-| Camera data from Y2 to Y9 | 15, 17, 18, 16, 14, 12, 11, 48 |
-| Camera SCCB data, clock | 40, 39 |
-| Existing sensor I²C data, clock | 5, 6 |
-| Keep Sense microSD unused | Its CLK, MISO and MOSI overlap GPIO7, 8 and 9 on the TFT and amplifier |
+Print the [crown coupon and two production spacers](mechanical/FIT.md) at 100%. Dimensions below are in mm, referenced to the open Blender assembly. Disconnect power while fitting modules.
 
-Leave the card slot empty. Verify SD chip select, pull-ups and signal loading. Check expansion board clearance over the carrier, USB plug, crown and audio cradle. Start with one JPEG buffer in PSRAM, decode and crop to the 240-square TFT. Keep camera preview opt-in, release capture when the lid closes and avoid storing images by default.
+1. Fit the [XIAO ESP32-S3 Sense](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) with its expansion board. Measure the installed stack, USB plug, camera connector, flex exit and lens projection. The model assumes a 14 × 14 × 1.8 camera end and Ø11.2 barrel. The flex path represents space reserved for a tail. Confirm the stock tail can reach the 12 mm lateral offset without twisting or creasing. An offset flex with matching contacts may be necessary.
+2. Center the camera spacer at (12, 62.25, 22.5) against the inner wall using 0.2 adhesive. Allow 0.25 between spacer and camera board. Fit a matte black ring (14.9 OD, 12.84 ID, 0.56 thick) in the recess. The modeled lens sits about 0.5 behind the top edge. Check a grid at all four corners for clipping, focus, orientation and reflections before bonding.
+3. Fit the [MoreSense MS58-3909S68U4-3V3-G-NLS-IIC](https://dl.espressif.com/AE/esp_iot_solution/MS58-3909S68U4-3V3-G-NLS-IIC%20Data%20Sheet%20V1.0.pdf) at (−19.2, 57, 19.5), long dimension horizontal, antenna toward +Y and components inward. The 5.6 deep frame plus 0.2 adhesive at each face gives 6 clearance to the 3.2 thick plastic wall. Keep metal, wiring, reflective foil and conductive paint out of the antenna opening. Confirm the actual antenna keepout and pad locations.
+4. Dry-fit the light board above the radar. The SHT31 moves to (19, 48) in plan and the amplifier tray to (16.9, 45.4). Check harness clearance with the speaker and fascia seated. Measure the 3.3 V rail and current with camera, Wi-Fi, displays and audio active together. Check standby current with the lid shut before battery use.
 
-The lens axis is **+Y**, straight out of the USB end while both screens face the operator. The assumed 14 × 14 mm camera envelope is centered at X −22, Y 71.6, Z 22.8 mm. The aperture is Ø12.7 mm. The center is roughly 34 mm from the modeled XIAO center in a straight line. The real flex path needs additional length for connectors and bends. Measure lens protrusion, focus, orientation, ribbon reach, pitch and contact side before selecting a flex. Avoid sharp creases. Test with an asymmetric chart to catch rotation or mirroring.
+## Wiring
 
-## BOX-3 style sensing
+U1 uses the Sense camera socket directly. The carrier only exposes the XIAO headers. Camera SCCB uses I²C controller 1 on SDA40/SCL39. XCLK is GPIO10, PCLK 13, VSYNC 38, HREF 47 and D0 through D7 are 15, 17, 18, 16, 14, 12, 11, 48. **Leave microSD empty.** The firmware drives CS21 high and reuses shared pins for the display and amplifier.
 
-The [ESPP AT581X driver](https://github.com/esp-cpp/espp/tree/v1.6.0/components/at581x) specifically covers the MoreSense MS58-3909S68U4 in the BOX-3 sensor dock. Select the 3.3 V I²C variant. The [module datasheet](https://dl.espressif.com/AE/esp_iot_solution/MS58-3909S68U4-3V3-G-NLS-IIC%20Data%20Sheet%20V1.0.pdf) specifies 39 × 9 mm and recommends at least 5 mm clear space in front of the antenna.
+J12 is a soldered harness. Match signals to the radar markings before applying power. The numbering here belongs to the carrier.
 
-* Configure espp::At581x on the main bus at its [default 0x28 address](https://github.com/esp-cpp/espp/blob/v1.6.0/components/at581x/include/at581x.hpp). Detection comes out on a separate active-high pin. The dock GPIO numbers are inappropriate for this layout.
-* Add a main-side PCF8574 at unused 0x22 with P0 released high as an input, subject to checking the output levels and sink current. Poll P0 faster than the configured radar hold time. No extra hinge conductors are needed. Confirm the hold time and startup behavior before presenting a reading. The base board has no free header GPIO.
-* Treat detections as nearby motion. Moving the scanner itself can trigger the radar. Compare with the LIS3DH and flag readings while moving. Test stationary people, empty rooms, moving doors and a moving operator. Preserve Hall-only wake and switch off the radar transmitter when folded.
-* Verify 3.3 V headroom under camera, Wi-Fi, loudspeaker and backlight load. Test antenna behavior with the speaker, wiring and final plastic fitted. Do not put metallic paint, foil, a metal grille or a PCB ground plane in front of the radar.
+| J12 | Signal | Destination |
+|---|---|---|
+| 1 | Ground | GND |
+| 2 | V33 | 3.3 V supply with 100 nF at module |
+| 3 | SDA | GPIO5, bus 0 |
+| 4 | SCL | GPIO6, bus 0 |
+| 5 | RAD_OUT | Active high via R18 (1 kΩ) to U6 P0 |
 
-## Fit trial
+U6 is a PCF8574N at 0x22. C8 and C9 are 100 nF bypass capacitors. [espp::At581x](https://github.com/esp-cpp/espp/tree/v1.6.0/components/at581x) configures the radar at 0x28. Confirm both addresses, OUT polarity and idle level. A broken OUT lead can look like continuous motion because P0 is weakly pulled high. Check detection with the scanner stationary, then move the scanner in an empty room to characterize false alarms. Motion alone cannot identify people or reliably detect a still occupant.
 
-Print the single 72 × 14 × 19 mm shell with its flat front toward the bed and rear cavities up. Temporarily tape it to the crown above USB with approximately 0.3 mm mounting film. Fit dummy parts first. The camera is at negative X and the radar center is X +12, Y 72.9, Z 22.8 mm. Face the antenna toward +Y. The model reserves 5.7 mm from its assumed front plane to the inside of the window. The window graphics are nonmetallic surface artwork. Use temporary insulating shims to locate both boards. The underside openings allow external test leads. Check cable clearance with an actual USB plug.
+## Operation and tests
 
-Blender checks shell intersections against the modeled boards, lens, USB socket, housing, fascia and open door. The rear is open for fitting. Final retainers, the internal flex route, a crown feedthrough and PCB changes depend on the actual camera assembly and radar samples.
+MODE or TRICRDR cycles field → spectrum → presence → camera. Presence shows recent samples after a 2.1 second settling interval. Camera uses [esp32-camera](https://github.com/espressif/esp32-camera) with JPEG buffers in octal PSRAM and a 240 × 240 RGB565 preview. HOLD freezes the image while radar status stays live on the OLED. INPUT records environmental data only. Images stay in volatile memory. Leaving both sensor pages or closing the lid stops capture and requests radar standby. Check both modules again after wake. If initialization fails, return to field and re-enter the page.
+
+[Run the QEMU console](sim/README.md) to test the shared renderer with simulated motion, camera frames and missing sensors. Physical fit, radio performance, image quality and power draw remain unverified.
+
+![Radar view](renders/radar.png)
+![Camera view](renders/camera.png)

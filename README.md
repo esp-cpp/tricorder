@@ -4,17 +4,21 @@
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Mechanical revision G** adds magnetic closure, open-position detents and printed stops to protect the hinge. Watch the [18-second assembly video](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
+**Revision H** recesses the XIAO ESP32-S3 Sense camera above USB-C and hides a 5.8 GHz motion radar behind the existing end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence and camera views.
+
+[![Recessed camera and intact crown](renders/flush.png)](SENSORS.md)
+
+Watch the [earlier Rev G hinge assembly video](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
 
 [![Firmware field page and OLED capture](renders/screens.png)](renders/screens.html)
 
-**[Interactive ESPP QEMU simulator](sim/README.md)** · [Forward camera and radar study](SENSORS.md)
+**[Interactive ESPP QEMU simulator](sim/README.md)** · [Camera and radar installation](SENSORS.md)
 
-The Rev F electronics wake on opening and play the [opening chirp](main/boot.wav) once unless muted. Close the shield to darken both displays, silence the amplifier, stop Wi-Fi and enter light sleep. Your readings, page and volume stay in RAM. Powering on closed waits silently for the first opening. See the [Hall sensor and magnet installation](ASSEMBLY.md#magnetic-wake).
+The Rev H electronics wake on opening and play the [opening chirp](main/boot.wav) once unless muted. Close the shield to darken both displays, silence the amplifier, stop Wi-Fi and enter light sleep. Your readings, page and volume stay in RAM. Powering on closed waits silently for the first opening. See the [Hall sensor and magnet installation](ASSEMBLY.md#magnetic-wake).
 
 A MAX98357A drives an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
 
-**Use the Rev F main board with the Rev G housing, fascia and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
+**Use the Rev H main board with the Rev H fascia, sensor spacers and audio cradle on the existing Rev G housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
 
 The instrument has eleven physical controls on the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
 
@@ -24,8 +28,8 @@ The instrument has eleven physical controls on the folding door and fourteen LED
 
 | Control | Action |
 |---|---|
-| MODE | Switch between the environment and radio/power pages |
-| HOLD | Freeze or resume environmental and motion readings |
+| MODE | Cycle field, spectrum, presence and camera |
+| HOLD | Freeze readings, presence history or the camera image |
 | RF | Stop or restart passive Wi-Fi scanning |
 | Side slider | Connect the battery for portable use and charging |
 
@@ -36,7 +40,7 @@ The instrument has eleven physical controls on the folding door and fourteen LED
 * [KiCad project](electrical/Tricorder.kicad_pro) · [schematic](electrical/Tricorder.kicad_sch) · [PCB](electrical/Tricorder.kicad_pcb)
 * [Firmware](main) · [build status](https://github.com/esp-cpp/tricorder/actions/workflows/package_main.yml)
 
-The XIAO ESP32-S3 keeps native USB-C available for power, flashing and the serial console. One coax-fed antenna serves the integrated radio. The firmware uses passive Wi-Fi reception and does not associate, store SSIDs or send readings to a server. Leave the battery switch on to charge. USB can run the instrument with the switch off.
+The XIAO ESP32-S3 Sense keeps native USB-C available for power, flashing and the serial console. One coax-fed antenna serves the integrated radio. The firmware uses passive Wi-Fi reception and does not associate, store SSIDs or send readings to a server. Leave the battery switch on to charge. USB can run the instrument with the switch off.
 
 <br clear="right">
 
@@ -56,15 +60,15 @@ Hold **ACPT**, then tap **TRICRDR** to play the demo, **FWD / RVS** to adjust vo
 
 ## Firmware
 
-Based on [esp-cpp/template at 8f72d4b](https://github.com/esp-cpp/template/tree/8f72d4bd66831e8170d9c480a8fa85e6bed66ac4). From an activated ESP-IDF v6.1 shell in the repository root, replace PORT with the XIAO serial port.
+Based on [esp-cpp/template at 8f72d4b](https://github.com/esp-cpp/template/tree/8f72d4bd66831e8170d9c480a8fa85e6bed66ac4). From an activated ESP-IDF v6.1 shell in the repository root, replace PORT with the XIAO serial port. Rev H uses a 6 MiB factory app on 8 MB flash. Regenerate any old sdkconfig with set-target and flash the partition table with the app. Leave microSD empty.
 
 ~~~sh
-idf.py set-target esp32s3
-idf.py build
-idf.py -p PORT flash monitor
+idf.py -B build/device set-target esp32s3
+idf.py -B build/device build
+idf.py -B build/device -p PORT flash monitor
 ~~~
 
-[espp::Task](main/main.cpp) runs a nominal 1 Hz sampling loop. espp::I2c connects the sensors, fuel gauge, status display and four I/O expanders and espp::Logger mirrors readings to USB Serial/JTAG. A separate FreeRTOS task scans Wi-Fi and waits ten seconds between scans. The [display driver](main/panels.hpp) streams RGB565 rows over SPI and writes monochrome pages over I²C. The OLED shows pack voltage, estimated charge and control status even during HOLD. At 15% or below the gauge reads LOW. Dashes mean no valid sample. Restart after connecting modules.
+[espp::Task](main/main.cpp) runs a nominal 1 Hz sampling loop. espp::I2c connects the sensors, fuel gauge, status display and five I/O expanders and espp::Logger mirrors readings to USB Serial/JTAG. A separate FreeRTOS task scans Wi-Fi and waits ten seconds between scans. The [display driver](main/panels.hpp) streams RGB565 rows over SPI and writes monochrome pages over I²C. The OLED shows pack voltage, estimated charge and control status even during HOLD. At 15% or below the gauge reads LOW. Dashes mean no valid sample. Restart after connecting modules.
 
 ## Reproduce the design checks
 
@@ -73,7 +77,6 @@ Use Blender 5.3 and KiCad 10. Run the electrical generator with KiCad's bundled 
 ~~~sh
 blender --background --python-exit-code 1 --python mechanical/build.py
 blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/fit.py
-blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/head.py
 python mechanical/check.py
 python mechanical/flex.py
 python mechanical/hall.py

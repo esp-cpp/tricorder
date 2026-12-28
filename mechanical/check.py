@@ -2,10 +2,9 @@
 import collections, struct
 from pathlib import Path
 files=sorted(Path(__file__).with_name('print').glob('*.stl'))
-assert len(files)==7
+assert len(files)==9
 files+=sorted(Path(__file__).with_name('fit').glob('*.stl'))
-assert len(files)==13
-files.append(Path(__file__).with_name('Sensor head trial.stl'))
+assert len(files)==16
 for path in files:
     data=path.read_bytes()
     edges=collections.Counter()

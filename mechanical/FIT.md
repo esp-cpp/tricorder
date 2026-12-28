@@ -1,6 +1,10 @@
-# Rev G hinge and magnet trials
+# Rev H sensor trial
 
-[Assembly movie](../renders/assembly.mp4) · [Six trial sections](fit) · [Full parts](print)
+Print the [crown section](fit/Crown%20Fascia.stl), [camera spacer](print/Camera%20spacer.stl) and [radar spacer](print/Radar%20spacer.stl). Follow the [dry-fit checks](../SENSORS.md) before committing to a full fascia. The crown section omits the lower housing and cannot check the entire USB plug or board stack.
+
+## Rev G hinge and magnet trials
+
+[Assembly movie](../renders/assembly.mp4) · [Trial sections](fit) · [Full parts](print)
 
 Print at 100% in millimetres with the same nozzle, material, seam strategy and scaling as the final case. Start with 0.16–0.20 mm layers in PETG. Keep supports out of the magnet pockets. A 0.2 mm radial allowance is included. Do not force a tight magnet into a print.
 

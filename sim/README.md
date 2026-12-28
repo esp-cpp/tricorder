@@ -27,6 +27,13 @@ python run.py
 
 Open http://127.0.0.1:8077/ on the same machine. Stop a foreground run with Ctrl+C. The server is loopback-only. All tabs share one guest, so use one active controller. A new process starts with empty banks. The launcher uses SDL's dummy video backend to service display transfers without a second window. QMP uses private pipes and the serial link uses a temporary local port. The IDF simulator image is for QEMU only. Never flash it onto the instrument.
 
+## Sensor views
+
+![Presence history and OLED](../renders/radar.png)
+![Camera test pattern and OLED](../renders/camera.png)
+
+MODE and TRICRDR cycle through field, spectrum, presence and camera. D and C jump to the last two views. Press period twice or enable AUTO for radar warm-up. Toggle G to see motion history. In camera view, HOLD freezes the moving target while the OLED continues to show radar status. Toggle O or U to inject a disconnected module and again to recover. These shortcuts and the synthetic test pattern exist only in the simulator.
+
 ## Try it
 
 1. Turn on AUTO or press period to advance test readings. HOLD freezes environmental data. RF continues to update until toggled off.
@@ -39,9 +46,11 @@ Open http://127.0.0.1:8077/ on the same machine. Stop a foreground run with Ctrl
 | MODE, HOLD, RF | M, H, W |
 | ACPT, POOL, INTRSHP, TRICRDR, EMRG | A, P, S, T, X |
 | FWD, INPUT, RVS, ERASE, banks I / E | F, N, R, K, I / E |
+| Presence view, camera view | D, C |
+| Motion, radar connected, camera connected | G, O, U |
 | Lid, sample | Z, period |
 
-This target injects debounced actions and synthetic samples. Lid blanking, indicators, volume and playback status are simulated. It does not emulate the physical switch buses, sleep current, radio scans, audio output or camera/radar. A separate test guest checks all fourteen actions, ACPT combinations, retained state and framebuffer changes without touching your current session.
+This target injects debounced actions and synthetic samples. Lid blanking, indicators, volume and playback status are simulated. It does not emulate the physical switch buses, sleep current, radio scans, audio output, optical capture or radar hardware. A separate test guest checks all fourteen actions, ACPT combinations, retained state and framebuffer changes without touching your current session.
 
 ## Offline regression captures
 

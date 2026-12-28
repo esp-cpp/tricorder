@@ -125,6 +125,38 @@ boolean(deck,bank(rounded('Status',0,0,0,24,17.6,14,1,black),21.5,24.5))
 bank(box('OLED',(0,0,0),(28,18,4),glass,.4),25.45,20.55)
 boolean(deck,rounded('Monitor',9,-9,15,30,30,10,1,black))
 box('Display',(9,-9,10),(34,34,4),glass,.4)
+# Rev H. The USB edge stays at Y67. Both sensors point along +Y.
+boolean(deck,cyl('Optical path',(12,65,22.5),6.35,10,side=True))
+boolean(deck,cyl('Flush rebate',(12,67,22.5),7.6,1.6,side=True))
+bezel=cyl('Lens gasket',(12,66.53,22.5),7.45,.56,black,.1,True)
+boolean(bezel,cyl('Aperture',(12,66.5,22.5),6.42,3,side=True))
+camseat=box('Camera spacer',(12,62.25,22.5),(17,2.7,16),body,.27)
+boolean(camseat,cyl('Lens bore',(12,62,22.5),6.4,7,side=True))
+radseat=box('Radar spacer',(-19.2,60.8,19.5),(41.2,5.6,12.2),body,.35)
+boolean(radseat,box('Antenna opening',(-19.2,61,19.5),(37.8,9,7.9),black,.55))
+head=[camseat,radseat,bezel,
+      box('J12 AT581X antenna',(-19.2,57,19.5),(39,1.6,9),green,.18),
+      box('Radar rear parts',(-19.2,54.7,19.5),(34,2.8,8),black,.24),
+      box('OV camera flex end',(12,59.75,22.5),(14,1.8,14),green,.15),
+      cyl('Camera lens',(12,63.35,22.5),5.6,5.35,black,.25,True),
+      cyl('Optical glass',(12,66.2,22.5),4.6,.3,glass,.08,True),
+      cyl('Lens pupil',(12,66.42,22.5),2.9,.13,black,.04,True),
+      box('Sense mezzanine',(0,52.8,8.9),(17.8,20,1.4),green,.25),
+      box('Sense connector',(0,49,6.05),(13,4.5,2.6),black,.2),
+      box('Camera FPC socket',(0,55.5,10.45),(15,3,1.6),cream,.18),
+      box('U6 PCF8574N',(0,10.16,4.05),(9.6,20,4.9),black,.35)]
+# Bend envelope, with lateral fan-out under the amplifier tray. Endpoints
+# are fit datums until the supplied Sense flex and connector are measured.
+verts=[]
+for x,y,z in [(0,57.1,10.6),(3,58.8,10.9),(7,59.5,11.6),(10,59.75,13),(12,59.75,15.39)]:
+    verts.extend([(x-6,y,z),(x+6,y,z)])
+mesh=b.data.meshes.new('Camera tail')
+mesh.from_pydata(verts,[],[(i,i+1,i+3,i+2) for i in range(0,8,2)])
+tail=b.data.objects.new('FPC route allowance',mesh)
+s.collection.objects.link(tail);mesh.materials.append(gold)
+mod=tail.modifiers.new('Film','SOLIDIFY');mod.thickness=.12
+apply(tail,mod)
+head.append(tail)
 boolean(deck,cyl('Light port',(-23,56,33),3,12))
 for i in range(5):
     boolean(deck,rounded('Air',13+3*i,51,33,1.6,11,12,.75,black))
@@ -138,8 +170,8 @@ for side in (-1,1):
 cassette=box('Audio cradle',(34.3,48,21.8),(11.8,19.4,15.2),body,.55)
 boolean(cassette,box('Rear volume',(36,48,21.8),(11.8,15.8,11.8),black,.27))
 boolean(cassette,box('Lead notch',(32.6,39.35,21.8),(3.2,4,2.5),black,.35))
-boolean(cassette,box('Tray',(16.9,48,15.1),(24.6,23,1.8),body,.42),'UNION')
-for y in (37.7,58.3):
+boolean(cassette,box('Tray',(16.9,45.4,15.1),(24.6,23,1.8),body,.42),'UNION')
+for y in (35.1,55.7):
     boolean(cassette,box('Edge',(16.9,y,16.6),(21.4,1.65,3.3),body,.35),'UNION')
 audio_parts=[cassette]
 amp=[]
@@ -152,6 +184,7 @@ for x in (11,21):
         module(box('Bypass',(x,y,18.6),(2,1.1,.95),metal,.13))
 for i in range(7):module(cyl('Audio pad',(9.28+2.54*i,40.6,18.14),.85,.1,gold))
 for x in (14.4,19.4):module(cyl('BTL pad',(x,54.6,18.14),1.25,.1,gold))
+for part in amp:part.location.y-=2.6
 speaker=box('LS1 CDS-15118B-L100',(38.55,48,21.8),(3,15,11),black,.4)
 audio_parts.append(speaker)
 def membrane(name,x,w,h,material):
@@ -261,11 +294,11 @@ for i,x in enumerate((-20.32,0,20.32)):
     keys.append(cap)
     box('B3F-1000',(x,y,3.35),(6,6,3.5),black,.25)
     cyl('Tact',(x,y,5.5),1.75,.8,metal)
-for o in (shell,deck,leaf,keys[0],lid,remote[0],cassette):export(o)
+for o in (shell,deck,leaf,keys[0],lid,remote[0],cassette,camseat,radseat):export(o)
 
 box('XIAO',(0,53.34,3.9),(17.8,21,1.6),black,.3)
 box('USB C',(0,61.5,6.3),(9,8,3.2),metal,.6)
-for x,y,w,h,n in [(19,51,17,18,'SHT31'),(-23,56,14,12,'BH1750'),(-32,-9,12,15,'LIS3DH')]:
+for x,y,w,h,n in [(19,48,17,18,'SHT31'),(-23,56,14,12,'BH1750'),(-32,-9,12,15,'LIS3DH')]:
     z=8 if y<0 else 27
     box(n,(x,y,z),(w,h,1.6),green,.2)
     box('Sensor',(x,y,z+2),(4,4,2),black,.2)
@@ -396,7 +429,13 @@ for item in audio_parts:
         assert not bounds.overlap(tree(obstacle,Matrix.Identity(4))),(item.name,obstacle.name)
     if item!=cassette:
         assert not bounds.overlap(tree(cassette,Matrix.Identity(4))),item.name
-print('Crown electronics and speaker clearance passed')
+for i,obj in enumerate(head):
+    mesh=tree(obj,Matrix.Identity(4))
+    for part in [deck,shell,board,*audio_parts,*head[:i]]+[o for o in s.objects if o.name.startswith(('SHT31','BH1750','OLED','Sensor','XIAO','USB C','LED','Diffuser','Display','PCF main'))]:
+        assert not mesh.overlap(tree(part,Matrix.Identity(4))),(obj.name,part.name)
+    assert max((obj.matrix_world @ v.co).y for v in obj.data.vertices)<67
+assert 63.8-57.8>=5
+print('Flush Sense camera, AT581X, U6, crown and audio clearance passed')
 for part in wake_parts:
     for obstacle in (deck,shell,board,*keys):
         assert not tree(part,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),part.name
@@ -465,6 +504,17 @@ def render(name):
     s.render.filepath=str(root/'renders'/(name+'.png'));b.ops.render.render(write_still=True)
 if '--geometry-only' in sys.argv: sys.exit(0)
 render('survey')
+normal=cam.matrix_world.copy()
+cam.location=(118,236,135);aim(cam,(0,47,16));cam.data.ortho_scale=132
+s.render.resolution_x,s.render.resolution_y=1152,810
+render('flush')
+deck.hide_render=True
+render('flush_inside')
+deck.hide_render=False
+cam.matrix_world=normal
+cam.data.ortho_scale=248
+s.render.resolution_x,s.render.resolution_y=1024,1280
+b.context.view_layer.update()
 original=cam.matrix_world.copy()
 cam.location=(0,-42,500);cam.rotation_euler=(0,0,0)
 render('front')

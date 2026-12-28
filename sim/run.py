@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / 'build'
-KEYS = 'mhw apstxfnrkie FRPT z.'.replace(' ', '')
+KEYS = 'mhw apstxfnrkie FRPT z.cdgou'.replace(' ', '')
 
 
 def png(ppm):
@@ -120,9 +120,9 @@ class Machine:
                     break
                 if not key:
                     print(line, flush=True)
-            _, *values = line.split(' ', 10)
-            names = ['closed','alt','hold','rf','alert','stream','volume','scans','review']
-            snapshot = dict(zip(names, map(int,values[:9])))
+            _, *values = line.split(' ', 13)
+            names = ['closed','alt','hold','rf','alert','stream','volume','scans','review','motion','radar','camera']
+            snapshot = dict(zip(names, map(int,values[:12])))
             snapshot.update(status=values[-1],csv=self.csv)
             self.command('screendump',filename='panel.ppm')
             picture = png((self.work/'panel.ppm').read_bytes())

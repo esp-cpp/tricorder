@@ -13,7 +13,7 @@ Each label below has its own normally open B3F-1000 and retained plunger. The pa
 | SW1 | 24 P0 | ACPT | Exit recall and acknowledge the local alert |
 | SW2 | 24 P1 | POOL | Recall latest saved reading |
 | SW3 | 24 P2 | INTRSHP | Toggle USB console between human-readable logs and CSV survey rows |
-| SW4 | 24 P3 | TRICRDR | Switch environment and radio pages |
+| SW4 | 24 P3 | TRICRDR | Cycle field, spectrum, presence and camera |
 | SW5 | 24 P4 | EMRG | Toggle the local flashing alert. A short warning sounds on activation unless muted. No distress transmission |
 | SW6 | 24 P5 | FWD | Next record, wrapping to first |
 | SW7 | 24 P6 | INPUT | Store the latest sampled values, including any held sensor values |
@@ -22,7 +22,7 @@ Each label below has its own normally open B3F-1000 and retained plunger. The pa
 | SW10 | 25 P1 | I | Select library I and exit recall |
 | SW11 | 25 P2 | E | Select library E and exit recall |
 
-With Rev F, hold ACPT first and tap FWD or RVS for volume, POOL for scan sounds or TRICRDR for [WAV playback](audio/README.md). ACPT also exits recall and acknowledges any alert when pressed.
+With Rev H, hold ACPT first and tap FWD or RVS for volume, POOL for scan sounds or TRICRDR for [WAV playback](audio/README.md). ACPT also exits recall and acknowledges any alert when pressed.
 
 Each bank holds eight readings in RAM. Saving a ninth replaces the oldest. Reset or removal of power clears both banks. Stored fields are temperature, relative humidity, light, acceleration and strongest Wi-Fi signal. Battery data stays live. HOLD only freezes environment and acceleration sampling. INTRSHP emits lines beginning with SURVEY followed by temperature, humidity, light, XYZ, radio, battery and voltage, with units. The console can also contain boot and driver messages. The printed PWR, F1/F2 and I/E markings surrounding the OLED on the **fixed** slope remain graphics. The PWR lamp is real.
 
@@ -31,8 +31,8 @@ Each bank holds eight readings in RAM. Saving a ninth replaces the oldest. Reset
 | Quantity | Part | Placement |
 |---:|---|---|
 | 1 | 76.2 × 63.5 × 1.6 two-layer FR4 | Door, component side toward keys |
-| 4 | [TI PCF8574N](https://www.ti.com/product/PCF8574), 16-pin PDIP, 7.62 row pitch | Main U2/U3, door U1/U2. Fit without sockets. PCF8574A uses other addresses |
-| 4 | 100 nF ceramic, 2.54 pitch | Main C3/C4, door C2/C3 |
+| 5 | [TI PCF8574N](https://www.ti.com/product/PCF8574), 16-pin PDIP, 7.62 row pitch | Main U2/U3/U6, door U1/U2. Fit without sockets. PCF8574A uses other addresses |
+| 6 | 100 nF ceramic, 2.54 pitch | Main C3/C4/C8/C9, door C2/C3 |
 | 11 | Omron B3F-1000 | Door SW1 through SW11 |
 | 14 | 1 kΩ axial, 7.62 pitch | Main R4–R15, door R4–R5 |
 | 14 | Prewired low-current 0603 LEDs with insulated leads | Main D1–D12, door D1–D2. Choose visible output around 1 mA at 3.3 V through 1 kΩ |
@@ -69,11 +69,11 @@ Each D footprint is a pair of solder points for a remote LED. Pad 1 (rounded squ
 | Door | D1 | 0x25 P3 | Red flash beside EMRG |
 | Door | D2 | 0x25 P4 | ID lit during recall or USB CSV mode |
 
-On the Rev F main board, 0x21 P4–P6 read MODE, HOLD and RF. P7 enables the audio amplifier. The firmware leaves key bits high on write so the quasi-bidirectional ports can sense a press. Address 0x23 remains reserved for the light module. No additional pull-ups are fitted on the door.
+On the Rev H main board, 0x21 P4–P6 read MODE, HOLD and RF. P7 enables the audio amplifier. The firmware leaves key bits high on write so the quasi-bidirectional ports can sense a press. Address 0x23 remains reserved for the light module. No additional pull-ups are fitted on the door.
 
 ## Assembly and checkout
 
-1. Print eleven **Door key** parts, one **Door back** and the Rev G **Flip shield**. Use the Rev G housing and fascia. Check [the open and closed catches](mechanical/FIT.md). Fit the [magnet](ASSEMBLY.md#magnetic-wake) before installing the door PCB. Print the hollow shield open side up with face support as needed. The back prints outer side down. Check one cap before printing the set. The nominal key clearance is 0.3 per side with 0.1 rest gap to the actuator.
+1. Print eleven **Door key** parts, one **Door back** and the Rev G **Flip shield**. Use the Rev G housing and Rev H fascia. Check [the open and closed catches](mechanical/FIT.md). Fit the [magnet](ASSEMBLY.md#magnetic-wake) before installing the door PCB. Print the hollow shield open side up with face support as needed. The back prints outer side down. Check one cap before printing the set. The nominal key clearance is 0.3 per side with 0.1 rest gap to the actuator.
 2. Populate both boards. For the door expanders, pin 1 is at bottom left with the hinge at the top. The LED pair D1 is near the hinge and D2 toward the beveled end. Install lamps from inside. Feed the ID leads through the small tunnel in the bevel. Keep wiring out of the PCB seating surfaces.
 3. With power removed, thread the flex through both 15-wide openings between the hinge pairs before securing the boards. Solder from the reverse sides, add strain relief near each termination and keep the moving section free. Install the two short hinge pins. There is no full-width axle.
 4. Insert the plungers from within the door. Use a removable strip of tape across the outside to retain them during fitting. Lower the PCB onto six front bosses. The rear plate spacers support the underside. Fit the six screws gently, check each key returns freely and remove the temporary tape. Cut the label islands separately. Cut through every lamp location on the opaque graphic layer.

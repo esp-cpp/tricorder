@@ -9,7 +9,7 @@ def add(ref,name,signals,positions,pins=''):
     assert len(nets)==len(positions)
 def dip(x,y,w,n):
     return [(x,y+2*i) for i in range(n)]+[(x+w,y+2*i) for i in reversed(range(n))]
-add('U1','XIAO-ESP32S3','DC RST LID_OPEN CS SDA SCL DIN WS CLK BCLK MOSI V33 GND -',dip(18,2,12,7),'D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 3V3 GND 5V')
+add('U1','XIAO-ESP32S3-SENSE','DC RST LID_OPEN CS SDA SCL DIN WS CLK BCLK MOSI V33 GND -',dip(18,2,12,7),'D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 3V3 GND 5V')
 for i,name in enumerate(['SSD1306','SHT31','BH1750','LIS3DH']):
     add('J'+str(i+1),name,'GND V33 SDA SCL',[(3+i*9+2*j,30) for j in range(4)])
 add('J5','ST7789','DC RST CS GND V33 CLK MOSI',[(18+2*j,21) for j in range(7)])
@@ -41,7 +41,7 @@ def expander(n,address,pos,ports,cap):
     nets=['V33' if address&(1<<i) else 'GND' for i in range(3)]
     nets+=ports[:4]+['GND']+ports[4:]+['-','SCL','SDA','V33']
     add('U'+str(n),'PCF8574N',' '.join(nets),pos,'A0 A1 A2 P0 P1 P2 P3 VSS P4 P5 P6 P7 INT SCL SDA VDD')
-    add('C'+str(n+1),'100nF','V33 GND',cap)
+    add('C'+str(8 if n==6 else n+1),'100nF','V33 GND',cap)
 def lamp(n,key,x,y):
     # Off-board LED, anode first. Resistor on PCB.
     add('R'+str(n+3),'1k','V33 AN'+str(n),[(x,y),(x,y+6)])
@@ -72,6 +72,11 @@ else:
     leds=['ALPHA','BETA','GAMMA','DELTA','PAGE','FREEZE','RADIO','PWR','LOW','GOOD','PULSE','USB']
     for i,x in enumerate((8,33)):
         expander(i+2,0x20+i,dip(x,35,6,8),leds[:8] if i==0 else leds[8:]+['MODE','HOLD','RF','AMP_EN'],[(x+9,35),(x+9,37)])
+    # Poll the active-high radar output on a third main expander, P0 released.
+    expander(6,0x22,dip(21,35,6,8),['MOTION']+['-']*7,[(30,35),(30,37)])
+    add('J12','MS58-3909S68U4','GND V33 SDA SCL RAD_OUT',[(3,35+2*i) for i in range(5)],'GND VCC SDA SCL OUT')
+    add('R18','1k','RAD_OUT MOTION',[(17,41),(17,47)])
+    add('C9','100nF','V33 GND',[(3,46),(3,48)])
     for i,key in enumerate(leds):lamp(i+1,key,6+3*i,53)
     holes=[(x,y) for x in (3,45) for y in (20,69,86)]
 actual={}
@@ -121,8 +126,17 @@ for ref,(name,signals,pos,pins) in parts.items():
         pad.SetNet(nets[net]);key=(round(4*px),round(4*py));actual[key]=xy(px,py);pads[net].append(key)
     lib.append(symbol+'))')
     items.append(inst+f'(instances(project "Tricorder"(path "/{root}"(reference "{ref}")(unit 1)))))')
-revision="D1" if door else "F1"
-title="Door" if door else "Hall and audio carrier"
+revision="D1" if door else "H1"
+title="Door" if door else "Sense camera and AT581X carrier"
+if not door:
+    for i,line in enumerate([
+        'U1 - XIAO ESP32-S3 Sense / stock expansion board and camera socket',
+        'Camera FPC stays on U1. No parallel signals leave the module.',
+        'XCLK 10    PCLK 13    VSYNC 38    HREF 47    SCCB SDA 40 / SCL 39',
+        'D0..7   GPIO 15 17 18 16 14 12 11 48    SD slot empty / CS 21 high',
+        'J12 wired radar harness   1 GND   2 3V3   3 SDA   4 SCL   5 OUT',
+        'AT581X 0x28    U6 0x22 P0 input    fit local 100 nF at sensor']):
+        items.append(f'(text "{line}" (exclude_from_sim no)(at 280 {470+6*i} 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid {uid("sense"+str(i))}))')
 open('Tricorder.kicad_sch','w').write(f'(kicad_sch(version 20231120)(generator "eeschema")(uuid {root})(paper "A1")(title_block(title "Tricorder  /  {title}")(rev "{revision}"))(lib_symbols '+ '\n'.join(lib)+')\n'+'\n'.join(items)+'(sheet_instances(path "/"(page "1"))))')
 open('Tricorder.kicad_pro','w').write(json.dumps({'meta':{'filename':'Tricorder.kicad_pro','version':1}}))
 # Route through-hole pairs on two copper layers, preferring layer changes at pads.
@@ -208,7 +222,7 @@ legends=[(4,7.6,'+'),(6,7.6,'-'),(8,12.7,'+'),(10,12.7,'-'),(5,12.7,'SW'),
                    (5,2.6,'CELL'),(9,14.3,'BAT'),
 
                    (8,72,'MODE'),(24,72,'HOLD'),(40,72,'RF'),(24,83,'GND SDA SCL 3V3')]
-if not door:legends += [(13,20,'HALL'),(14,26,'BL EN'),(24,33,'SURVEY F'),(39,19,'I2S AMP'),(43,2.1,'+   -')]
+if not door:legends += [(5,51,'RADAR'),(13,20,'HALL'),(14,26,'BL EN'),(26,33,'SURVEY H'),(39,19,'I2S AMP'),(43,2.1,'+   -')]
 if door:legends=[(30,5,'GND SDA SCL 3V3'),(48,44,'SURVEY D')]
 for x,y,legend in legends:
     label=p.PCB_TEXT(board);label.SetText(legend);label.SetPosition(xy(x,y));label.SetLayer(p.F_SilkS)
