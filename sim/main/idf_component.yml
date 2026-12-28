@@ -1,2 +1,8 @@
 dependencies:
   espp/qemu: "^1.6.0"
+  espp/render3d:
+    override_path: ../../vendor/espp/components/render3d
+  espp/collision:
+    override_path: ../../vendor/espp/components/collision
+  espp/math:
+    override_path: ../../vendor/espp/components/math

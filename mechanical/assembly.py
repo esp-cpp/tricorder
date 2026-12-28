@@ -7,7 +7,7 @@ sys.path.insert(0,str(root/'mechanical'))
 import flex
 s=b.context.scene
 cam=s.camera
-out=root/'build/frames'
+out=root/'build/frames-depth'
 out.mkdir(parents=True,exist_ok=True)
 s.render.resolution_x,s.render.resolution_y=1024,576
 s.render.resolution_percentage=100
@@ -24,6 +24,7 @@ objects={o:o.matrix_world.copy() for o in s.objects if o.type in ('FONT','MESH')
 def ease(t):
     u=min(1,max(0,t))
     return u*u*(3-2*u)
+def ramp_clock(clock,start):return ease((clock-start)/1.55)
 def stage(o):
     n=o.name
     x,y,z=objects[o].translation
@@ -35,10 +36,12 @@ def stage(o):
     if n.startswith(('Fascia','Flip shield','Inlay','Drive','M2.5','Closure','Detent door','M1 ')) or o.type=='FONT':return 4
     if n.startswith('Detent body'):return 0
     return 3
-for frame in range(216):
-    t=frame/12
+for frame in range(384):
+    clock=frame/12
+    close=ease((clock-3.9)/1.7)-ease((clock-16.25)/1.7)
+    t=clock-min(14,max(0,clock-4))
     path=out/f'{frame:04}.png'
-    if path.exists():continue
+    if path.exists() and path.stat().st_mtime > max(Path(__file__).stat().st_mtime,Path(b.data.filepath).stat().st_mtime):continue
     def ramp(a,d):return ease((t-a)/d)
     angle=round(180*(ramp(10.6,2.4)-ramp(14.0,2.5)))
     motion=pivot @ Matrix.Rotation(math.radians(-angle),4,'X') @ pivot.inverted()
@@ -48,7 +51,20 @@ for frame in range(216):
         phase=stage(o)
         o.hide_render=False
         offset=Vector((0,0,0))
-        if o.name.startswith('FFC'):
+        name=o.name
+        # Keep the camera and its flexible tail together as one subassembly.
+        if name.startswith(('Sense ', 'Camera FPC','OV camera','Camera lens','Optical glass',
+                            'Lens pupil','FPC route','Radar ','J12 ','Camera spacer','ToF ','Lens gasket')):
+            if name.startswith(('Sense ', 'Camera FPC')): start=5.45
+            elif name.startswith(('OV camera','Camera lens','Optical glass','Lens pupil','FPC route')):start=7.7
+            elif name.startswith(('Radar ','J12 ')):start=10.45
+            elif name.startswith('ToF '):start=12.85
+            else:start=14.6
+            o.hide_render=clock<start
+            left=1-ramp_clock(clock,start)
+            if start==14.6:offset.y=47*left
+            else:offset.z=42*left
+        elif o.name.startswith('FFC'):
             o.hide_render=t<4.7
             for i,p in enumerate(flex.run(angle)):
                 for j,xx in enumerate((-5.1,5.1)):o.data.vertices[i*2+j].co=(xx,p.real,p.imag)
@@ -66,8 +82,13 @@ for frame in range(216):
     target=Vector((0,-43+46*(1-math.cos(a))/2,10+33*math.sin(a)+10*(1-ramp(7,2))))
     az=math.radians(62+16*ramp(0,10)-43*ramp(13,5))
     el=math.radians(32+10*ramp(0,9)-23*ramp(9,2)+28*ramp(12,2)-24*ramp(14,2)+31*ramp(16,2))
+    # Orbit over the USB edge, looking back at the optical faces.
+    target=target.lerp(Vector((0,51,18)),close)
+    az=az*(1-close)+math.radians(137+61*ease((clock-6)/10))*close
+    el=el*(1-close)+math.radians(42-23*ease((clock-7)/8))*close
     cam.location=target+Vector((math.sin(az)*math.cos(el),-math.cos(az)*math.cos(el),math.sin(el)))*520
     cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler()
     cam.data.ortho_scale=320-32*ramp(0,9)+24*math.sin(a)-36*(1-math.cos(a))/2+85*ramp(15.2,2.4)
+    cam.data.ortho_scale=cam.data.ortho_scale*(1-close)+(79+28*ease((clock-8)/3))*close
     s.render.filepath=str(path)
     b.ops.render.render(write_still=True)

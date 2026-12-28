@@ -72,6 +72,7 @@ template <class Output> class Interface {
   }
 
 public:
+  void depth_label(int y, int h, uint16_t ink, const char *text) { band(y, h, ink, text, 2); }
   void draw(const char *temp, const char *rh, const char *lux, const char *motion, const char *rf,
             const char *battery, const char *voltage, bool frozen, bool alt, const char *status,
             bool review, bool alert) {

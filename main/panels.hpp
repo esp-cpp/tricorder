@@ -12,6 +12,7 @@
 namespace scan {
 class Panels : public Interface<Panels> {
   friend class Interface<Panels>;
+  friend class DepthView;
   spi_device_handle_t spi{};
   espp::I2c &bus;
   static constexpr auto dc = GPIO_NUM_1, reset = GPIO_NUM_2;

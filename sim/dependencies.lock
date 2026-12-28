@@ -13,6 +13,16 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 1.6.0
+  espp/collision:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/math
+      version: '>=1.0'
+    source:
+      path: ../vendor/espp/components/collision
+      type: local
+    version: '*'
   espp/display:
     component_hash: ca850e31aa52e93c32fbac5192feeeec7488b2906d195ec921cafc7d5dc58ef6
     dependencies:
@@ -78,7 +88,7 @@ dependencies:
       require: private
       version: '>=5.0'
     source:
-      registry_url: https://components.espressif.com
+      registry_url: https://components.espressif.com/
       type: service
     version: 1.6.0
   espp/led:
@@ -113,6 +123,16 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 1.6.0
+  espp/math:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/format
+      version: '>=1.0'
+    source:
+      path: ../vendor/espp/components/math
+      type: local
+    version: '*'
   espp/qemu:
     component_hash: cde1b18ff9b3ae961741adca3b11475edf3fb6188919601eb69c27e6618f1322
     dependencies:
@@ -147,6 +167,18 @@ dependencies:
     - esp32c3
     - esp32s3
     version: 1.6.0
+  espp/render3d:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/collision
+      version: '>=1.0'
+    - name: espp/math
+      version: '>=1.0'
+    source:
+      path: ../vendor/espp/components/render3d
+      type: local
+    version: '*'
   espp/sdcard:
     component_hash: 6d64d806d06a3a6e6446625897f3eb21a7862d7ad063bcbda4d53391538726ae
     dependencies:
@@ -221,7 +253,10 @@ dependencies:
       type: service
     version: 9.6.1
 direct_dependencies:
+- espp/collision
+- espp/math
 - espp/qemu
-manifest_hash: 2c5309d2dc142e457bf9f678809e8c75b061ad12d86edb1a78c2f2bab6f7f274
+- espp/render3d
+manifest_hash: f3c9bc06ab705a9295779e0e9ce293a6b86e039c0d422e20de17ede9099a0a7d
 target: esp32s3
 version: 3.0.0

@@ -46,7 +46,7 @@ dependencies:
       require: private
       version: '>=5.0'
     source:
-      registry_url: https://components.espressif.com
+      registry_url: https://components.espressif.com/
       type: service
     version: 1.6.0
   espp/base_peripheral:
@@ -60,7 +60,7 @@ dependencies:
       require: private
       version: '>=5.0'
     source:
-      registry_url: https://components.espressif.com
+      registry_url: https://components.espressif.com/
       type: service
     version: 1.6.0
   espp/cli:
@@ -87,6 +87,30 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 1.6.0
+  espp/collision:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/math
+      version: '>=1.0'
+    source:
+      path: vendor/espp/components/collision
+      type: local
+    version: '*'
+  espp/dispatcher:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/stream_frame
+      version: '>=1.0'
+    - name: espp/task
+      version: '>=1.0'
+    - name: espp/base_component
+      version: '>=1.0'
+    source:
+      path: vendor/espp/components/dispatcher
+      type: local
+    version: '*'
   espp/format:
     component_hash: d37e46e6f3536feb0f54e048ac1ec050884599d0a0b2df5806a2210e39dd10f4
     dependencies:
@@ -94,7 +118,7 @@ dependencies:
       require: private
       version: '>=5.0'
     source:
-      registry_url: https://components.espressif.com
+      registry_url: https://components.espressif.com/
       type: service
     version: 1.6.0
   espp/i2c:
@@ -133,6 +157,36 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.6.0
+  espp/math:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/format
+      version: '>=1.0'
+    source:
+      path: vendor/espp/components/math
+      type: local
+    version: '*'
+  espp/render3d:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/collision
+      version: '>=1.0'
+    - name: espp/math
+      version: '>=1.0'
+    source:
+      path: vendor/espp/components/render3d
+      type: local
+    version: '*'
+  espp/stream_frame:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    source:
+      path: vendor/espp/components/stream_frame
+      type: local
+    version: '*'
   espp/task:
     component_hash: 960090a2c407e2e30512a0c907799294431fac365b3beaef2c9f3a70636435bf
     dependencies:
@@ -147,6 +201,22 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.6.0
+  espp/vl53l:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/base_peripheral
+      version: '>=1.0'
+    - name: espp/base_component
+      version: '>=1.0'
+    - name: espp/dispatcher
+      version: '>=1.0'
+    - name: espp/stream_frame
+      version: '>=1.0'
+    source:
+      path: vendor/espp/components/vl53l
+      type: local
+    version: '*'
   espressif/esp32-camera:
     component_hash: 0f387314ef24dcb2b2290333c8efeb3377d5916b862efdab7d4609c7b36bb7d3
     dependencies:
@@ -178,11 +248,17 @@ dependencies:
 direct_dependencies:
 - espp/at581x
 - espp/audio
+- espp/collision
+- espp/dispatcher
 - espp/i2c
 - espp/logger
+- espp/math
+- espp/render3d
+- espp/stream_frame
 - espp/task
+- espp/vl53l
 - espressif/esp32-camera
 - idf
-manifest_hash: f70993ff38cff6fb3388200e1567cac01748f9c8ab577313bd40c5945e30736d
+manifest_hash: 022cb5260e98e8d238bbb7d1d25b10d18aed5c7a13f0d119ba8924dcbacfe048
 target: esp32s3
 version: 3.0.0

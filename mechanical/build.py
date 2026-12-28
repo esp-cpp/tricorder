@@ -125,7 +125,7 @@ boolean(deck,bank(rounded('Status',0,0,0,24,17.6,14,1,black),21.5,24.5))
 bank(box('OLED',(0,0,0),(28,18,4),glass,.4),25.45,20.55)
 boolean(deck,rounded('Monitor',9,-9,15,30,30,10,1,black))
 box('Display',(9,-9,10),(34,34,4),glass,.4)
-# Rev H. The USB edge stays at Y67. Both sensors point along +Y.
+# Rev I. The USB edge stays at Y67. All three sensors point along +Y.
 boolean(deck,cyl('Optical path',(12,65,22.5),6.35,10,side=True))
 boolean(deck,cyl('Flush rebate',(12,67,22.5),7.6,1.6,side=True))
 bezel=cyl('Lens gasket',(12,66.53,22.5),7.45,.56,black,.1,True)
@@ -157,6 +157,16 @@ s.collection.objects.link(tail);mesh.materials.append(gold)
 mod=tail.modifiers.new('Film','SOLIDIFY');mod.thickness=.12
 apply(tail,mod)
 head.append(tail)
+# Pololu 3417, long edge along X. Rear solder tails face the speaker.
+boolean(deck,box('ToF clear path',(30,65,22.5),(13.8,10,10.8),black,.8))
+head.extend([box('ToF 3417',(30,60.4,22.5),(17.8,1.6,12.7),green,.16),
+             box('ToF VL53L5CX',(30,61.98,22.5),(3.5,1.5,6.4),black,.15)])
+for x in (22.15,37.85):
+    head.append(box('ToF foam',(x,62.5,22.5),(1.2,2.52,11),black,.1))
+for z in (21,24):
+    head.append(cyl('ToF optical channel',(30,62.80,z),.83,.1,glass,.02,True))
+for i in range(7):
+    head.append(cyl('ToF solder',(21.11+1.27+2.54*i,59.35,27.55),.48,.48,gold,.04,True))
 boolean(deck,cyl('Light port',(-23,56,33),3,12))
 for i in range(5):
     boolean(deck,rounded('Air',13+3*i,51,33,1.6,11,12,.75,black))
@@ -435,7 +445,7 @@ for i,obj in enumerate(head):
         assert not mesh.overlap(tree(part,Matrix.Identity(4))),(obj.name,part.name)
     assert max((obj.matrix_world @ v.co).y for v in obj.data.vertices)<67
 assert 63.8-57.8>=5
-print('Flush Sense camera, AT581X, U6, crown and audio clearance passed')
+print('Flush Sense camera, AT581X, VL53L5CX, U6, crown and audio clearance passed')
 for part in wake_parts:
     for obstacle in (deck,shell,board,*keys):
         assert not tree(part,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),part.name

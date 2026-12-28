@@ -1,3 +1,4 @@
+#include "../../main/depth.hpp"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
 #include "preview.hpp"
@@ -24,7 +25,7 @@ extern "C" void app_main() {
   Page page = Page::Field;
   scan::Trace trace;
   bool motion = false, radar_ok = true, camera_ok = true;
-  int warm = 0;
+  int warm = 0, depth_mode = 0;
   bool frozen = false, rf = true, closed = false, scans = true;
   int volume = 20, sample = 0, reading = 0;
   constexpr char controls[] = "apstxfnrkie";
@@ -38,6 +39,10 @@ extern "C" void app_main() {
     else if (!closed) {
       if (key == 'm')
         page = scan::next(page);
+      if (key == 'b')
+        depth_mode = (depth_mode + 1) % 3;
+      if (key == 'v')
+        page = Page::Depth;
       if (key == 'c')
         page = Page::Camera;
       if (key == 'd')
@@ -100,8 +105,21 @@ extern "C" void app_main() {
       memset(static_cast<void *>(oled), 0, sizeof oled);
     } else {
       auto shown = panel.reviewing || panel.alert ? Page::Field : page;
-      if (shown == Page::Presence || shown == Page::Camera) {
-        if (previous == Page::Field || previous == Page::Spectrum || key == 'z' || key == 'a')
+      if (shown == Page::Depth) {
+        trace = {};
+        static scan::DepthView depth;
+        scan::Ranges ranges{};
+        for (int i = 0; i < 64; i++) {
+          int x = i % 8, y = i / 8, dx = x - 2 - reading % 4, dy = y - 3;
+          ranges[i] =
+              dx * dx + dy * dy < 5 ? 630 + 20 * dy + reading % 8 * 40 : 1150 + 80 * x + 14 * y;
+        }
+        ranges[7] = 0;
+        if (depth_mode)
+          ranges.fill(0);
+        depth.show(screen, ranges, frozen, depth_mode == 2 ? "NO SENSOR" : nullptr, status);
+      } else if (shown == Page::Presence || shown == Page::Camera) {
+        if ((previous != Page::Presence && previous != Page::Camera) || key == 'z' || key == 'a')
           warm = 2;
         if (key == '.' && warm)
           --warm;
@@ -142,9 +160,9 @@ extern "C" void app_main() {
     }
     board.write_lcd_lines(0, 0, 239, 239, tft);
     board.write_lcd_lines(256, 88, 383, 151, oled);
-    printf("SURVEY_UI %d %d %d %d %d %d %d %d %d %d %d %d %s\n", closed, int(page), frozen, rf,
+    printf("SURVEY_UI %d %d %d %d %d %d %d %d %d %d %d %d %d %s\n", closed, int(page), frozen, rf,
            panel.alert, panel.streaming, volume, scans, panel.reviewing, motion, radar_ok,
-           camera_ok, status);
+           camera_ok, depth_mode, status);
     fflush(stdout);
     while (read(STDIN_FILENO, &key, 1) != 1)
       vTaskDelay(pdMS_TO_TICKS(10));

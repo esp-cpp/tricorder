@@ -44,6 +44,26 @@ def verify(vm):
     tap('d',alt=2)
     tap('g',motion=0)
     tap('c',alt=3)
+    depth=tap('t',alt=4)
+    capture('depth',depth)
+    # Inspect only the renderer viewport, excluding the changing text and OLED.
+    def surface():
+        pixels=(vm.work/'panel.ppm').read_bytes().split(b'\n',3)[3]
+        return b''.join(pixels[y*1200:y*1200+720] for y in range(30,210))
+    original=surface()
+    assert len(set(zip(original[::3],original[1::3],original[2::3])))>=10
+    assert tap('.')['pixels']!=depth['pixels']
+    assert surface()!=original
+    held=tap('h',hold=1)
+    assert tap('.')['pixels']==held['pixels']
+    tap('h',hold=0)
+    tap('v',alt=4)
+    tap('z',closed=1)
+    tap('z',closed=0,alt=4)
+    blank=tap('b',depth_mode=1)
+    missing=tap('b',depth_mode=2)
+    assert len({blank['pixels'],missing['pixels'],depth['pixels']})==3
+    tap('b',depth_mode=0)
     field=tap('t',alt=0)
     saved=tap('n',status='I 0/1 SAVED')
     # INPUT changes only the status row, so this tests the OLED transfer.
@@ -66,4 +86,4 @@ def verify(vm):
     dark=tap('z',closed=1)
     assert tap('m',alt=0)['pixels']==dark['pixels']
     assert tap('z',closed=0)['pixels']!=dark['pixels']
-    print('PASS: presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)
+    print('PASS: depth, presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)

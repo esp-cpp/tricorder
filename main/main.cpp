@@ -213,12 +213,15 @@ void radio(void *arg) {
 
 extern "C" void app_main() {
   espp::Logger log({.tag = "Tricorder", .level = espp::Logger::Verbosity::INFO});
-  espp::I2c bus({.sda_io_num = GPIO_NUM_5, .scl_io_num = GPIO_NUM_6, .clk_speed = 100000});
+  espp::I2c bus({.sda_io_num = GPIO_NUM_5,
+                 .scl_io_num = GPIO_NUM_6,
+                 .timeout_ms = espp::Vl53l5cx::i2c_timeout_ms(100000),
+                 .clk_speed = 100000});
   // The unpopulated Sense SD socket shares GPIO7/8/9 with SPI and I2S.
   ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_21, 1));
   ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT));
   scan::Panels panels(bus);
-  scan::Head head(bus);
+  static scan::Head head(bus);
   head.stop();
   gpio_config_t input{};
   input.pin_bit_mask = 1ULL << hall;
@@ -327,11 +330,11 @@ extern "C" void app_main() {
          // Refresh the viewfinder between one-second environmental samples.
          while (std::chrono::steady_clock::now() < next) {
            std::unique_lock lock(mutex);
-           cv.wait_for(lock, 100ms);
+           cv.wait_for(lock, shown == scan::Page::Depth ? 240ms : 100ms);
            lock.unlock();
            if (sleeping.load() || page.load() != selected || hold.load() != frozen)
              break;
-           if (shown == scan::Page::Camera && !frozen) {
+           if ((shown == scan::Page::Camera || shown == scan::Page::Depth) && !frozen) {
              std::lock_guard refresh(survey_io);
              if (sleeping.load())
                break;

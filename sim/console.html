@@ -50,13 +50,13 @@ details{line-height:1.55;color:#d2d2df}summary{cursor:pointer}
 <section><div class="row" id="views"></div><div class="row" id="inputs"></div></section>
 <footer><span id="connection" role="status">Connecting…</span><span id="volume"></span></footer>
 <div id="lower"></div>
-<details><summary>CONTROLS &amp; DATA</summary><p>The two screens show live QEMU pixels. Readings are simulated. Use D for radar or C for the test chart. Allow two samples for radar warm-up. G changes motion, O and U disconnect or reconnect radar and camera. Press NEXT SAMPLE or enable AUTO to change them. INPUT saves, POOL recalls, FWD and RVS browse. ACPT exits recall or clears the alert. Press Z to fold or unfold.</p>
+<details><summary>CONTROLS &amp; DATA</summary><p>The two screens show live QEMU pixels. Readings are simulated. Use D for radar C for the test chart or V for the 3D depth surface. B cycles through depth data, no targets and a disconnected sensor. Allow two samples for radar warm-up. G changes motion, O and U disconnect or reconnect radar and camera. Press NEXT SAMPLE or enable AUTO to change them. INPUT saves, POOL recalls, FWD and RVS browse. ACPT exits recall or clears the alert. Press Z to fold or unfold.</p>
 <p>Hold ACPT while tapping FWD, RVS, POOL or TRICRDR for volume, scan sounds or playback status. On a keyboard, Shift plus F, R, P or T does the same. Audio and radio hardware are simulated. INTRSHP enables CSV output.</p></details>
 <script>
 const el=id=>document.getElementById(id);
 function keys(group,names,codes){names.split(' ').forEach((name,i)=>{let b=document.createElement('button');b.dataset.key=codes[i];b.innerHTML=name+'<kbd>'+codes[i].toUpperCase()+'</kbd>';el(group).append(b)})}
 keys('main','MODE HOLD RF','mhw');keys('door','ACPT INTRSHP EMRG POOL TRICRDR','asxpt');keys('bank','FWD INPUT RVS ERASE I E','fnrkie');
-keys('views','RADAR CAMERA','dc');keys('inputs','MOTION RADAR CAMERA','gou');
+keys('views','RADAR CAMERA DEPTH','dcv');keys('inputs','MOTION RADAR CAMERA TOF','goub');
 let queue=Promise.resolve(),accept=false,auto=false,busy=0,last={};
 const buttons=[...document.querySelectorAll('[data-key]')], button=k=>buttons.find(b=>b.dataset.key===k);
 async function refresh(k){
@@ -64,14 +64,14 @@ async function refresh(k){
  if(!r.ok)throw Error(r.status);
  const s=await r.json(),image=new Image(); image.src='data:image/png;base64,'+s.pixels;await image.decode();
  for(const [id,x,y,w,h] of [['tft',0,0,240,240],['oled',256,88,128,64]])el(id).getContext('2d').drawImage(image,x,y,w,h,0,0,w,h);
- for(const [key,label] of [['g',s.motion?'MOTION':'STILL'],['o',s.radar?'RADAR OK':'RADAR OFF'],['u',s.camera?'CAM OK':'CAM OFF']])button(key).firstChild.nodeValue=label;
+ for(const [key,label] of [['b',['TOF OK','EMPTY','TOF OFF'][s.depth_mode]],['g',s.motion?'MOTION':'STILL'],['o',s.radar?'RADAR OK':'RADAR OFF'],['u',s.camera?'CAM OK':'CAM OFF']])button(key).firstChild.nodeValue=label;
  last=s;el('connection').textContent='●  QEMU ONLINE   /   '+(s.closed?'SLEEP':s.status);
  el('lid').textContent=s.closed?'OPEN LID':'CLOSE LID';
  el('volume').textContent='VOL '+s.volume+'%   /   SCAN FX '+(s.scans?'ON':'OFF');
  el('lower').textContent=s.stream?s.csv:'';
  el('state').replaceChildren();
  for(const [name,active] of [['POWER',1],['HOLD',s.hold],['RF',s.rf],['RECALL',s.review],['ALERT',s.alert]]){let l=document.createElement('span');l.innerHTML='<i></i>'+name;if(active&&!s.closed)l.className='on';el('state').append(l)}
- for(const [key,val] of Object.entries({h:s.hold,m:s.alt===1,d:s.alt===2,c:s.alt===3,g:s.motion,o:s.radar,u:s.camera,w:s.rf,s:s.stream,x:s.alert,p:s.review}))button(key).setAttribute('aria-pressed',!!val&&!s.closed);
+ for(const [key,val] of Object.entries({h:s.hold,m:s.alt===1,d:s.alt===2,b:s.depth_mode===0,v:s.alt===4,c:s.alt===3,g:s.motion,o:s.radar,u:s.camera,w:s.rf,s:s.stream,x:s.alert,p:s.review}))button(key).setAttribute('aria-pressed',!!val&&!s.closed);
 }
 function send(k){busy++;queue=queue.then(()=>refresh(k)).catch(()=>el('connection').textContent='Connection lost · restart simulator').finally(()=>busy--)}
 function press(k,shift=false){if(button(k))send((accept||shift)&&'frpt'.includes(k)?k.toUpperCase():k)}

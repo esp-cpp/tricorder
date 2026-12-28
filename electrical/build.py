@@ -76,6 +76,7 @@ else:
     expander(6,0x22,dip(21,35,6,8),['MOTION']+['-']*7,[(30,35),(30,37)])
     add('J12','MS58-3909S68U4','GND V33 SDA SCL RAD_OUT',[(3,35+2*i) for i in range(5)],'GND VCC SDA SCL OUT')
     add('R18','1k','RAD_OUT MOTION',[(17,41),(17,47)])
+    add('J13','VL53L5CX_3417','GND V33 SDA SCL',[(3+2*i,27) for i in range(4)],'GND VIN SDA SCL')
     add('C9','100nF','V33 GND',[(3,46),(3,48)])
     for i,key in enumerate(leds):lamp(i+1,key,6+3*i,53)
     holes=[(x,y) for x in (3,45) for y in (20,69,86)]
@@ -91,6 +92,7 @@ for ref,(name,signals,pos,pins) in parts.items():
     fp=p.FOOTPRINT(board);fp.SetReference(ref);fp.SetValue(name);fp.SetFPID(p.LIB_ID('Tricorder',ref))
     x,y=pos[0];fp.SetPosition(xy(x,y));fp.Value().SetVisible(False)
     field=fp.Reference();field.SetTextSize(p.VECTOR2I(mm(.85),mm(.85)));field.SetTextThickness(mm(.14));field.SetPosition(xy(x,y-(3.6 if ref=='C1' else 1.45)))
+    if ref=='J13':field.SetPosition(xy(x+9,y))
     if ref.startswith(('D','R')) and (door or int(ref[1:])>3 or ref.startswith('D')):
         field.SetPosition(xy(x+1.15,y+.9));field.SetTextSize(p.VECTOR2I(mm(.82),mm(.82)))
         field.SetTextAngle(p.EDA_ANGLE(90,p.DEGREES_T))
@@ -126,8 +128,8 @@ for ref,(name,signals,pos,pins) in parts.items():
         pad.SetNet(nets[net]);key=(round(4*px),round(4*py));actual[key]=xy(px,py);pads[net].append(key)
     lib.append(symbol+'))')
     items.append(inst+f'(instances(project "Tricorder"(path "/{root}"(reference "{ref}")(unit 1)))))')
-revision="D1" if door else "H1"
-title="Door" if door else "Sense camera and AT581X carrier"
+revision="D1" if door else "I1"
+title="Door" if door else "Sense, AT581X and VL53L5CX carrier"
 if not door:
     for i,line in enumerate([
         'U1 - XIAO ESP32-S3 Sense / stock expansion board and camera socket',
@@ -135,7 +137,8 @@ if not door:
         'XCLK 10    PCLK 13    VSYNC 38    HREF 47    SCCB SDA 40 / SCL 39',
         'D0..7   GPIO 15 17 18 16 14 12 11 48    SD slot empty / CS 21 high',
         'J12 wired radar harness   1 GND   2 3V3   3 SDA   4 SCL   5 OUT',
-        'AT581X 0x28    U6 0x22 P0 input    fit local 100 nF at sensor']):
+        'AT581X 0x28    U6 0x22 P0 input    fit local 100 nF at sensor',
+        'J13 VL53L5CX 0x29    1 GND    2 VIN 3V3    3 SDA    4 SCL']):
         items.append(f'(text "{line}" (exclude_from_sim no)(at 280 {470+6*i} 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid {uid("sense"+str(i))}))')
 open('Tricorder.kicad_sch','w').write(f'(kicad_sch(version 20231120)(generator "eeschema")(uuid {root})(paper "A1")(title_block(title "Tricorder  /  {title}")(rev "{revision}"))(lib_symbols '+ '\n'.join(lib)+')\n'+'\n'.join(items)+'(sheet_instances(path "/"(page "1"))))')
 open('Tricorder.kicad_pro','w').write(json.dumps({'meta':{'filename':'Tricorder.kicad_pro','version':1}}))

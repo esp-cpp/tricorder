@@ -6,6 +6,8 @@ The interactive target runs on Espressif's ESP32-S3 QEMU machine. The browser se
 
 ## Run
 
+Initialize the pinned ESPP sources from the repository root with `git submodule update --init --depth 1 vendor/espp`.
+
 In the configured Windows checkout run the following from the repository root. Use one server at a time. If the local page is already online, just open it.
 
 ~~~powershell
@@ -32,7 +34,11 @@ Open http://127.0.0.1:8077/ on the same machine. Stop a foreground run with Ctrl
 ![Presence history and OLED](../renders/radar.png)
 ![Camera test pattern and OLED](../renders/camera.png)
 
-MODE and TRICRDR cycle through field, spectrum, presence and camera. D and C jump to the last two views. Press period twice or enable AUTO for radar warm-up. Toggle G to see motion history. In camera view, HOLD freezes the moving target while the OLED continues to show radar status. Toggle O or U to inject a disconnected module and again to recover. These shortcuts and the synthetic test pattern exist only in the simulator.
+MODE and TRICRDR cycle through field, spectrum, presence, camera and depth. D, C and V jump to the three sensor views. Press period twice or enable AUTO for radar warm-up. Toggle G to see motion history. In camera view, HOLD freezes the moving target while the OLED continues to show radar status. Toggle O or U to inject a disconnected module and again to recover. These shortcuts and the synthetic test pattern exist only in the simulator.
+
+![3D depth map and OLED](../renders/depth.png)
+
+Press **V**, then enable AUTO. The same ESPP renderer as the hardware draws a moving foreground object, a sloping wall and a missing zone. H freezes the map. B cycles through normal data, an empty scene and a missing module. The depth ranges are synthetic.
 
 ## Try it
 
@@ -46,7 +52,8 @@ MODE and TRICRDR cycle through field, spectrum, presence and camera. D and C jum
 | MODE, HOLD, RF | M, H, W |
 | ACPT, POOL, INTRSHP, TRICRDR, EMRG | A, P, S, T, X |
 | FWD, INPUT, RVS, ERASE, banks I / E | F, N, R, K, I / E |
-| Presence view, camera view | D, C |
+| Presence, camera, depth | D, C, V |
+| Cycle ToF data, empty scene, disconnected | B |
 | Motion, radar connected, camera connected | G, O, U |
 | Lid, sample | Z, period |
 

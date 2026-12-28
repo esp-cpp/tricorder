@@ -6,3 +6,15 @@ dependencies:
   espp/audio: "^1.6.0"
   espp/at581x: "^1.6.0"
   espressif/esp32-camera: "^2.2.0"
+  espp/render3d:
+    override_path: ../vendor/espp/components/render3d
+  espp/vl53l:
+    override_path: ../vendor/espp/components/vl53l
+  espp/collision:
+    override_path: ../vendor/espp/components/collision
+  espp/math:
+    override_path: ../vendor/espp/components/math
+  espp/dispatcher:
+    override_path: ../vendor/espp/components/dispatcher
+  espp/stream_frame:
+    override_path: ../vendor/espp/components/stream_frame

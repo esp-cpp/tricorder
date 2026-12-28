@@ -1,4 +1,4 @@
-# Rev H sensor trial
+# Rev I sensor trial
 
 Print the [crown section](fit/Crown%20Fascia.stl), [camera spacer](print/Camera%20spacer.stl) and [radar spacer](print/Radar%20spacer.stl). Follow the [dry-fit checks](../SENSORS.md) before committing to a full fascia. The crown section omits the lower housing and cannot check the entire USB plug or board stack.
 
@@ -40,11 +40,12 @@ On the full build, weigh the complete door and measure its balance point. Check 
 
 ## Rebuild
 
-Regenerate the STL sections with the commands in the [project README](../README.md). For a fresh movie, use an empty build/frames folder. The renderer resumes existing frames. From the repository root run the following with Blender 5.3, Pillow, imageio-ffmpeg and Arial Bold, Arial and Consolas Bold available.
+Regenerate the STL sections with the commands in the [project README](../README.md). For a fresh movie, use an empty build/frames-depth folder. The renderer resumes existing frames. From the repository root run the following with Blender 5.3, Pillow, imageio-ffmpeg and Arial Bold, Arial and Consolas Bold available.
 
 ~~~sh
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/assembly.py
+blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/camera_detail.py
 python mechanical/movie.py
 ~~~
 
-The film illustrates assembly groups and the hinge motion. Follow the [assembly guide](../ASSEMBLY.md) for installation order, cable threading and magnet bonding.
+The camera stack is isolated at 00:10. The annotated internal view appears at 00:18 and the finished sensor end at 00:30. The film illustrates assembly groups and the hinge motion. Follow the [assembly guide](../ASSEMBLY.md) for installation order, cable threading and magnet bonding.

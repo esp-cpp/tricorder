@@ -1,10 +1,12 @@
 #pragma once
 #include "at581x.hpp"
+#include "depth.hpp"
 #include "esp_camera.h"
 #include "esp_heap_caps.h"
 #include "i2c.hpp"
 #include "img_converters.h"
 #include "optics.hpp"
+#include "vl53l5cx.hpp"
 #include <chrono>
 
 namespace scan {
@@ -16,6 +18,56 @@ class Head {
   Clock::time_point settle{};
   uint16_t *pixels = nullptr;
 
+  using ToF = espp::Vl53l5cx;
+  ToF tof;
+  ToF::RangingData data{};
+  DepthView depth;
+  Ranges ranges{};
+  bool configured = false, ranging = false, tried = false, received = false;
+  Clock::time_point deadline{};
+
+  void stop_depth() {
+    std::error_code ec;
+    if (ranging && (!tof.stop_ranging(ec) || !tof.set_power_mode(ToF::PowerMode::SLEEP, ec)))
+      configured = false;
+    ranging = tried = received = false;
+    ranges.fill(0);
+  }
+  template <class Screen> void measure_depth(Screen &screen, bool hold, const char *status) {
+    std::error_code ec;
+    if (!tried) {
+      tried = true;
+      if (!configured) {
+        depth.show(screen, ranges, hold, "LOADING", status);
+        configured = tof.initialize(ec) && tof.set_resolution(ToF::Resolution::ZONES_8X8, ec) &&
+                     tof.set_ranging_frequency_hz(4, ec);
+      }
+      ranging = configured && tof.set_power_mode(ToF::PowerMode::WAKEUP, ec) &&
+                tof.start_ranging(ec);
+      if (!ranging)
+        configured = false;
+      deadline = Clock::now() + std::chrono::seconds(2);
+    }
+    if (ranging && (!hold || !received)) {
+      if (tof.is_data_ready(ec) && tof.get_ranging_data(data, ec)) {
+        for (size_t i = 0; i < 64; ++i)
+          ranges[i] = data.is_valid(i) && data.distance_mm[i] > 0 ? data.distance_mm[i] : 0;
+        received = true;
+        deadline = Clock::now() + std::chrono::seconds(2);
+      } else if (ec || Clock::now() > deadline) {
+        stop_depth();
+        tried = true;
+        configured = false;
+      }
+    } else if (hold && received) {
+      deadline = Clock::now() + std::chrono::seconds(2);
+    }
+    depth.show(screen, ranges, hold,
+               !ranging    ? "NO SENSOR"
+               : !received ? "WAITING"
+                           : nullptr,
+               status);
+  }
   void stop_camera() {
     if (streaming)
       esp_camera_deinit();
@@ -78,8 +130,12 @@ public:
                    [&b](uint8_t address, uint8_t reg, uint8_t *data, size_t size) {
                      return b.read_at_register(address, reg, data, size);
                    },
-               .auto_init = false}) {}
+               .auto_init = false})
+      , tof({.write = [&b](uint8_t a, const uint8_t *p, size_t n) { return b.write(a, p, n); },
+             .read = [&b](uint8_t a, uint8_t *p, size_t n) { return b.read(a, p, n); },
+             .auto_init = false}) {}
   void stop() {
+    stop_depth();
     stop_camera();
     std::error_code ec;
     radar.set_rf_enabled(false, ec);
@@ -88,9 +144,13 @@ public:
   }
   template <class Screen>
   void update(Screen &screen, Page page, bool hold, const char *battery, const char *status) {
+    if (page != Page::Depth && tried)
+      stop_depth();
     if (page != Page::Camera && page != Page::Presence) {
       if (active)
         stop();
+      if (page == Page::Depth)
+        measure_depth(screen, hold, status);
       return;
     }
     if (!active) {

@@ -29,6 +29,7 @@ for board, outputs in [(main,leds[:12]),(door,keys[11:13])]:
         assert board[f'R{i+3}'] == {1:'V33',2:f'AN{i}'}
         assert board[f'D{i}'] == {1:f'AN{i}',2:signal}
 assert ports(main,'U6',0x22)[0] == 'MOTION'
+assert main['J13'] == dict(enumerate('GND V33 SDA SCL'.split(),1))
 assert main['J12'] == dict(enumerate('GND V33 SDA SCL RAD_OUT'.split(),1))
 assert main['R18'] == {1:'RAD_OUT',2:'MOTION'}
 for ref in ('C8','C9'):
