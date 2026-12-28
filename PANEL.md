@@ -13,7 +13,7 @@ Each label below has its own normally open B3F-1000 and retained plunger. The pa
 | SW1 | 24 P0 | ACPT | Exit recall and acknowledge the local alert |
 | SW2 | 24 P1 | POOL | Recall latest saved reading |
 | SW3 | 24 P2 | INTRSHP | Toggle USB console between human-readable logs and CSV survey rows |
-| SW4 | 24 P3 | TRICRDR | Cycle field, spectrum, presence, camera and depth |
+| SW4 | 24 P3 | TRICRDR | Cycle field, spectrum, presence, camera, depth and overlay |
 | SW5 | 24 P4 | EMRG | Toggle the local flashing alert. A short warning sounds on activation unless muted. No distress transmission |
 | SW6 | 24 P5 | FWD | Next record, wrapping to first |
 | SW7 | 24 P6 | INPUT | Store the latest sampled values, including any held sensor values |

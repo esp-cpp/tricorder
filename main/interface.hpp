@@ -1,5 +1,6 @@
 #pragma once
 #include "optics.hpp"
+#include "registration.hpp"
 #include <stdint.h>
 #include <string.h>
 namespace scan {
@@ -111,7 +112,8 @@ public:
     oled(battery, hold ? "RADAR HOLD" : "5.8 GHZ", status, echo_text(trace.state));
   }
   template <class Pixel>
-  void camera(Pixel pixel, bool valid, bool hold, Echo echo, const char *status) {
+  void camera(Pixel pixel, bool valid, bool hold, Echo echo, const char *status,
+              const Overlay *overlay = nullptr) {
     if (valid) {
       out().window(0, 240);
       for (int y = 0; y < 240; ++y) {
@@ -120,8 +122,12 @@ public:
           int dx = x < 120 ? 120 - x : x - 120, dy = y < 120 ? 120 - y : y - 120;
           bool mark = (dx < 2 && dy >= 6 && dy <= 17) || (dy < 2 && dx >= 6 && dx <= 17) ||
                       (dx > 82 && dy > 82 && dx <= 98 && dy <= 98 && (dx >= 96 || dy >= 96));
-          row[x] = __builtin_bswap16(mark ? (echo == Echo::Motion ? 0xfd08 : 0xffff) : pixel(x, y));
+          row[x] = mark ? (echo == Echo::Motion ? 0xfd08 : 0xffff) : pixel(x, y);
         }
+        if (overlay)
+          overlay->line(y, row);
+        for (auto &p : row)
+          p = __builtin_bswap16(p);
         out().line(y, row);
       }
     } else {
@@ -129,7 +135,11 @@ public:
       band(52, 132, 0xff2a, "NO FRAME", 4);
       band(184, 56, 0x97ff, "CHECK FLEX", 3);
     }
-    oled("CAMERA", !valid ? "NO FRAME" : hold ? "HOLD" : "LIVE", status, echo_text(echo));
+    oled(overlay ? "CAM + TOF" : "CAMERA",
+         !valid ? "NO FRAME"
+         : hold ? "HOLD"
+                : "LIVE",
+         status, overlay ? (valid ? overlay->summary : "-- MM") : echo_text(echo));
   }
   void oled(const char *battery, const char *voltage, const char *status, const char *rf) {
     if (!out().oled_start())

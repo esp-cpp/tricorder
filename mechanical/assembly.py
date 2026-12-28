@@ -53,7 +53,15 @@ for frame in range(384):
         offset=Vector((0,0,0))
         name=o.name
         # Keep the camera and its flexible tail together as one subassembly.
-        if name.startswith(('Sense ', 'Camera FPC','OV camera','Camera lens','Optical glass',
+        if ' keeper' in name:
+            o.hide_render=clock<15.2
+            offset.y=-18*(1-ramp(15.2,1.05))
+        elif name.startswith(('J12 wire','J13 wire')):
+            o.hide_render=clock<16.3
+        elif name.startswith(('J12 pad','J13 pad')):
+            o.hide_render=t<2.2
+            offset.z=130*(1-ramp(2.2,1.75))
+        elif name.startswith(('Sense ', 'Camera FPC','OV camera','Camera lens','Optical glass',
                             'Lens pupil','FPC route','Radar ','J12 ','Camera spacer','ToF ','Lens gasket')):
             if name.startswith(('Sense ', 'Camera FPC')): start=5.45
             elif name.startswith(('OV camera','Camera lens','Optical glass','Lens pupil','FPC route')):start=7.7

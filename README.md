@@ -4,17 +4,23 @@
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Revision I** recesses the XIAO ESP32-S3 Sense camera above USB-C and fits an 8×8 time-of-flight sensor beside it. A 5.8 GHz motion radar sits behind the end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence, camera and depth views.
+**Revision J** adds a camera overlay, six printed keepers and routed wiring for both sensor modules. The fascia recesses the XIAO ESP32-S3 Sense camera above USB-C and fits an 8×8 time-of-flight sensor beside it. A 5.8 GHz motion radar sits behind the end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence, camera, depth and overlay views.
 
 [![Recessed camera and intact crown](renders/flush.png)](SENSORS.md)
 
-Watch the [41-second assembly video with a cutaway of the camera flex](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
+Watch the [52-second assembly video with the camera flex, keepers and wiring](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
 
 [![Firmware field page and OLED capture](renders/screens.png)](renders/screens.html)
 
 **[Interactive ESPP QEMU simulator](sim/README.md)** · [Camera, depth and radar installation](SENSORS.md)
 
 [![Forward-facing sensor layout](renders/sensor-stack.png)](renders/assembly.mp4)
+
+Press **Y** in QEMU to test the [camera overlay](SENSORS.md#camera-overlay). On the instrument press MODE once after DEPTH. The dots show where the individual depth readings fall on the square preview. **HOLD** freezes the picture and ranges together.
+
+![Camera and depth overlay in QEMU](renders/overlay.png)
+
+[![Rear view with the nine leads installed](renders/wiring-guide.png)](SENSORS.md#sensor-retention)
 
 The [depth page](main/depth.hpp) uses ESPP render3d to draw measured zones in 3D. The OLED shows the number of valid zones and their distance range. In QEMU, press **V** and enable **AUTO** to move a simulated target.
 
@@ -24,7 +30,7 @@ The Rev I electronics wake on opening and play the [opening chirp](main/boot.wav
 
 A MAX98357A drives an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
 
-**Use the Rev I main board with the Rev I fascia, sensor spacers and audio cradle on the existing Rev G housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
+**Use the Rev I main board with the Rev I fascia, Rev J keepers, sensor spacers and audio cradle on the existing Rev G housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
 
 The instrument has eleven physical controls on the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
 
@@ -34,7 +40,7 @@ The instrument has eleven physical controls on the folding door and fourteen LED
 
 | Control | Action |
 |---|---|
-| MODE | Cycle field, spectrum, presence, camera and depth |
+| MODE | Cycle field, spectrum, presence, camera, depth and overlay |
 | HOLD | Freeze readings, presence history, camera image or depth map |
 | RF | Stop or restart passive Wi-Fi scanning |
 | Side slider | Connect the battery for portable use and charging |
@@ -95,6 +101,9 @@ kicad-cli sch erc --exit-code-violations electrical/Door/Tricorder.kicad_sch
 kicad-cli pcb drc --schematic-parity --exit-code-violations electrical/Door/Tricorder.kicad_pcb
 kicad-cli sch erc --exit-code-violations electrical/Tricorder.kicad_sch
 kicad-cli pcb drc --schematic-parity --exit-code-violations electrical/Tricorder.kicad_pcb
+clang++ -std=c++20 -Wall -Werror tests/registration.cpp -o build/registration
+./build/registration
+python tests/calibrate.py
 clang++ -std=c++20 -Wall -Werror tests/measurements.cpp -o measurements
 ./measurements
 clang++ -std=c++20 -Wall -Werror tests/door.cpp -o door

@@ -41,6 +41,8 @@ extern "C" void app_main() {
         page = scan::next(page);
       if (key == 'b')
         depth_mode = (depth_mode + 1) % 3;
+      if (key == 'y')
+        page = Page::Overlay;
       if (key == 'v')
         page = Page::Depth;
       if (key == 'c')
@@ -105,7 +107,34 @@ extern "C" void app_main() {
       memset(static_cast<void *>(oled), 0, sizeof oled);
     } else {
       auto shown = panel.reviewing || panel.alert ? Page::Field : page;
-      if (shown == Page::Depth) {
+      if (shown == Page::Overlay) {
+        trace = {};
+        // A moving 100 mm square at 250 mm against a 1.8 m wall. Ray cast the
+        // depth sensor and camera separately so registration errors are visible.
+        static scan::Overlay overlay;
+        scan::Ranges ranges{};
+        float center = 12.0f * (std::abs(reading % 20 - 10) - 5);
+        auto target = [center](float x, float y) {
+          return fabsf(x - center) < 50 && fabsf(y) < 50;
+        };
+        for (int i = 0; !depth_mode && i < 64; ++i) {
+          float x = tanf((i % 8 - 3.5f) * .09817477f), y = tanf((i / 8 - 3.5f) * .09817477f);
+          bool front = target(18 + x * 253.6f, y * 253.6f);
+          ranges[i] = front ? 254 : 1804;
+        }
+        overlay.prepare(ranges, depth_mode == 2 ? "NO TOF" : nullptr);
+        screen.camera(
+            [=](int u, int v) -> uint16_t {
+              float x = (u - 119.5f) * 250 / 230.5f, y = (v - 119.5f) * 250 / 230.5f;
+              if (target(x, y)) {
+                if (fabsf(x - center) > 46 || fabsf(y) > 46)
+                  return 0xff59;
+                return (x - center) * (x - center) + y * y < 20 * 20 ? 0x4a08 : 0xc446;
+              }
+              return u % 30 == 0 || v % 30 == 0 ? 0x4a8c : (u / 30 + v / 30) % 2 ? 0x1927 : 0x2129;
+            },
+            camera_ok, frozen, scan::Echo::Offline, status, &overlay);
+      } else if (shown == Page::Depth) {
         trace = {};
         static scan::DepthView depth;
         scan::Ranges ranges{};

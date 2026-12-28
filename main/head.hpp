@@ -6,6 +6,7 @@
 #include "i2c.hpp"
 #include "img_converters.h"
 #include "optics.hpp"
+#include "registration.hpp"
 #include "vl53l5cx.hpp"
 #include <chrono>
 
@@ -22,6 +23,8 @@ class Head {
   ToF tof;
   ToF::RangingData data{};
   DepthView depth;
+  Overlay overlay;
+  static constexpr Registration calibration{}; // Replace with tools/calibrate.py output.
   Ranges ranges{};
   bool configured = false, ranging = false, tried = false, received = false;
   Clock::time_point deadline{};
@@ -33,7 +36,8 @@ class Head {
     ranging = tried = received = false;
     ranges.fill(0);
   }
-  template <class Screen> void measure_depth(Screen &screen, bool hold, const char *status) {
+  template <class Screen>
+  void measure_depth(Screen &screen, bool hold, const char *status, bool fused = false) {
     std::error_code ec;
     if (!tried) {
       tried = true;
@@ -42,8 +46,8 @@ class Head {
         configured = tof.initialize(ec) && tof.set_resolution(ToF::Resolution::ZONES_8X8, ec) &&
                      tof.set_ranging_frequency_hz(4, ec);
       }
-      ranging = configured && tof.set_power_mode(ToF::PowerMode::WAKEUP, ec) &&
-                tof.start_ranging(ec);
+      ranging =
+          configured && tof.set_power_mode(ToF::PowerMode::WAKEUP, ec) && tof.start_ranging(ec);
       if (!ranging)
         configured = false;
       deadline = Clock::now() + std::chrono::seconds(2);
@@ -61,6 +65,10 @@ class Head {
       }
     } else if (hold && received) {
       deadline = Clock::now() + std::chrono::seconds(2);
+    }
+    if (fused) {
+      overlay.prepare(ranges, !ranging ? "NO TOF" : !received ? "WAITING" : nullptr, calibration);
+      return;
     }
     depth.show(screen, ranges, hold,
                !ranging    ? "NO SENSOR"
@@ -122,6 +130,15 @@ class Head {
 
 public:
   Trace trace;
+  // Raw zone order for checking grid rotation and fine-tuning registration.
+  void log_depth() const {
+    if (!received)
+      return;
+    printf("TOF");
+    for (auto mm : ranges)
+      printf(",%u", unsigned(mm));
+    printf("\n");
+  }
   explicit Head(espp::I2c &b)
       : bus(b)
       , radar({.write = [&b](uint8_t address, const uint8_t *data,
@@ -144,6 +161,17 @@ public:
   }
   template <class Screen>
   void update(Screen &screen, Page page, bool hold, const char *battery, const char *status) {
+    if (page == Page::Overlay) {
+      if (active)
+        stop();
+      measure_depth(screen, hold, status, true);
+      capture(hold);
+      screen.camera([this](int x, int y) { return pixels[y * 240 + x]; }, valid, hold,
+                    Echo::Offline, status, &overlay);
+      return;
+    }
+    if (page != Page::Camera && attempted)
+      stop_camera();
     if (page != Page::Depth && tried)
       stop_depth();
     if (page != Page::Camera && page != Page::Presence) {
@@ -161,8 +189,6 @@ public:
           bus.write(0x22, &release, 1) && radar.initialize(ec) && radar.set_rf_enabled(true, ec);
       settle = Clock::now() + std::chrono::milliseconds(2100);
     }
-    if (page != Page::Camera && attempted)
-      stop_camera();
     if (!hold || !trace.count || page == Page::Camera) {
       uint8_t ports = 0;
       trace.push(!ready || !bus.read(0x22, &ports, 1) ? Echo::Offline

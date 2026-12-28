@@ -321,6 +321,8 @@ extern "C" void app_main() {
          if (shown == scan::Page::Field || shown == scan::Page::Spectrum)
            panels.draw(view.temp, view.humidity, view.light, view.axes, view.rf, battery, voltage,
                        frozen, shown == scan::Page::Spectrum, status, review, alert);
+         if (stream && (shown == scan::Page::Overlay || shown == scan::Page::Depth))
+           head.log_depth();
          if (stream)
            printf("SURVEY,%s,%s,%s,%s,%s,%s,%s\n", t, h, lux, xyz, rf, battery, voltage);
          else
@@ -334,7 +336,9 @@ extern "C" void app_main() {
            lock.unlock();
            if (sleeping.load() || page.load() != selected || hold.load() != frozen)
              break;
-           if ((shown == scan::Page::Camera || shown == scan::Page::Depth) && !frozen) {
+           if ((shown == scan::Page::Camera || shown == scan::Page::Overlay ||
+                shown == scan::Page::Depth) &&
+               !frozen) {
              std::lock_guard refresh(survey_io);
              if (sleeping.load())
                break;

@@ -1,6 +1,6 @@
-# Rev I sensor trial
+# Rev J sensor trial
 
-Print the [crown section](fit/Crown%20Fascia.stl), [camera spacer](print/Camera%20spacer.stl) and [radar spacer](print/Radar%20spacer.stl). Follow the [dry-fit checks](../SENSORS.md) before committing to a full fascia. The crown section omits the lower housing and cannot check the entire USB plug or board stack.
+Print the [crown section](fit/Crown%20Fascia.stl), [camera spacer](print/Camera%20spacer.stl) and [radar spacer](print/Radar%20spacer.stl). Print two copies each of [Camera keeper](print/Camera%20keeper.stl), [Radar keeper](print/Radar%20keeper.stl) and [ToF keeper](print/ToF%20keeper.stl) with the L profile flat on the bed. Test both legs over the real PCB edges without glue. Follow the [dry-fit checks](../SENSORS.md) before committing to a full fascia. The crown section omits the lower housing and cannot check the entire USB plug or board stack.
 
 ## Rev G hinge and magnet trials
 
@@ -45,7 +45,8 @@ Regenerate the STL sections with the commands in the [project README](../README.
 ~~~sh
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/assembly.py
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/camera_detail.py
+blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/sensor_detail.py
 python mechanical/movie.py
 ~~~
 
-The camera stack is isolated at 00:10. The annotated internal view appears at 00:18 and the finished sensor end at 00:30. The film illustrates assembly groups and the hinge motion. Follow the [assembly guide](../ASSEMBLY.md) for installation order, cable threading and magnet bonding.
+The camera stack is isolated at 00:10. The annotated internal view appears at 00:18 followed by the keeper installation at 00:23, wiring at 00:29 and the finished sensor end at 00:41. The film illustrates assembly groups and the hinge motion. Follow the [assembly guide](../ASSEMBLY.md) for installation order, cable threading and magnet bonding.

@@ -125,7 +125,7 @@ boolean(deck,bank(rounded('Status',0,0,0,24,17.6,14,1,black),21.5,24.5))
 bank(box('OLED',(0,0,0),(28,18,4),glass,.4),25.45,20.55)
 boolean(deck,rounded('Monitor',9,-9,15,30,30,10,1,black))
 box('Display',(9,-9,10),(34,34,4),glass,.4)
-# Rev I. The USB edge stays at Y67. All three sensors point along +Y.
+# Rev J. The USB edge stays at Y67. All three sensors point along +Y.
 boolean(deck,cyl('Optical path',(12,65,22.5),6.35,10,side=True))
 boolean(deck,cyl('Flush rebate',(12,67,22.5),7.6,1.6,side=True))
 bezel=cyl('Lens gasket',(12,66.53,22.5),7.45,.56,black,.1,True)
@@ -167,6 +167,52 @@ for z in (21,24):
     head.append(cyl('ToF optical channel',(30,62.80,z),.83,.1,glass,.02,True))
 for i in range(7):
     head.append(cyl('ToF solder',(21.11+1.27+2.54*i,59.35,27.55),.48,.48,gold,.04,True))
+# Separate bonded L keepers trap opposite PCB edges. Print two of each.
+keepers=[]
+for name,x,z,front,rear,gap,lip,length in [
+        ('Camera',12,22.5,60.75,58.65,7.25,1.6,9),
+        ('Radar',-19.2,19.5,57.85,56.0,19.75,1.5,7),
+        ('ToF',30,22.5,63.6,59.4,6.65,1.1,10)]:
+    for sign in (1,-1):
+        def block(label,a,b,y1,y2):
+            center=sign*(a+b)/2
+            p=(x,(y1+y2)/2,z+center) if name=='ToF' else (x+center,(y1+y2)/2,z)
+            dims=(length,y2-y1,b-a) if name=='ToF' else (b-a,y2-y1,length)
+            return box(label,p,dims,orange)
+        clip=block(name+' keeper',gap-lip,gap+1.15,rear-1.0,front)
+        pocket=block('PCB pocket',gap-lip-.5,gap,rear,front+.5)
+        if name=='ToF':pocket.scale.x=1.2
+        else:pocket.scale.z=1.2
+        boolean(clip,pocket)
+        head.append(clip)
+        if sign==1:keepers.append(clip)
+# 0.54 mm OD insulated leads, rounded through the free volume behind the crown.
+def lead(name,ink,points):
+    c=b.data.curves.new(name,'CURVE')
+    c.dimensions='3D';c.bevel_depth=.27;c.bevel_resolution=2;c.use_fill_caps=True
+    path=c.splines.new('POLY')
+    pts=[Vector(p) for p in points]
+    for _ in range(3):
+        pts=[pts[0]]+[a.lerp(b,t) for a,b in zip(pts,pts[1:]) for t in (.25,.75)]+[pts[-1]]
+    path.points.add(len(pts)-1)
+    for p,v in zip(path.points,pts):p.co=(*v,1)
+    o=b.data.objects.new(name,c);s.collection.objects.link(o);c.materials.append(ink)
+    active(o);b.ops.object.convert(target='MESH')
+    head.append(o)
+for i,ink in enumerate([black,red,mint,gold,light]):
+    net=['GND','3V3','SDA','SCL','OUT'][i]
+    y=19.05-2.54*i
+    head.append(cyl('J12 solder '+net,(-30-i*.8,53.12,17+i*1.27),.46,.30,gold,.04,True))
+    head.append(cyl('J12 pad '+net,(-26.67,y,1.63),.85,.025,gold))
+    lead('J12 wire '+net,ink,[(-26.67,y,1.65),(-26.67,y,5+i),(-31-i*.8,22,8+i),
+        (-31-i*.8,40,12+i),(-30-i*.8,49,15+i),(-30-i*.8,52.74,17+i*1.27)])
+    if i==4:break
+    x=-26.67+i*2.54
+    head.append(cyl('J13 pad '+net,(x,29.21,1.63),.85,.025,gold))
+    lead('J13 wire '+net,ink,[(x,29.21,1.65),(x,29.21,7.5),(x,34,11),
+        (-15+i*1.2,38,14+i*.8),(1,47,20+i*.9),(15,54,21+i*.9),
+        (22.38+i*2.54,58.35,21+i*.9),(22.38+i*2.54,58.35,27.55),
+        (22.38+i*2.54,59.05,27.55)])
 boolean(deck,cyl('Light port',(-23,56,33),3,12))
 for i in range(5):
     boolean(deck,rounded('Air',13+3*i,51,33,1.6,11,12,.75,black))
@@ -304,7 +350,7 @@ for i,x in enumerate((-20.32,0,20.32)):
     keys.append(cap)
     box('B3F-1000',(x,y,3.35),(6,6,3.5),black,.25)
     cyl('Tact',(x,y,5.5),1.75,.8,metal)
-for o in (shell,deck,leaf,keys[0],lid,remote[0],cassette,camseat,radseat):export(o)
+for o in (shell,deck,leaf,keys[0],lid,remote[0],cassette,camseat,radseat,*keepers):export(o)
 
 box('XIAO',(0,53.34,3.9),(17.8,21,1.6),black,.3)
 box('USB C',(0,61.5,6.3),(9,8,3.2),metal,.6)

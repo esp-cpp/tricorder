@@ -64,6 +64,41 @@ def verify(vm):
     missing=tap('b',depth_mode=2)
     assert len({blank['pixels'],missing['pixels'],depth['pixels']})==3
     tap('b',depth_mode=0)
+    fusion=tap('t',alt=5)
+    capture('overlay',fusion)
+    image=surface()
+    # Foreground dots should land on the camera's gold target.
+    assert tap('y',alt=5)['pixels']==fusion['pixels']
+    tap('b',depth_mode=1)
+    bare=surface()
+    assert bare!=image
+    # Each red center must fall on the independent near target. A missing
+    # baseline shifts it ~16 pixels at 250 mm and misses this test.
+    def rgb(frame,x,y):
+        pos=3*((y-30)*240+x)
+        return frame[pos:pos+3]
+    def red(p):
+        return p[0]>230 and p[1]<90 and p[2]<80
+    close=[]
+    for y in range(32,208):
+        for x in range(2,238):
+            if all(red(rgb(image,x+dx,y+dy)) for dx in (-1,0,1) for dy in (-1,0,1)):
+                close.append((x,y))
+                assert rgb(bare,x,y)[0]>55,(x,y)
+    assert 9<=len(close)<=25,close
+    tap('b',depth_mode=2)
+    assert surface()==bare
+    tap('b',depth_mode=0)
+    assert surface()==image
+    tap('u',camera=0)
+    assert surface()!=image
+    tap('u',camera=1)
+    held=tap('h',hold=1)
+    assert tap('.')['pixels']==held['pixels']
+    tap('h',hold=0)
+    assert surface()!=image
+    tap('z',closed=1)
+    tap('z',alt=5,closed=0)
     field=tap('t',alt=0)
     saved=tap('n',status='I 0/1 SAVED')
     # INPUT changes only the status row, so this tests the OLED transfer.
@@ -86,4 +121,4 @@ def verify(vm):
     dark=tap('z',closed=1)
     assert tap('m',alt=0)['pixels']==dark['pixels']
     assert tap('z',closed=0)['pixels']!=dark['pixels']
-    print('PASS: depth, presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)
+    print('PASS: overlay, depth, presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)

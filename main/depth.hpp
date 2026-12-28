@@ -62,7 +62,7 @@ public:
         for (int j = 0; j < 4; ++j) {
           float x = tanf((i % 8 - 3.5f + (j & 1 ? .46f : -.46f)) * .09817477f);
           float y = tanf((3.5f - i / 8 + (j & 2 ? -.46f : .46f)) * .09817477f);
-          float z = float(mm[i]) / far_mm / sqrtf(1 + x * x + y * y);
+          float z = float(mm[i]) / far_mm;
           vertices[4 * n + j].position = Vector(x * z, y * z, -z);
           colors[4 * n + j] = ink;
         }

@@ -31,22 +31,25 @@ for r in range(820,0,-4):
     d.ellipse((640-r,400-r*.67,640+r,400+r*.67),fill=(11+int(46*k),17+int(55*k),27+int(64*k)))
 accent='#ffb35c'
 d.text((54,33),'SURVEY  /  07     +     TRICORDER',font=mono,fill=accent)
-d.text((1226,33),'MECHANICAL ASSEMBLY    /    REV I',anchor='ra',font=mono,fill='#a1b4c7')
+d.text((1226,33),'MECHANICAL ASSEMBLY    /    REV J',anchor='ra',font=mono,fill='#a1b4c7')
 d.line((54,69,1226,69),fill='#425360',width=1)
 d.line((54,759,1226,759),fill='#43505d',width=4)
 frames=root/'build/frames-depth'
 assert all((frames/f'{i:04}.png').is_file() for i in range(384)), 'Render the complete assembly sequence first'
 sequence=[(f'{i:04}',i/12) for i in range(384)]
 sequence[292:292]=[('flush',24.29)]*36
+sequence[199:199]=[(f'clip{i:02}',16.55) for i in range(36)]+[('keepers',16.55)]*36+[('harness',16.55)]*60
 sequence[175:175]=[('0174',14.51)]*36
 sequence[119:119]=[(f'flex{i:02}',9.91) for i in range(36)]
-assert all((frames/(name+'.png')).is_file() for name,_ in sequence if name!='flush')
-cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1280x800','-r','12','-i','-', '-i',str(root/'main/boot.wav'),'-af','volume=0.55,adelay=37400:all=1,apad','-t','41','-c:a','aac','-c:v','libx264','-threads','4','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(root/'build/assembly-new.mp4')]
+assert all((frames/(name+'.png')).is_file() for name,_ in sequence if name not in ('flush','keepers','harness'))
+cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1280x800','-r','12','-i','-', '-i',str(root/'main/boot.wav'),'-af','volume=0.55,adelay=48400:all=1,apad','-t','52','-c:a','aac','-c:v','libx264','-threads','4','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(root/'build/assembly-new.mp4')]
 proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
 for i,(name,time) in enumerate(sequence):
     n=max(j for j,row in enumerate(stages) if row[0]<=time)
     _,heading,note=stages[n]
-    if name=='flush':
+    if name in ('keepers','harness'):
+        layer=Image.open(root/f'renders/{name}.png').convert('RGBA').resize((1024,576),Image.Resampling.LANCZOS)
+    elif name=='flush':
         heading='Finished sensor end'
         note='The recessed depth sensor and lens share the USB edge. The radar sits behind the unbroken wall.'
         layer=Image.new('RGBA',(1024,576))
@@ -64,6 +67,19 @@ for i,(name,time) in enumerate(sequence):
         w=draw.textlength(label,font=mono)/2+14
         draw.rounded_rectangle((end-w,top-18,end+w,top+18),radius=5,fill='#101e2c',outline=accent)
         draw.text((end,top),label,font=mono,fill='#fff7e9',anchor='mm')
+    if name.startswith('clip') or name=='keepers':
+        heading='Rear keepers'
+        note='Bond the radar and camera keepers to their spacers and the depth keepers to the wall. Clear all solder pads.'
+        if name=='keepers':
+            point_label('RADAR',215,366,239,182)
+            point_label('CAMERA',695,335,597,205)
+            point_label('TOF',978,408,1050,527)
+    if name=='harness':
+        heading='Sensor wiring'
+        note='Route four leads to J13 and five to J12. Secure the looms at the carrier. Allow slack for fascia removal.'
+        point_label('J12 RADAR',410,593,244,517)
+        point_label('J13 TOF',474,485,668,585)
+        point_label('CAMERA FLEX',669,245,515,149)
     if name.startswith('flex'):
         # Project assembly datums with the orthographic orbit in camera_detail.py.
         angle=math.radians(43+83*int(name[4:])/35)
@@ -94,6 +110,8 @@ for i,(name,time) in enumerate(sequence):
     draw.text((124,713),note,fill='#c4d5e3',font=caption)
     draw.line((54,759,54+1172*(i+1)/len(sequence),759),fill=accent,width=4)
     if i==211:frame.save(root/'renders/sensor-stack.png')
+    if i==307:frame.save(root/'renders/keeper-guide.png')
+    if i==343:frame.save(root/'renders/wiring-guide.png')
     proc.stdin.write(frame.tobytes())
 proc.stdin.close()
 assert proc.wait()==0
