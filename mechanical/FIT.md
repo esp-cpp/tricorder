@@ -1,5 +1,7 @@
 # Rev K sensor trial
 
+See the [S3 dry assembly kit](DRAFT.md) for the board diagram, full-size templates, populated board dummies and print order. The [hinge plate](fit/Hinge%20trial.3mf) contains the right corner, Hall sections and one door key.
+
 Download the [eight-piece trial plate](fit/Sensor%20trial.3mf) or use the separate STLs below. The 3MF arranges the parts on an 86 × 69 mm footprint with the countersinks and insert bore facing up. Center the group on the bed and review bridges, first-layer contact and supports in your slicer. The file contains geometry only. You can print just the insert trial first.
 
 Print at 100% in mm with the same material and settings planned for the fascia. Use 0.12–0.16 mm layers around the small holes. Do these tests before committing to a full shell.

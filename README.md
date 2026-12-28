@@ -8,6 +8,8 @@ A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) 
 
 [![Recessed camera and intact crown](renders/flush.png)](SENSORS.md)
 
+[S3 board map and full-size templates](mechanical/Board%20guide.pdf) · [Dry assembly kit and print order](mechanical/DRAFT.md)
+
 [Camera and display wiring](POWER.md) · [Printable diagrams](electrical/power/wiring.pdf) · [P4 touch prototype](POWER.md#proposed-p4-bench-instrument)
 
 Watch the [73-second assembly video showing how to replace each sensor](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
@@ -92,8 +94,11 @@ Use Blender 5.3 and KiCad 10. Run the electrical generator with KiCad's bundled 
 ~~~sh
 blender --background --python-exit-code 1 --python mechanical/build.py
 blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/fit.py
+python mechanical/board_map.py  # KiCad Python
+blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/dry_fit.py
 python mechanical/check.py
 python mechanical/trial_plate.py
+blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/check_draft.py
 blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/service.py
 python mechanical/flex.py
 python mechanical/hall.py
