@@ -220,7 +220,7 @@ extern "C" void app_main() {
   // The unpopulated Sense SD socket shares GPIO7/8/9 with SPI and I2S.
   ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_21, 1));
   ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT));
-  scan::Panels panels(bus);
+  static scan::Panels panels(bus);
   static scan::Head head(bus);
   head.stop();
   gpio_config_t input{};

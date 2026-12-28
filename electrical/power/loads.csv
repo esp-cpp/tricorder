@@ -1,0 +1,11 @@
+profile,group,rail_V,active_mA,stress_mA,source
+both,OLED,3.3,20,35,allocation
+both,ToF,3.3,100,150,Pololu 3417 specs
+both,Radar,3.3,40,70,allocation
+both,Expanders and LEDs,3.3,16,35,allocation
+both,Hall and environmental sensors,3.3,10,20,allocation
+S3,Gauge logic,3.3,1,2,allocation
+S3,TFT with backlight,3.3,80,130,allocation
+S3,MAX98357A,3.3,60,350,allocation
+S3,Processor radio and camera,3.3,300,600,allocation
+P4,P4 board including LCD touch CSI C6 and audio,5,650,1100,allocation

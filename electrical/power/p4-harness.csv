@@ -1,0 +1,6 @@
+net,P4_J3_pin,P4_function,empty_U1_pad,Rev_I_function,wire
+V33,2,ESP_3V3,12,3V3,red
+GND,5,GND,13,GND,black
+SDA,12,GPIO3,5,D4,blue
+SCL,14,GPIO4,6,D5,yellow
+LID_OPEN,11,GPIO5,3,D2,green

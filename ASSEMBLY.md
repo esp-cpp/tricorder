@@ -1,5 +1,7 @@
 # Revision K assembly
 
+[Power and wiring diagrams](POWER.md) cover the current XIAO and a separate P4 bench option. Use sheets 1 and 2 for Rev K. Never fit both hosts to one carrier.
+
 Print one of each [Rev K keeper](SENSORS.md#sensor-retention) for the camera, radar and ToF module. Use this guide together with the [folding panel BOM and wiring instructions](PANEL.md). Use the Rev I main board and audio cradle, Rev K fascia and plates with the Rev D door board and Rev G housing and flip shield. Start with the [hinge and catch fit tests](mechanical/FIT.md). Follow the [audio assembly guide](audio/README.md) before closing the fascia. Thread the cable before securing either board.
 
 All dimensions are millimetres. Verify actual breakout boards on paper templates before ordering a PCB or printing a full enclosure. The Blender electronics are placement envelopes. Headers, wiring, adhesive and fasteners need individual fit checks.
@@ -37,9 +39,9 @@ All dimensions are millimetres. Verify actual breakout boards on paper templates
 | Carrier sockets | One 1×4 and one 1×5 low-profile 2.54 mm socket to match the plugs | Check pin fit, height and side exits on [J12 and J13](SENSORS.md#wiring) |
 | Case | PETG, four M2.5 × 8 and six M2.5 × 6 plastic tapping screws, two smooth 2 × 26 hinge pins | Low heads ≤5 diameter, ≤1.25 high. Thin adhesive vinyl for markings |
 
-Use 3.3 V logic and peripheral supply. J7–9 carry raw pack voltage. Pin 1 is the rounded square at the left end of each harness viewed from above with USB at the top. Solder flexible leads directly and follow signal names at the breakout end. Module connector orders vary.
+Use 3.3 V logic and peripheral supply. J7–9 carry raw pack voltage. Identify pin 1 by its rounded square pad. J12 runs vertically with pin 1 toward USB. Solder flexible leads directly and follow signal names at the breakout end. Module connector orders vary.
 
-| Connector | From pad 1 to the right |
+| Connector | In increasing pad number order |
 |---|---|
 | J1 through J4 and J6 | GND, 3V3, SDA (GPIO5), SCL (GPIO6) |
 | J5 | DC (GPIO1), RESET (GPIO2), CS (GPIO4), GND, 3V3, CLK (GPIO7), MOSI (GPIO9) |

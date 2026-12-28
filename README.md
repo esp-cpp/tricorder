@@ -8,6 +8,8 @@ A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) 
 
 [![Recessed camera and intact crown](renders/flush.png)](SENSORS.md)
 
+[Camera and display wiring](POWER.md) · [Printable diagrams](electrical/power/wiring.pdf) · [P4 touch prototype](POWER.md#proposed-p4-bench-instrument)
+
 Watch the [73-second assembly video showing how to replace each sensor](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
 
 [![Firmware field page and OLED capture](renders/screens.png)](renders/screens.html)

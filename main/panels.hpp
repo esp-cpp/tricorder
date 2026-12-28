@@ -3,6 +3,7 @@
 #include "driver/spi_master.h"
 #include "i2c.hpp"
 #include "interface.hpp"
+#include "oled_cache.hpp"
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -33,16 +34,19 @@ class Panels : public Interface<Panels> {
     cmd(0x2c);
   }
   void line(int, const uint16_t *data) { send(true, data, 240 * sizeof(uint16_t)); }
-  bool oled_start() {
-    uint8_t window[] = {0, 0x21, 0, 127, 0x22, 0, 7};
-    return bus.write(0x3c, window, sizeof window);
+  OledCache oled_cache;
+  bool oled_start() { return true; }
+  void oled_page(int index, uint8_t *page) {
+    oled_cache.send(index, page, [this](const uint8_t *bytes, size_t n) {
+      return bus.write(0x3c, bytes, n);
+    });
   }
-  void oled_page(int, uint8_t *page) { bus.write(0x3c, page, 129); }
 
 public:
   explicit Panels(espp::I2c &i)
       : bus(i) {}
   void init() {
+    oled_cache.invalidate();
     using namespace std::chrono_literals;
     gpio_set_direction(dc, GPIO_MODE_OUTPUT);
     gpio_set_direction(reset, GPIO_MODE_OUTPUT);
@@ -79,6 +83,7 @@ public:
     std::this_thread::sleep_for(std::chrono::milliseconds(120));
   }
   void wake() {
+    oled_cache.invalidate();
     cmd(0x11);
     std::this_thread::sleep_for(std::chrono::milliseconds(120));
     cmd(0x29);
