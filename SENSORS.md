@@ -1,4 +1,4 @@
-# Revision J · forward sensor installation
+# Revision K · forward sensor installation
 
 ![Top edge of the assembled scanner](renders/flush.png)
 
@@ -10,50 +10,51 @@ Aim the USB end (+Y) at the subject. The camera looks through a recessed opening
 
 ## Dry fit before ordering a board
 
-Print the [crown coupon and two production spacers](mechanical/FIT.md) at 100%. Dimensions below are in mm, referenced to the open Blender assembly. Disconnect power while fitting modules.
+Print the [crown coupon, dummy boards and plates](mechanical/FIT.md) at 100%. Dimensions below are in mm, referenced to the open Blender assembly. Disconnect power while fitting modules.
 
 1. Fit the [XIAO ESP32-S3 Sense](https://wiki.seeedstudio.com/xiao_esp32s3_getting_started/) with its expansion board. Measure the installed stack, USB plug, camera connector, flex exit and lens projection. The model assumes a 14 × 14 × 1.8 camera end and Ø11.2 barrel. The flex path represents space reserved for a tail. Confirm the stock tail can reach the 12 mm lateral offset without twisting or creasing. An offset flex with matching contacts may be necessary.
-2. Center the camera spacer at (12, 62.25, 22.5) against the inner wall using 0.2 adhesive. Allow 0.25 between spacer and camera board. Fit a matte black ring (14.9 OD, 12.84 ID, 0.56 thick) in the recess. The modeled lens sits about 0.5 behind the top edge. Check a grid at all four corners for clipping, focus, orientation and reflections before bonding.
-3. Fit the [MoreSense MS58-3909S68U4-3V3-G-NLS-IIC](https://dl.espressif.com/AE/esp_iot_solution/MS58-3909S68U4-3V3-G-NLS-IIC%20Data%20Sheet%20V1.0.pdf) at (−19.2, 57, 19.5), long dimension horizontal, antenna toward +Y and components inward. The 5.6 deep frame plus 0.2 adhesive at each face gives 6 clearance to the 3.2 thick plastic wall. Keep metal, wiring, reflective foil and conductive paint out of the antenna opening. Confirm the actual antenna keepout and pad locations.
-4. Install the [Pololu 3417 VL53L5CX](https://www.pololu.com/product/3417) to the right of the camera as viewed from the controls. Center the 17.8 × 12.7 board at (30, 60.4, 22.5), long dimension along X. Use two narrow nonconductive adhesive strips at the ends to set a 2.6 gap to the inside wall. Align both optical channels with the 13.8 × 10.8 opening. The camera and depth axes are parallel, 18 apart. Keep the path open and check for clipping or reflections on the [crown coupon](mechanical/fit/Crown%20Fascia.stl). Check [the carrier drawing](https://www.pololu.com/file/0J1873/vl53l5cx-carrier-dimension-diagram.pdf) and actual package center, board thickness and rear solder height before attaching the speaker. The Blender parts represent nominal envelopes.
+2. Place the camera board at (12, 59.75, 22.5) in the printed pocket. If it stays seated by friction, fit a cosmetic matte black ring (14.9 OD, 12.84 ID, 0.56 thick) in the recess. The modeled lens sits about 0.5 behind the top edge. Check a grid at all four corners for clipping, focus, orientation and reflections before tightening.
+3. Fit the [MoreSense MS58-3909S68U4-3V3-G-NLS-IIC](https://dl.espressif.com/AE/esp_iot_solution/MS58-3909S68U4-3V3-G-NLS-IIC%20Data%20Sheet%20V1.0.pdf) at (−19.2, 57, 19.5), long dimension horizontal, antenna toward +Y and components inward. The integral seat leaves 6 clearance to the 3.2 thick plastic wall. Keep metal, wiring, reflective foil and conductive paint out of the antenna opening. Confirm the actual antenna keepout and pad locations.
+4. Install the [Pololu 3417 VL53L5CX](https://www.pololu.com/product/3417) to the right of the camera as viewed from the controls. Center the 17.8 × 12.7 board at (30, 60.4, 22.5), long dimension along X. The printed shoulders set a 2.6 gap to the inside wall. Align both optical channels with the 13.8 × 10.8 opening. The camera and depth axes are parallel, 18 apart. Keep the path open and check for clipping or reflections on the [crown coupon](mechanical/fit/Crown%20Fascia.stl). Check [the carrier drawing](https://www.pololu.com/file/0J1873/vl53l5cx-carrier-dimension-diagram.pdf) and actual package center, board thickness and rear solder height before attaching the speaker. The Blender parts represent nominal envelopes.
 5. Dry-fit the light board above the radar. The SHT31 moves to (19, 48) in plan and the amplifier tray to (16.9, 45.4). Check harness clearance with the speaker and fascia seated. Measure the 3.3 V rail and current with camera, Wi-Fi, displays and audio active together. Check standby current with the lid shut before battery use.
 
 ## Sensor retention
 
-[![Rear view of the six orange keepers](renders/keeper-guide.png)](renders/keepers.png)
+[![Three removable plates and six screw heads](renders/keeper-guide.png)](renders/keepers.png)
 
-Install the boards from inside the removable fascia. The six orange pieces are **bonded L-shaped keepers**. The long legs sit outside the board edges. The short lips overlap the rear of the PCBs and limit movement away from the fascia. The spacer and edge adhesive locate each board and resist sliding along the lips. Removing a board requires releasing those bonds.
+The Rev K fascia has three integral seats. Each module slides in from the rear and is captured by a separate 1.6 mm plate. No glue, loose spacers or holes through the electronics are needed. The fasteners face inward. [See the empty pockets and insert positions](renders/seats.png).
 
-| Module | Print two | Where to bond the feet | Lip placement |
-|---|---|---|---|
-| Camera | [Camera keeper](mechanical/print/Camera%20keeper.stl) | Rear of the camera spacer | Left and right edges, centered vertically. Leave the bottom clear for the flex. |
-| Radar | [Radar keeper](mechanical/print/Radar%20keeper.stl) | Rear of the open radar frame | Both short ends of the PCB. Keep the antenna face clear. |
-| Depth | [ToF keeper](mechanical/print/ToF%20keeper.stl) | Inside wall above and below the aperture | Long edges, centered across the board. Check the top lip clears all solder joints. |
+1. Run the [insert and crown trials](mechanical/FIT.md). With all electronics out, install six M1.6 heat-set inserts from the rear (+Y insertion direction). Support the wall and set each insert square, just below its boss face. Let the print cool and check for distortion.
+2. Prepare the sensor leads. Slide each board into its seat and install the matching plate with two M1.6 × 4 mm slotted countersunk screws. The radar arch clears its rear components. Route the camera flex through the lower opening. Fit the depth plate along the lower and right edges, clear of the solder row.
+3. Start both screws by hand and alternate sides until the plate rests on the bosses. The modeled capture clearance is about 0.2 mm front to back. Check for movement and board strain. Correct the fit if a board rattles or binds. Never tighten against a PCB to take up slack.
 
-1. Start on the [coupon](mechanical/FIT.md). Print each keeper on its flat L-shaped end. The rear lip is 1 mm thick. Check the roughly 0.2 mm nominal gap behind each PCB. Measure the actual board, solder and adhesive stack before bonding.
-2. Solder and insulate the leads while the boards are accessible. Dry-fit the optics, verify the image and check the flex bend. Disconnect power before adjusting the assembly.
-3. Seat the spacers and boards as described above. Slide the keepers forward from the rear. Bond only the ends of the long legs to the substrates listed above using a nonconductive adhesive compatible with the print material. Allow about 0.15 mm bond thickness at the spacers and 0.2 mm at the wall. Keep adhesive away from optical surfaces and electrical contacts.
-4. Allow the adhesive to cure fully. Check for play and strain on each cable when lifting the fascia. Confirm neither the speaker nor a wire presses on a lip. The printed geometry has been checked digitally. Adhesion, service clearance, vibration and drop resistance still need testing.
+### Replace a module
+
+Disconnect USB and the battery. Support the fascia as you lift it. Unplug J12 and J13 by their housings and release the camera flex latch. Free the other fascia leads as needed. Lift out the [audio cassette](audio/README.md) and move the light and vent boards and wiring clear. Keep the crown accessible from the hinge side.
+
+With the detached fascia on the bench, undo only the chosen plate's two screws with a slim slotted bit. Pull the plate, then the board, straight toward the hinge (−Y) for 12 mm before lifting away. Guide any attached pigtail or flex by hand. Refit in reverse, replace the speaker gasket and verify pin 1. Check camera focus, overlay alignment and radar response after service.
+
+The [Blender clearance test](mechanical/service.py) samples removal every 0.25 mm with both adjacent modules fastened. It checks a Ø3.3 × 18 mm bit, 6 mm screw withdrawal and 12 mm of plate and sensor travel. It also reimports the exported STLs and repeats the plate and dummy-board withdrawal checks against the crown coupon. It excludes the driver handle, flexible cables and cleared accessories. Try a short right-angle driver on the coupon. Verify real tool access, connector reach, radar response near the metal hardware and retention under vibration before relying on the assembly.
 
 ## Wiring
 
 [![J12 radar and J13 ToF wire routes](renders/wiring-guide.png)](renders/harness.png)
 
-Viewed from behind, the five J12 leads descend at the left edge of the carrier. The four J13 leads pass across the crown behind the camera, above the amplifier and below the vent board. Both are soldered looms. Secure the insulated portions near the carrier with strain relief and provide service slack without crossing the flex or optical and antenna openings.
+Viewed from behind, the five J12 leads descend at the left edge of the carrier. The four J13 leads pass across the crown behind the camera, above the amplifier and below the vent board. Solder the leads at the module end and terminate each pigtail in a removable plug at the carrier. Use matching low-profile 2.54 mm sockets in the existing J12 and J13 through-holes. The model allows about 7.8 mm above the board for the mated pair. J12 exits toward −X and J13 toward +Y. Orange marks pin 1 (ground). Verify the selected connector stack and mark polarity on both halves. A prewired replacement can be swapped without soldering. Secure the insulated portions near the carrier with strain relief and provide service slack without crossing the flex or optical and antenna openings.
 
 | Signal | Blender color | J12 route, mm | J13 route, mm |
 |---|---|---:|---:|
-| Ground | Black | 40.5 | 72.2 |
-| Supply | Red | 43.6 | 71.8 |
-| SDA | Mint | 46.9 | 71.6 |
-| SCL | Amber | 50.2 | 71.8 |
-| OUT | Ivory | 53.7 | — |
+| Ground | Black | 36.6 | 65.5 |
+| Supply | Red | 39.7 | 65.1 |
+| SDA | Mint | 42.9 | 64.9 |
+| SCL | Amber | 46.2 | 65.0 |
+| OUT | Ivory | 49.4 | — |
 
 These are nominal centerlines for 0.54 mm OD leads, excluding stripping, strain relief and service loops. The carrier ends follow KiCad pad coordinates. Module-side pads indicate routing space only. Match by signal name on the real breakout, verify the lead ratings and trim after a trial assembly. The [radar datasheet, section 5](https://dl.espressif.com/AE/esp_iot_solution/MS58-3909S68U4-3V3-G-NLS-IIC%20Data%20Sheet%20V1.0.pdf) gives VCC, GND, OUT, SDA, SCL on pads 1–5. **J12 pins 1–5 correspond to radar pads 2, 1, 4, 5, 3.**
 
 U1 uses the Sense camera socket directly. The carrier only exposes the XIAO headers. Camera SCCB uses I²C controller 1 on SDA40/SCL39. XCLK is GPIO10, PCLK 13, VSYNC 38, HREF 47 and D0 through D7 are 15, 17, 18, 16, 14, 12, 11, 48. **Leave microSD empty.** The firmware drives CS21 high and reuses shared pins for the display and amplifier.
 
-J12 is a soldered harness. Match signals to the radar markings before applying power. The numbering here belongs to the carrier.
+J12 takes the five-way radar plug. Match signals to the radar markings before applying power. The numbering here belongs to the carrier.
 
 | J12 | Signal | Destination |
 |---|---|---|

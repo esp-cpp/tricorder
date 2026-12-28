@@ -1,6 +1,19 @@
-# Rev J sensor trial
+# Rev K sensor trial
 
-Print the [crown section](fit/Crown%20Fascia.stl), [camera spacer](print/Camera%20spacer.stl) and [radar spacer](print/Radar%20spacer.stl). Print two copies each of [Camera keeper](print/Camera%20keeper.stl), [Radar keeper](print/Radar%20keeper.stl) and [ToF keeper](print/ToF%20keeper.stl) with the L profile flat on the bed. Test both legs over the real PCB edges without glue. Follow the [dry-fit checks](../SENSORS.md) before committing to a full fascia. The crown section omits the lower housing and cannot check the entire USB plug or board stack.
+Download the [eight-piece trial plate](fit/Sensor%20trial.3mf) or use the separate STLs below. The 3MF arranges the parts on an 86 × 69 mm footprint with the countersinks and insert bore facing up. Center the group on the bed and review bridges, first-layer contact and supports in your slicer. The file contains geometry only. You can print just the insert trial first.
+
+Print at 100% in mm with the same material and settings planned for the fascia. Use 0.12–0.16 mm layers around the small holes. Do these tests before committing to a full shell.
+
+1. **Test one insert.** Print the [single boss](fit/Insert%20trial.stl) with its blind bore up. The Ø3.94 boss has a Ø2.26 pilot, 3.8 deep. Trial a 3 mm long M1.6 brass heat-set insert with an outer diameter around 2.5. These are design targets. Check the insert supplier's pilot and minimum wall requirements and adjust the CAD for your hardware. Reject splitting, swelling, loose threads or a proud rim.
+2. **Print the [crown section](fit/Crown%20Fascia.stl)** and one of each part below. Put the flat bearing faces of the plates on the bed, countersinks up. The blanks copy board outlines and major component envelopes. They omit leads, solder tails and delicate optics.
+3. **Fit all three blanks together.** Install six inserts just below flush, then the plates. Use six M1.6 × 4 mm overall length slotted flat-head screws with 90° heads up to Ø3.1. Each plate has Ø1.9 clearance and a Ø3.4 countersink. Expect about 2.4 mm thread engagement. Check that each head sits recessed without bottoming the screw or bending the plate.
+4. **Change one blank at a time.** Check access with your actual tool, withdraw the plate and blank 12 mm and reseat them several times. Check for loose inserts, cracks and movement. Repeat with real unpowered modules and harnesses using the [service guide](../SENSORS.md#sensor-retention). The coupon omits the lower enclosure and cannot validate the entire USB, driver or wiring envelope.
+
+| Position viewed from inside | Dummy module | Production plate |
+|---|---|---|
+| Left | [Radar](fit/Radar%20blank.stl) | [Radar keeper](print/Radar%20keeper.stl) |
+| Center | [Camera](fit/Camera%20blank.stl) | [Camera keeper](print/Camera%20keeper.stl) |
+| Right | [ToF](fit/ToF%20blank.stl) | [ToF keeper](print/ToF%20keeper.stl) |
 
 ## Rev G hinge and magnet trials
 
@@ -43,10 +56,12 @@ On the full build, weigh the complete door and measure its balance point. Check 
 Regenerate the STL sections with the commands in the [project README](../README.md). For a fresh movie, use an empty build/frames-depth folder. The renderer resumes existing frames. From the repository root run the following with Blender 5.3, Pillow, imageio-ffmpeg and Arial Bold, Arial and Consolas Bold available.
 
 ~~~sh
+python mechanical/trial_plate.py
+blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/service.py
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/assembly.py
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/camera_detail.py
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/sensor_detail.py
 python mechanical/movie.py
 ~~~
 
-The camera stack is isolated at 00:10. The annotated internal view appears at 00:18 followed by the keeper installation at 00:23, wiring at 00:29 and the finished sensor end at 00:41. The film illustrates assembly groups and the hinge motion. Follow the [assembly guide](../ASSEMBLY.md) for installation order, cable threading and magnet bonding.
+The camera stack is isolated at 00:10. The annotated internal view appears at 00:18 followed by the three plates at 00:23 and wiring at 00:26. Watch the individual changes at 00:31 (radar), 00:39 (camera) and 00:47 (ToF). The finished sensor end appears at 01:02. The film illustrates assembly groups and the hinge motion. Follow the [assembly guide](../ASSEMBLY.md) for installation order, cable threading and magnet bonding.

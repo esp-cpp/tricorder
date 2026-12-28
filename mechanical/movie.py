@@ -9,10 +9,10 @@ stages=[
  (0,'Power and chassis','Protected battery   /   Fuel gauge   /   USB-C charging'),
  (2.2,'Carrier and door boards','ESP32-S3   /   Key switches   /   I²C expanders'),
  (5.3,'XIAO ESP32-S3 Sense','The expansion board mates to the XIAO between the USB port and the display.'),
- (7.65,'Camera and flex cable','The flex runs from the Sense socket to the camera above USB-C. Check tail reach before bonding.'),
- (10.4,'5.8 GHz motion radar','The antenna faces through the plain plastic wall. The open spacer sets the air gap.'),
+ (7.65,'Camera and flex cable','The flex runs from the Sense socket to the camera above USB-C. Check tail reach before fitting the plate.'),
+ (10.4,'5.8 GHz motion radar','The antenna faces through the plain plastic wall. The printed seat sets the air gap.'),
  (12.8,'8 × 8 depth sensor','The VL53L5CX looks parallel to the camera through a separate aperture.'),
- (14.55,'Recessed optics','The spacer locates the lens behind the gasket, inside the original outline.'),
+ (14.55,'Recessed optics','The camera pocket locates the lens behind the gasket, inside the original outline.'),
  (18.05,'Displays and sensors','Twin displays   /   Hall switch   /   Speaker   /   Flexible cable'),
  (20.05,'Fascia and flip shield','Magnetic catches   /   Retained keycaps   /   Indicator windows'),
  (21.6,'Twin hinge pins','Two short pins leave the center clear for the flexible cable.'),
@@ -31,18 +31,22 @@ for r in range(820,0,-4):
     d.ellipse((640-r,400-r*.67,640+r,400+r*.67),fill=(11+int(46*k),17+int(55*k),27+int(64*k)))
 accent='#ffb35c'
 d.text((54,33),'SURVEY  /  07     +     TRICORDER',font=mono,fill=accent)
-d.text((1226,33),'MECHANICAL ASSEMBLY    /    REV J',anchor='ra',font=mono,fill='#a1b4c7')
+d.text((1226,33),'MECHANICAL ASSEMBLY    /    REV K',anchor='ra',font=mono,fill='#a1b4c7')
 d.line((54,69,1226,69),fill='#425360',width=1)
 d.line((54,759,1226,759),fill='#43505d',width=4)
 frames=root/'build/frames-depth'
 assert all((frames/f'{i:04}.png').is_file() for i in range(384)), 'Render the complete assembly sequence first'
 sequence=[(f'{i:04}',i/12) for i in range(384)]
 sequence[292:292]=[('flush',24.29)]*36
-sequence[199:199]=[(f'clip{i:02}',16.55) for i in range(36)]+[('keepers',16.55)]*36+[('harness',16.55)]*60
+service=[('keepers',16.55)]*36+[('harness',16.55)]*60
+for sensor in range(3):
+    steps=[(f'swap{sensor}-{i:02}',16.55) for i in range(42)]
+    service+=steps+[steps[-1]]*12+steps[::-1]
+sequence[199:199]=service
 sequence[175:175]=[('0174',14.51)]*36
 sequence[119:119]=[(f'flex{i:02}',9.91) for i in range(36)]
 assert all((frames/(name+'.png')).is_file() for name,_ in sequence if name not in ('flush','keepers','harness'))
-cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1280x800','-r','12','-i','-', '-i',str(root/'main/boot.wav'),'-af','volume=0.55,adelay=48400:all=1,apad','-t','52','-c:a','aac','-c:v','libx264','-threads','4','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(root/'build/assembly-new.mp4')]
+cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1280x800','-r','12','-i','-', '-i',str(root/'main/boot.wav'),'-af','volume=0.55,adelay=69400:all=1,apad','-t',str(len(sequence)/12),'-c:a','aac','-c:v','libx264','-threads','4','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(root/'build/assembly-new.mp4')]
 proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
 for i,(name,time) in enumerate(sequence):
     n=max(j for j,row in enumerate(stages) if row[0]<=time)
@@ -67,18 +71,33 @@ for i,(name,time) in enumerate(sequence):
         w=draw.textlength(label,font=mono)/2+14
         draw.rounded_rectangle((end-w,top-18,end+w,top+18),radius=5,fill='#101e2c',outline=accent)
         draw.text((end,top),label,font=mono,fill='#fff7e9',anchor='mm')
-    if name.startswith('clip') or name=='keepers':
-        heading='Rear keepers'
-        note='Bond the radar and camera keepers to their spacers and the depth keepers to the wall. Clear all solder pads.'
-        if name=='keepers':
-            point_label('RADAR',215,366,239,182)
-            point_label('CAMERA',695,335,597,205)
-            point_label('TOF',978,408,1050,527)
+    if name=='keepers':
+        heading='Three removable plates'
+        note='Each plate uses two recessed M1.6 × 4 screws. Install the brass inserts in the empty fascia first.'
+        point_label('RADAR',215,366,239,182)
+        point_label('CAMERA',695,335,597,205)
+        point_label('TOF',978,408,1050,527)
+    if name.startswith('swap'):
+        module=['Radar','Camera','8 × 8 depth sensor'][int(name[4])]
+        phase=int(name[-2:])//13
+        returning=(i-367)%96>=54
+        heading=module+'   /   '+('Refit' if returning else 'Removal')
+        if phase==3:
+            heading=module+'   /   Empty seat'
+            note='The brass inserts stay in the fascia. The other two sensor plates stay fastened.'
+        elif returning:
+            note=['Start both screws by hand. Seat the heads gently and check for movement.',
+                  'Align the plate with the bosses. Keep leads and flex clear of the edges.',
+                  'Slide the replacement into its pocket. Check alignment and cable clearance.'][phase]
+        else:
+            note=['On the detached fascia, back out both screws with a slim slotted driver.',
+                  'Lift the plate straight off the two bosses.',
+                  'Withdraw the sensor toward the rear. Disconnected cables are omitted for clarity.'][phase]
     if name=='harness':
-        heading='Sensor wiring'
-        note='Route four leads to J13 and five to J12. Secure the looms at the carrier. Allow slack for fascia removal.'
+        heading='Before sensor removal'
+        note='Disconnect power. Lift the fascia, unplug J12 and J13, release the camera flex and clear the speaker.'
         point_label('J12 RADAR',410,593,244,517)
-        point_label('J13 TOF',474,485,668,585)
+        point_label('J13 TOF',459,452,668,585)
         point_label('CAMERA FLEX',669,245,515,149)
     if name.startswith('flex'):
         # Project assembly datums with the orthographic orbit in camera_detail.py.
@@ -110,8 +129,8 @@ for i,(name,time) in enumerate(sequence):
     draw.text((124,713),note,fill='#c4d5e3',font=caption)
     draw.line((54,759,54+1172*(i+1)/len(sequence),759),fill=accent,width=4)
     if i==211:frame.save(root/'renders/sensor-stack.png')
-    if i==307:frame.save(root/'renders/keeper-guide.png')
-    if i==343:frame.save(root/'renders/wiring-guide.png')
+    if i==271:frame.save(root/'renders/keeper-guide.png')
+    if i==307:frame.save(root/'renders/wiring-guide.png')
     proc.stdin.write(frame.tobytes())
 proc.stdin.close()
 assert proc.wait()==0

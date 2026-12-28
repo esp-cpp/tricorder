@@ -125,16 +125,12 @@ boolean(deck,bank(rounded('Status',0,0,0,24,17.6,14,1,black),21.5,24.5))
 bank(box('OLED',(0,0,0),(28,18,4),glass,.4),25.45,20.55)
 boolean(deck,rounded('Monitor',9,-9,15,30,30,10,1,black))
 box('Display',(9,-9,10),(34,34,4),glass,.4)
-# Rev J. The USB edge stays at Y67. All three sensors point along +Y.
+# Rev K. The USB edge stays at Y67. All three sensors point along +Y.
 boolean(deck,cyl('Optical path',(12,65,22.5),6.35,10,side=True))
 boolean(deck,cyl('Flush rebate',(12,67,22.5),7.6,1.6,side=True))
 bezel=cyl('Lens gasket',(12,66.53,22.5),7.45,.56,black,.1,True)
 boolean(bezel,cyl('Aperture',(12,66.5,22.5),6.42,3,side=True))
-camseat=box('Camera spacer',(12,62.25,22.5),(17,2.7,16),body,.27)
-boolean(camseat,cyl('Lens bore',(12,62,22.5),6.4,7,side=True))
-radseat=box('Radar spacer',(-19.2,60.8,19.5),(41.2,5.6,12.2),body,.35)
-boolean(radseat,box('Antenna opening',(-19.2,61,19.5),(37.8,9,7.9),black,.55))
-head=[camseat,radseat,bezel,
+head=[bezel,
       box('J12 AT581X antenna',(-19.2,57,19.5),(39,1.6,9),green,.18),
       box('Radar rear parts',(-19.2,54.7,19.5),(34,2.8,8),black,.24),
       box('OV camera flex end',(12,59.75,22.5),(14,1.8,14),green,.15),
@@ -161,31 +157,83 @@ head.append(tail)
 boolean(deck,box('ToF clear path',(30,65,22.5),(13.8,10,10.8),black,.8))
 head.extend([box('ToF 3417',(30,60.4,22.5),(17.8,1.6,12.7),green,.16),
              box('ToF VL53L5CX',(30,61.98,22.5),(3.5,1.5,6.4),black,.15)])
-for x in (22.15,37.85):
-    head.append(box('ToF foam',(x,62.5,22.5),(1.2,2.52,11),black,.1))
 for z in (21,24):
     head.append(cyl('ToF optical channel',(30,62.80,z),.83,.1,glass,.02,True))
 for i in range(7):
     head.append(cyl('ToF solder',(21.11+1.27+2.54*i,59.35,27.55),.48,.48,gold,.04,True))
-# Separate bonded L keepers trap opposite PCB edges. Print two of each.
+# Rev K. Three independently removable rear plates. All fasteners enter
+# from -Y. Machine screws never bear on a board or enter the front wall.
 keepers=[]
-for name,x,z,front,rear,gap,lip,length in [
-        ('Camera',12,22.5,60.75,58.65,7.25,1.6,9),
-        ('Radar',-19.2,19.5,57.85,56.0,19.75,1.5,7),
-        ('ToF',30,22.5,63.6,59.4,6.65,1.1,10)]:
-    for sign in (1,-1):
-        def block(label,a,b,y1,y2):
-            center=sign*(a+b)/2
-            p=(x,(y1+y2)/2,z+center) if name=='ToF' else (x+center,(y1+y2)/2,z)
-            dims=(length,y2-y1,b-a) if name=='ToF' else (b-a,y2-y1,length)
-            return box(label,p,dims,orange)
-        clip=block(name+' keeper',gap-lip,gap+1.15,rear-1.0,front)
-        pocket=block('PCB pocket',gap-lip-.5,gap,rear,front+.5)
-        if name=='ToF':pocket.scale.x=1.2
-        else:pocket.scale.z=1.2
-        boolean(clip,pocket)
-        head.append(clip)
-        if sign==1:keepers.append(clip)
+mounts=[]
+def block_bounds(x0,x1,y0,y1,z0,z1):
+    return box('Seat',((x0+x1)/2,(y0+y1)/2,(z0+z1)/2),(x1-x0,y1-y0,z1-z0),face)
+def plate(name,back,points):
+    # Back means the exposed face, 1.6 mm before the plate's bearing face.
+    n=len(points)
+    mesh=b.data.meshes.new(name)
+    verts=[(x,y,z) for y in (back,back+1.6) for x,z in points]
+    mesh.from_pydata(verts,[],[list(range(n)),list(reversed(range(n,2*n)))]+[
+        [j,(j+n),((j+1)%n+n),(j+1)%n] for j in range(n)])
+    o=b.data.objects.new(name+' keeper',mesh)
+    s.collection.objects.link(o);mesh.materials.append(orange)
+    # Local origin at the plate center for slicers and exploded views.
+    active(o);b.ops.object.origin_set(type='ORIGIN_GEOMETRY',center='BOUNDS')
+    keepers.append(o)
+    return o
+def turned(n,x,y,z,profile,material):
+    count=40
+    verts=[(x+r*m.cos(j*m.tau/count),y+t,z+r*m.sin(j*m.tau/count))
+           for t,r in profile for j in range(count)]
+    last=len(verts)-count
+    faces=[list(range(count)),list(reversed(range(last,last+count)))]
+    for k in range(0,last,count):
+        for i in range(count):
+            j=(i+1)%count
+            faces.append([k+i,k+i+count,k+j+count,k+j])
+    mesh=b.data.meshes.new(n);mesh.from_pydata(verts,[],faces);mesh.update()
+    o=b.data.objects.new(n,mesh);s.collection.objects.link(o);mesh.materials.append(material)
+    active(o);b.ops.object.origin_set(type='ORIGIN_GEOMETRY',center='BOUNDS')
+    return o
+# Plate polygons CCW as seen from the rear. Wide openings clear the
+# antenna components, FPC root and the four solder tails.
+stations=[
+ ('Radar',54.45,[(-39.1,15.45),(-36.7,15.45),(-36.7,24.1),(-1.75,24.1),
+          (-1.75,15.45),(.65,15.45),(.65,26.2),(-3,29.5),(-14.9,29.5),(-14.9,25.8),(-31,25.8),(-31,29.5),(-36.5,29.5),(-39.1,26.2)],
+          [(-34.7,27.15),(-5.3,27.15)]),
+ ('Camera',57.10,[(1.35,18.7),(5,16.2),(17.65,16.2),(17.65,12.12),
+          (21.95,12.12),(21.95,14.70),(21.55,15.35),(20.76,16.02),(19.45,18.05),(19.45,28.9),
+          (4.8,28.9),(1.35,24.7)],[(3.14,21.8),(19.85,14.12)]),
+ ('ToF',57.85,[(22.45,12.12),(38.8,12.12),(38.8,26.05),(36.3,26.05),
+          (36.3,18.5),(22.45,18.5)],[(24.65,14.12),(35.5,14.12)])]
+# Integral register walls. Each PCB has 0.25 mm lateral clearance.
+for dims in [(-39.95,1.23,56.32,64.2,13.8,25.25),
+             (3.95,19.98,58.98,64.2,14.38,30.6),
+             (20.15,39.92,59.75,64.2,15.1,29.9)]:
+    boolean(deck,block_bounds(*dims),'UNION')
+for name,back,outline,holes in stations:
+    clip=plate(name,back,outline)
+    for x,z in holes:
+        start=back+1.64
+        boolean(deck,cyl('Blind boss',(x,(start+64.6)/2,z),1.97,64.6-start,face,side=True),'UNION')
+        boolean(deck,cyl('Pilot',(x,start+1.7,z),1.13,4.2,side=True))
+        boolean(clip,turned('Sink',x,back,z,[(-.25,1.95),(.75,.95),(2,.95)],black))
+        # Nominal insert body after installation. Knurls displace the pilot wall.
+        nut=cyl(name+' insert',(x,start+1.55,z),1.105,3,gold,.045,True)
+        boolean(nut,cyl('Thread',(x,start+1.55,z),.82,4,side=True))
+        screw=turned(name+' screw',x,back,z,[(.08,1.55),(.86,.77),(4.08,.77)],metal)
+        boolean(screw,box('Slot',(x,back+.13,z),(2.5,.55,.39),black))
+        head.extend([nut,screw])
+        mounts.append((name,x,z,back,clip,screw,nut))
+    head.append(clip)
+# Clear out the board and optical paths after adding the screw bosses.
+for dims in [(-38.95,.55,55.7,57.86,14.75,24.25),
+             (-38.05,-.35,57.6,63.79,15.55,23.45),
+             (4.75,19.25,58.36,60.71,15.25,29.75),
+             (20.85,39.15,59.53,61.26,15.9,29.10),
+             (23.1,36.9,61.1,64.6,17.1,27.9)]:
+    boolean(deck,block_bounds(*dims))
+boolean(deck,cyl('Lens path',(12,62.5,22.5),6.4,4.1,side=True))
+boolean(deck,block_bounds(4.75,18.12,58.5,60.48,13.8,16.3))
 # 0.54 mm OD insulated leads, rounded through the free volume behind the crown.
 def lead(name,ink,points):
     c=b.data.curves.new(name,'CURVE')
@@ -199,17 +247,23 @@ def lead(name,ink,points):
     o=b.data.objects.new(name,c);s.collection.objects.link(o);c.materials.append(ink)
     active(o);b.ops.object.convert(target='MESH')
     head.append(o)
+# Mated, low-profile 0.1 inch socket and removable harness envelopes.
+# Tail exit to -X at J12, +Y at J13. Pin 1 identified on the flying half.
+for key,x,y,w,d in [('J12',-26.67,13.97,2.45,12.65),('J13',-22.86,29.21,10.1,2.45)]:
+    head.append(box(key+' socket',(x,y,4.21),(w,d,5.02),black,.1))
+    head.append(box(key+' plug',(x,y,8.13),(w,d,2.68),light,.1))
+    head.append(box(key+' stripe',(-26.67,19.05 if key=='J12' else y,9.53),(2,.72,.09),orange))
 for i,ink in enumerate([black,red,mint,gold,light]):
     net=['GND','3V3','SDA','SCL','OUT'][i]
     y=19.05-2.54*i
     head.append(cyl('J12 solder '+net,(-30-i*.8,53.12,17+i*1.27),.46,.30,gold,.04,True))
     head.append(cyl('J12 pad '+net,(-26.67,y,1.63),.85,.025,gold))
-    lead('J12 wire '+net,ink,[(-26.67,y,1.65),(-26.67,y,5+i),(-31-i*.8,22,8+i),
+    lead('J12 wire '+net,ink,[(-28.21,y,8.35),(-30-i*.57,y,8.35),(-31-i*.8,23,8.35+i),
         (-31-i*.8,40,12+i),(-30-i*.8,49,15+i),(-30-i*.8,52.74,17+i*1.27)])
     if i==4:break
     x=-26.67+i*2.54
     head.append(cyl('J13 pad '+net,(x,29.21,1.63),.85,.025,gold))
-    lead('J13 wire '+net,ink,[(x,29.21,1.65),(x,29.21,7.5),(x,34,11),
+    lead('J13 wire '+net,ink,[(x,30.76,8.35),(x,32,8.35),(x,34,11),
         (-15+i*1.2,38,14+i*.8),(1,47,20+i*.9),(15,54,21+i*.9),
         (22.38+i*2.54,58.35,21+i*.9),(22.38+i*2.54,58.35,27.55),
         (22.38+i*2.54,59.05,27.55)])
@@ -219,7 +273,7 @@ for i in range(5):
 for side in (-1,1):
     for j in range(3):
         if side<0:
-            boolean(deck,box('Sensor channel',(-43,48,17.6+j*4.2),(10,17,2.6),black,1.2))
+            boolean(deck,box('Sensor channel',(-43,48,17.6+j*4.2),(10,15.6,2.6),black,1.2))
         else:
             boolean(deck,box('Speaker port',(43,48,18.8+j*3),(10,12.2,1.75),black,.8))
 # Right crown audio cassette. Flat bottom at Z14.2, open toward +X.
@@ -350,7 +404,7 @@ for i,x in enumerate((-20.32,0,20.32)):
     keys.append(cap)
     box('B3F-1000',(x,y,3.35),(6,6,3.5),black,.25)
     cyl('Tact',(x,y,5.5),1.75,.8,metal)
-for o in (shell,deck,leaf,keys[0],lid,remote[0],cassette,camseat,radseat,*keepers):export(o)
+for o in (shell,deck,leaf,keys[0],lid,remote[0],cassette,*keepers):export(o)
 
 box('XIAO',(0,53.34,3.9),(17.8,21,1.6),black,.3)
 box('USB C',(0,61.5,6.3),(9,8,3.2),metal,.6)

@@ -4,11 +4,11 @@
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Revision J** adds a camera overlay, six printed keepers and routed wiring for both sensor modules. The fascia recesses the XIAO ESP32-S3 Sense camera above USB-C and fits an 8×8 time-of-flight sensor beside it. A 5.8 GHz motion radar sits behind the end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence, camera, depth and overlay views.
+**Revision K** lets you replace the camera, radar or depth board separately. Each sensor sits in a printed pocket behind a removable two-screw plate. The fascia recesses the XIAO ESP32-S3 Sense camera above USB-C and fits an 8×8 time-of-flight sensor beside it. A 5.8 GHz motion radar sits behind the end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence, camera, depth and overlay views.
 
 [![Recessed camera and intact crown](renders/flush.png)](SENSORS.md)
 
-Watch the [52-second assembly video with the camera flex, keepers and wiring](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
+Watch the [73-second assembly video showing how to replace each sensor](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
 
 [![Firmware field page and OLED capture](renders/screens.png)](renders/screens.html)
 
@@ -30,7 +30,7 @@ The Rev I electronics wake on opening and play the [opening chirp](main/boot.wav
 
 A MAX98357A drives an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
 
-**Use the Rev I main board with the Rev I fascia, Rev J keepers, sensor spacers and audio cradle on the existing Rev G housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
+**Use the Rev I main board with the Rev K fascia and three Rev K keepers plus the Rev I audio cradle on the existing Rev G housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
 
 The instrument has eleven physical controls on the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
 
@@ -91,6 +91,8 @@ Use Blender 5.3 and KiCad 10. Run the electrical generator with KiCad's bundled 
 blender --background --python-exit-code 1 --python mechanical/build.py
 blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/fit.py
 python mechanical/check.py
+python mechanical/trial_plate.py
+blender --background mechanical/Tricorder.blend --python-exit-code 1 --python mechanical/service.py
 python mechanical/flex.py
 python mechanical/hall.py
 python mechanical/retention.py
