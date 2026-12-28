@@ -34,7 +34,7 @@ Open http://127.0.0.1:8077/ on the same machine. Stop a foreground run with Ctrl
 ![Presence history and OLED](../renders/radar.png)
 ![Camera test pattern and OLED](../renders/camera.png)
 
-MODE and TRICRDR cycle through field, spectrum, presence, camera, depth, overlay and IMU. D, C, V, Y and J jump to the sensor views. Press period twice or enable AUTO for radar warm-up. Toggle G to see motion history. In camera view, HOLD freezes the moving target while the OLED continues to show radar status. Toggle O or U to inject a disconnected module and again to recover. These shortcuts and the synthetic test pattern exist only in the simulator.
+MODE and TRICRDR cycle through field, spectrum, presence, camera, depth, overlay, IMU and 3D attitude. D, C, V, Y, J and Q jump to the sensor views. Press period twice or enable AUTO for radar warm-up. Toggle G to see motion history. In camera view, HOLD freezes the moving target while the OLED continues to show radar status. Toggle O or U to inject a disconnected module and again to recover. These shortcuts and the synthetic test pattern exist only in the simulator.
 
 ![3D depth map and OLED](../renders/depth.png)
 
@@ -45,6 +45,14 @@ Press **V**, then enable AUTO. The same ESPP renderer as the hardware draws a mo
 ![Synthetic IMU readings](../renders/imu.png)
 
 Press **J** and enable AUTO. Check all three XYZ rows change, press **H** to freeze them and **H** again to resume. The simulator exercises the display with synthetic samples. The physical I²C driver and magnetic interference need bench testing.
+
+### 3D orientation
+
+![Magnetic heading, 3D case and vectors](../renders/attitude.png)
+
+Select **Q** or press MODE after the numeric IMU page. Turn on AUTO. The white pointer on the case aims toward the scanner nose. The red index is magnetic north. Cyan shows acceleration and orange shows the angular rate vector. The OLED reports both magnitudes. **H** freezes and releases the display. **B** steps through simulated magnetic interference, a missing module and normal operation. Return to the normal state before checking depth, which shares the fault selector.
+
+![QEMU with a disturbed magnetic field](../renders/disturbed.png)
 
 ### Test camera registration
 
@@ -66,7 +74,7 @@ Press **Y** and enable **AUTO**. A 100 mm square moves 250 mm in front of the ca
 | MODE, HOLD, RF | M, H, W |
 | ACPT, POOL, INTRSHP, TRICRDR, EMRG | A, P, S, T, X |
 | FWD, INPUT, RVS, ERASE, banks I / E | F, N, R, K, I / E |
-| Presence, camera, depth, overlay, IMU | D, C, V, Y, J |
+| Presence, camera, depth, overlay, IMU, attitude | D, C, V, Y, J, Q |
 | Cycle ToF data, empty scene, disconnected | B |
 | Motion, radar connected, camera connected | G, O, U |
 | Lid, sample | Z, period |

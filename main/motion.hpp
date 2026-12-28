@@ -1,4 +1,5 @@
 #pragma once
+#include "attitude.hpp"
 #include "i2c.hpp"
 #include "icm20948.hpp"
 #include "measurements.hpp"
@@ -15,6 +16,7 @@ class Motion {
 
 public:
   char accel[24] = "-- -- --", gyro[24] = "-- -- --", mag[24] = "-- -- --";
+  scan::Inertial data{};
   bool valid = false;
   explicit Motion(espp::I2c &b)
       : bus(b)
@@ -54,7 +56,8 @@ public:
       }
       if (bus.read_at_register(0x18, 0x0f, &id, 1) && id == 0x33) {
         uint8_t rate[] = {0x20, 0x47}, resolution[] = {0x23, 0x88};
-        legacy = bus.write(0x18, rate, sizeof rate) && bus.write(0x18, resolution, sizeof resolution);
+        legacy =
+            bus.write(0x18, rate, sizeof rate) && bus.write(0x18, resolution, sizeof resolution);
       }
       return;
     }
@@ -66,11 +69,15 @@ public:
       return;
     }
     auto a = imu.read_accelerometer(ec);
-    if (ec) return stop();
+    if (ec)
+      return stop();
     auto g = imu.read_gyroscope(ec);
-    if (ec) return stop();
+    if (ec)
+      return stop();
     auto m = imu.read_magnetometer(ec);
-    if (ec) return stop();
+    if (ec)
+      return stop();
+    data = {{a.x, a.y, a.z}, {g.x, g.y, g.z}, scan::align_field({m.x, m.y, m.z})};
     snprintf(accel, sizeof accel, "%.0f %.0f %.0f", a.x * 1000, a.y * 1000, a.z * 1000);
     snprintf(gyro, sizeof gyro, "%.0f %.0f %.0f", g.x, g.y, g.z);
     snprintf(mag, sizeof mag, "%.0f %.0f %.0f", m.x, m.y, m.z);

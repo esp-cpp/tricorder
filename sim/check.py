@@ -106,6 +106,18 @@ def verify(vm):
     assert tap('.')['pixels']==held['pixels']
     tap('h',hold=0)
     tap('j',alt=6)
+    pose=tap('t',alt=7)
+    capture('attitude',pose)
+    assert tap('.')['pixels']!=pose['pixels']
+    held=tap('h',hold=1)
+    assert tap('.')['pixels']==held['pixels']
+    tap('h',hold=0)
+    tap('q',alt=7)
+    disturbed=tap('b')
+    capture('disturbed',disturbed)
+    missing=tap('b')
+    assert missing['pixels']!=disturbed['pixels']
+    assert tap('b')['pixels']!=missing['pixels']
     field=tap('t',alt=0)
     saved=tap('n',status='I 0/1 SAVED')
     # INPUT changes only the status row, so this tests the OLED transfer.
@@ -128,4 +140,4 @@ def verify(vm):
     dark=tap('z',closed=1)
     assert tap('m',alt=0)['pixels']==dark['pixels']
     assert tap('z',closed=0)['pixels']!=dark['pixels']
-    print('PASS: IMU, HOLD, overlay, depth, presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)
+    print('PASS: attitude, IMU, HOLD, overlay, depth, presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)

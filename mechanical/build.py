@@ -140,7 +140,7 @@ head=[bezel,
       box('Sense mezzanine',(0,52.8,8.9),(17.8,20,1.4),green,.25),
       box('Sense connector',(0,49,6.05),(13,4.5,2.6),black,.2),
       box('Camera FPC socket',(0,55.5,10.45),(15,3,1.6),cream,.18),
-      box('U6 PCF8574DW',(0,10.16,2.935),(10.65,10.3,2.63),black,.35)]
+      box('U6 PCF8574DW',(0,10.16,2.935),(7.5,10.3,2.63),black,.35)]
 # Bend envelope, with lateral fan-out under the amplifier tray. Endpoints
 # are fit datums until the supplied Sense flex and connector are measured.
 verts=[]
@@ -348,8 +348,8 @@ for i,(x,y,t) in enumerate(locations):
     remote.append(cap)
     box('Door SW'+str(i+1),(x,y,10.25),(6,6,3.5),black,.2)
     cyl('Tact',(x,y,12.4),1.75,.8,metal)
-for x in (-16.51,16.51):box('PCF door',(x,-101.75,9.825),(10.3,10.65,2.65),black,.35)
-for x in (-16.51,15.24):box('PCF main',(x,10.16,2.935),(10.65,10.3,2.63),black,.35)
+for x in (-16.51,16.51):box('PCF door',(x,-101.75,9.825),(10.3,7.5,2.65),black,.35)
+for x in (-16.51,15.24):box('PCF main',(x,10.16,2.935),(7.5,10.3,2.63),black,.35)
 # Prewired chip LEDs behind flush translucent inserts. Coordinates on the local face.
 def port(part,x,y,z,w,h,angle=0):
     boolean(part,bank(rounded('Lamp',x,0,0,w,h,10,.65,black),y,z,angle))
@@ -374,7 +374,7 @@ for dx in (-1.27,0,1.27):
 boolean(deck,box('Hall lead relief',(33,-10,12),(4,5.2,1.6),black,.12))
 boolean(leaf,cyl('Magnet seat',(33,-111,15.3),2.2,3))
 magnet=cyl('M1 N42 4x1',(33,-111,16.15),2,1,metal,.09)
-# G. Opposed disc pairs in the bezel lands. Two more pairs face along Y
+# Opposed disc pairs in the bezel lands. Two more pairs face along the normal
 # across the open stop, well outside the dynamic ribbon corridor.
 fixed_discs=[]
 moving_discs=[]
@@ -386,13 +386,20 @@ for side in (-1,1):
     boolean(leaf,cyl('Keeper seat',(x,-82.5,17.28),3.2,2.56))
     moving_discs.append(cyl('Closure door',(x,-82.5,16.85),3,1.5,metal,.075))
     x=21*side
-    boolean(shell,box('Open stop',(x,-62,6.3),(11,7.7,11.2),body,.55),'UNION')
-    boolean(shell,cyl('Stop seat',(x,-65.45,6.5),4.2,2.6,side=True))
-    # Back the thin front wall above the rear cover and ahead of the PCB.
-    boolean(leaf,box('Detent backing',(x,-68.42,7.8),(10.5,1.85,8.6),face,.23),'UNION')
-    boolean(leaf,cyl('Stop seat',(x,-66.4,6.5),4.2,2.6,side=True))
-    fixed_discs.append(cyl('Detent body',(x,-65,6.5),4,1.5,metal,.07,True))
-    moving_discs.append(cyl('Detent door',(x,-66.85,6.5),4,1.5,metal,.07,True))
+    # Work in the common mating plane, then rotate the cheeks into print datums.
+    from mathutils import Matrix
+    pivot=Matrix.Translation((0,-62.5,17.5))
+    def cheek(o,sign):
+        b.context.view_layer.update()
+        o.matrix_world=pivot @ Matrix.Rotation(m.radians(8*sign),4,'X') @ pivot.inverted() @ o.matrix_world
+        return o
+    for sign,target,material,discs in [(-1,shell,body,fixed_discs),(1,leaf,face,moving_discs)]:
+        block=box('Angled stop',(23*side,-63.5-sign*3.75,6.35),(28.8,7.44,10.9),material,.48)
+        cheek(block,sign)
+        if sign>0: boolean(block,box('Trim',(0,-57.88,7),(85,20,28)),'INTERSECT')
+        boolean(target,block,'UNION')
+        boolean(target,cheek(cyl('Stop seat',(x,-63.5-sign*.45,6.5),4.2,2.6,side=True),sign))
+        discs.append(cheek(cyl('Detent '+('door' if sign>0 else 'body'),(x,-63.5-sign*.925,6.5),4,1.5,metal,.07,True),sign))
 keys=[]
 for i,x in enumerate((-20.32,0,20.32)):
     y=-35.56
@@ -504,7 +511,7 @@ L('ID',-24,-2,3.2)
 T(10,0,52,12,black,0,2)
 L('TR-580  TRICORDER VII',10,2,3.65)
 L('S T A R F L E E T    R + D     /     E S P P',10,-2.4,2.15,silver)
-# Check the rigid leaf against the two fixed print parts through a half turn.
+# Check the rigid leaf against the two fixed print parts through the 164 degree travel.
 from mathutils import Matrix
 from mathutils.bvhtree import BVHTree
 def tree(obj,transform):
@@ -560,13 +567,13 @@ for part in wake_parts:
 for obstacle in (leaf,pcb,*remote):
     assert not tree(magnet,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),obstacle.name
 for disc in fixed_discs+moving_discs:
-    for obstacle in (shell,deck,leaf,lid,pcb,*keys,*remote):
+    for obstacle in ((shell,deck,*keys) if disc in fixed_discs else (leaf,lid,pcb,*remote)):
         assert not tree(disc,Matrix.Identity(4)).overlap(tree(obstacle,Matrix.Identity(4))),(disc.name,obstacle.name)
 fixed=[tree(o,Matrix.Identity(4)) for o in (deck,shell,*keys,*wake_parts,*fixed_discs)]
 gaps=[]
 pivot=Matrix.Translation((0,-62.5,17.5))
 b.context.view_layer.update()
-for deg in range(181):
+for deg in range(16,181):
     motion=pivot @ Matrix.Rotation(m.radians(-deg),4,'X') @ pivot.inverted()
     verts,faces=ribbon(deg)
     foil=BVHTree.FromPolygons(verts,faces,epsilon=.15)
@@ -576,13 +583,13 @@ for deg in range(181):
         moving=tree(part,motion)
         assert not foil.overlap(moving),("moving flex",deg,part.name)
         assert not any(moving.overlap(ob) for ob in fixed),(part.name,deg)
-assert abs(gaps[-1]-5.85)<.01 and min(gaps)==gaps[-1] and gaps[160]>15
-print('Hall center distances at closed, 20 degrees open and open',gaps[-1],gaps[160],gaps[0])
+assert abs(gaps[-1]-5.85)<.01 and min(gaps)==gaps[-1] and gaps[-21]>15
+print('Hall center distances at closed, 20 degrees open and open',gaps[-1],gaps[-21],gaps[0])
 for i,(a,d) in enumerate(zip(fixed_discs,moving_discs)):
     if i%2==0: assert abs((motion @ d.location-a.location).length-2.6)<.01
-    else: assert abs((d.location-a.location).length-1.85)<.01
+    else: assert abs((pivot @ Matrix.Rotation(m.radians(-16),4,"X") @ pivot.inverted() @ d.location-a.location).length-1.85)<.01
 print('Hinge sweep and both pairs of magnetic catches passed')
-open_flex=cable(0)
+open_flex=cable(16)
 # Reuse the actual inlay coordinates in millimetres on an A4 sheet.
 def ink(o):
     return '#'+bytes(round(255*v**(1/2.2)) for v in o.data.materials[0].diffuse_color[:3]).hex()
@@ -617,6 +624,38 @@ for screen in b.data.screens:
             ar.spaces.active.overlay.show_overlays=False
 active(deck)
 b.context.preferences.filepaths.save_version=0
+# Populate visible copper from the Rev L pad map. Keep small details out of draft STLs.
+import csv
+with (root/'mechanical/board_pads.csv').open() as f:
+    for row in csv.DictReader(f):
+        door=row['board']=='Door'
+        x=float(row['right_mm'])-(38.1 if door else 30.48)
+        y=(-70 if door else 63.5)-float(row['down_mm'])
+        z=8.5 if door else 1.6
+        ref=row['ref']
+        if not door and ref=='J10':cyl('J10 tail',(x,y,-.6),.47,1.2,metal)
+        if float(row['drill_mm']):continue
+        w,h=float(row['width_mm']),float(row['height_mm'])
+        box('SMD '+ref,(x,y,z+.08),(w,h,.16),gold if ref.startswith('D') else metal)
+        if ref.startswith(('R','C')) and row['pad']=='1' and (door or ref not in ('R1','R2')):
+            bulk=h>1.2
+            box('SMD '+ref,(x,y+(1.575 if bulk else .95),z+.45),(w*.88,2.9 if bulk else 1.85,.82),cream if ref.startswith('C') else black)
+# Details within the breakout envelope and a proposed four-wire J4 breakout.
+imu.dimensions.z=1.6
+imu.location.z=5.55
+box('IMU detail chip',(-6,18.35,6.86),(4,4,1),black,.1)
+for x in (-16,4):box('IMU detail QT',(x,18.35,7.85),(5,6,3),light,.18)
+for i,ink in enumerate((black,red,mint,gold)):
+    x=7.62+2.54*i
+    cyl('IMU detail land',(3-2.54*i,25,6.4),.85,.11,gold)
+    lead('J4 wire',ink,[(x,25.4,1.65),(x,25.4,6+i*.65),(x,23-i*.4,8+i*.65),(3-2.54*i,25,6.55)])
+b.context.view_layer.update()
+moving_parts=[o for o in s.objects if o in (leaf,lid,*moving_discs) or (o.type in ('MESH','FONT') and o.location.y<-66)]
+opened=pivot @ Matrix.Rotation(m.radians(-16),4,'X') @ pivot.inverted()
+for o in moving_parts:
+    o['flat_matrix']=[v for row in o.matrix_world for v in row]
+    o.matrix_world=opened @ o.matrix_world
+b.context.view_layer.update()
 b.ops.wm.save_as_mainfile(filepath=str(root/'mechanical/Tricorder.blend'),compress=True)
 def render(name):
     s.render.filepath=str(root/'renders'/(name+'.png'));b.ops.render.render(write_still=True)
@@ -645,8 +684,7 @@ s.render.resolution_y=485
 render('side')
 s.render.resolution_x,s.render.resolution_y=1024,1280
 cam.matrix_world=original
-moving_parts=[o for o in s.objects if o in (leaf,lid) or (o.type in ('MESH','FONT') and o.location.y<-66)]
-for o in moving_parts:o.matrix_world=motion @ o.matrix_world
+for o in moving_parts:o.matrix_world=motion @ opened.inverted() @ o.matrix_world
 cam.data.ortho_scale=195
 cam.location=(185,-250,400);aim(cam,(0,4,9))
 open_flex.hide_render=True
@@ -654,7 +692,7 @@ folded=cable(180)
 render('closed')
 folded.hide_render=True
 open_flex.hide_render=False
-for o in moving_parts:o.matrix_world=motion.inverted() @ o.matrix_world
+for o in moving_parts:o.matrix_world=opened @ motion.inverted() @ o.matrix_world
 cam.matrix_world=original
 for obj in s.objects:
     if obj.type in ('MESH','FONT') and (obj.location.z>12 or obj in keys or obj==leaf or obj.location.y<-60):obj.hide_render=True
@@ -684,6 +722,6 @@ render('audio')
 # Detail of the seated switch and disc in the closed position, housings hidden.
 for obj in s.objects:
     if obj.type in ('MESH','FONT'):obj.hide_render=obj not in (*wake_parts,magnet)
-magnet.matrix_world=motion @ magnet.matrix_world
+magnet.matrix_world=motion @ opened.inverted() @ magnet.matrix_world
 cam.location=(57,17,36);aim(cam,(33,-12,15.5));cam.data.ortho_scale=17
 render('hall')

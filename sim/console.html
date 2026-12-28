@@ -50,13 +50,13 @@ details{line-height:1.55;color:#d2d2df}summary{cursor:pointer}
 <section><div class="row" id="views"></div><div class="row" id="inputs"></div></section>
 <footer><span id="connection" role="status">Connecting…</span><span id="volume"></span></footer>
 <div id="lower"></div>
-<details><summary>CONTROLS &amp; DATA</summary><p>The two screens show live QEMU pixels. Readings are simulated. Use D for radar, C for the test chart, V for the 3D depth surface or Y for overlay. The gold square moves in front of a distant wall. Red dots mark close returns and cyan dots mark the wall. B cycles through depth data, no targets and a disconnected sensor. Allow two samples for radar warm-up. G changes motion, O and U disconnect or reconnect radar and camera. Press NEXT SAMPLE or enable AUTO to change them. INPUT saves, POOL recalls, FWD and RVS browse. ACPT exits recall or clears the alert. Press Z to fold or unfold.</p>
+<details><summary>CONTROLS &amp; DATA</summary><p>The two screens show live QEMU pixels. Readings are simulated. Use D for radar, C for the test chart, V for the 3D depth surface or Y for overlay. J shows raw IMU values. Q shows 3D orientation. B cycles normal, magnetic interference and missing IMU in 3D. The gold square moves in front of a distant wall. Red dots mark close returns and cyan dots mark the wall. B cycles through depth data, no targets and a disconnected sensor. Allow two samples for radar warm-up. G changes motion, O and U disconnect or reconnect radar and camera. Press NEXT SAMPLE or enable AUTO to change them. INPUT saves, POOL recalls, FWD and RVS browse. ACPT exits recall or clears the alert. Press Z to fold or unfold.</p>
 <p>Hold ACPT while tapping FWD, RVS, POOL or TRICRDR for volume, scan sounds or playback status. On a keyboard, Shift plus F, R, P or T does the same. Audio and radio hardware are simulated. INTRSHP enables CSV output.</p></details>
 <script>
 const el=id=>document.getElementById(id);
 function keys(group,names,codes){names.split(' ').forEach((name,i)=>{let b=document.createElement('button');b.dataset.key=codes[i];b.innerHTML=name+'<kbd>'+codes[i].toUpperCase()+'</kbd>';el(group).append(b)})}
 keys('main','MODE HOLD RF','mhw');keys('door','ACPT INTRSHP EMRG POOL TRICRDR','asxpt');keys('bank','FWD INPUT RVS ERASE I E','fnrkie');
-keys('views','RADAR CAMERA DEPTH OVERLAY IMU','dcvyj');keys('inputs','MOTION RADAR CAMERA TOF','goub');
+keys('views','RADAR CAMERA DEPTH OVERLAY IMU ATTITUDE','dcvyjq');keys('inputs','MOTION RADAR CAMERA TOF','goub');
 let queue=Promise.resolve(),accept=false,auto=false,busy=0,last={};
 const buttons=[...document.querySelectorAll('[data-key]')], button=k=>buttons.find(b=>b.dataset.key===k);
 async function refresh(k){

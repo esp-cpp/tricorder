@@ -17,7 +17,12 @@ Print at 100% in mm with the same material and settings planned for the fascia. 
 | Center | [Camera](fit/Camera%20blank.stl) | [Camera keeper](print/Camera%20keeper.stl) |
 | Right | [ToF](fit/ToF%20blank.stl) | [ToF keeper](print/ToF%20keeper.stl) |
 
-## Rev G hinge and magnet trials
+## Rev L hinge and magnet trials
+
+Use the Rev L housing **and** Rev L flip shield. The axle and fascia are unchanged. Two 8° stop faces set the keypad 16° above flat at full opening. This 164° target is a visual estimate from the [TR-580 replica profile](https://factoryent.com/products/star-trek-tr580-mark-vii-medical-tricorder-limited-edition-prop-replica), subject to a physical fit trial. The mating faces separate and face outward when closed. A 17.2 mm center lane clears the flex.
+
+![Open profile](../renders/detail-rest.png)
+![Closed stop faces](../renders/detail-heel.png)
 
 [Assembly movie](../renders/assembly.mp4) · [Trial sections](fit) · [Full parts](print)
 
@@ -31,19 +36,19 @@ Print at 100% in millimetres with the same nozzle, material, seam strategy and s
 
 ## Polarity and seating
 
-All nine discs are axially magnetized. Mark poles with a reference magnet. Directions below refer to the open Blender model with the electronics visible, USB toward +Y and the user-facing surfaces toward +Z. Test attraction and the Hall signal before potting. Use a thin epoxy bond and secure the magnets against ejection. Keep loose magnets away from children.
+All nine discs are axially magnetized. Mark poles with a reference magnet. Coordinates use the flat manufacturing datum of each part. USB is toward +Y. The assembled Blender model rotates the door 16° about the pin axis. The two stop heights below use the common mating plane before the 8° cuts. Test attraction and the Hall signal before potting. Use a thin epoxy bond and secure the magnets against ejection. Keep loose magnets away from children.
 
 | Location | Quantity and size (mm) | North face points toward |
 |---|---|---|
 | Raised fascia lands, X ±38, Y −42.5 | 2 × Ø6 × 2 | +Z, outward |
 | Door closure seats, X ±38, Y −82.5 | 2 × Ø6 × 1.5 | −Z, into the door toward its PCB |
-| Stops under hinge, X ±21, Z 6.5 | 2 × Ø8 × 1.5 | +Y, into the housing |
-| Matching door edge, X ±21, Z 6.5 | 2 × Ø8 × 1.5 | +Y, outward toward the housing |
+| Stops under hinge, X ±21, Z 6.5 | 2 × Ø8 × 1.5 | Normal to bevel, into the housing |
+| Matching door edge, X ±21, Z 6.5 | 2 × Ø8 × 1.5 | Normal to bevel, outward toward the housing |
 | M1 in door behind artwork, X 33, Y −111 | 1 × Ø4 × 1 | −Z, toward its PCB |
 
 The open detent section, viewed along the hinge axis, reads **door [S N] · [S N] housing**. Both pairs sit below the axle. They pull the door onto the stop faces while the center stays clear for the FFC. The two raised catches near the sides align when the shield folds shut. Trim graphics locally where they reach the lands.
 
-Allow about 0.1 mm of adhesive behind each magnet. Keep the discs recessed. Nominal pole gaps are 0.35 mm open and 0.85 mm closed. Fit approximately 0.15 mm wear film on the flat stop faces and 0.6 mm thin bumpers on the closure lands, adjusting for print and adhesive thickness. Verify the door stops level, never loads the discs directly and clears every key when folded. Use nonmagnetic pins and nearby fasteners where possible.
+Allow about 0.1 mm of adhesive behind each magnet. Keep the discs recessed. Nominal pole gaps are 0.35 mm open and 0.85 mm closed. The model allows 0.06 mm between stop faces at 164°. Trial-fit bare and check both shoulders bear evenly with transfer paper. Shim only as measured. Try 0.6 mm bumpers on the closure lands. Verify the door rests at the intended angle, never loads the discs directly and clears every key when folded. Use nonmagnetic pins and nearby fasteners where possible.
 
 ## Holding test
 
@@ -63,7 +68,8 @@ blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/service
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/assembly.py
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/camera_detail.py
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/sensor_detail.py
+blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/electronics_detail.py
 python mechanical/movie.py
 ~~~
 
-The camera stack is isolated at 00:10. The annotated internal view appears at 00:18 followed by the three plates at 00:23 and wiring at 00:26. Watch the individual changes at 00:31 (radar), 00:39 (camera) and 00:47 (ToF). The finished sensor end appears at 01:02. The film illustrates assembly groups and the hinge motion. Follow the [assembly guide](../ASSEMBLY.md) for installation order, cable threading and magnet bonding.
+The 1 min 49 s movie shows the board and battery close-ups at 00:04, the IMU at 00:16 and the Sense camera stack at 00:26. Forward wiring follows the keeper service demonstrations at 01:10. The last section shows the center ribbon, closed stop faces and open angle. Follow the [assembly guide](../ASSEMBLY.md) for cable threading, polarity and installation order. The 1.2 mm J10 tails are placeholders. Verify actual solder, insulation and cell expansion space before fitting a real battery.

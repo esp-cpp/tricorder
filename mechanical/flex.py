@@ -47,6 +47,6 @@ def run(deg,span=44.4):
 def radius(path):
     return min(abs((b-a)*(c-b)*(c-a))/(2*abs(((b-a)*(c-a).conjugate()).imag)+1e-10) for a,b,c in zip(path,path[1:],path[2:]))
 if __name__=='__main__':
-    paths=[run(d) for d in range(181)]
+    paths=[run(d) for d in range(16,181)]
     assert all(abs(sum(abs(a-b) for a,b in zip(path,path[1:]))-44.4)<.01 for path in paths)
     print('Minimum sampled radius, mm:',min(map(radius,paths)))

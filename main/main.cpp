@@ -321,6 +321,8 @@ extern "C" void app_main() {
          if (shown == scan::Page::Field || shown == scan::Page::Spectrum)
            panels.draw(view.temp, view.humidity, view.light, view.axes, view.rf, battery, voltage,
                        frozen, shown == scan::Page::Spectrum, status, review, alert);
+         if (shown == scan::Page::Attitude)
+           head.graphics().attitude(panels, motion.data, motion.valid, frozen);
          if (shown == scan::Page::Inertial) {
            panels.inertial(xyz, motion.gyro, motion.mag, motion.valid, frozen, status);
            if (stream && motion.valid)
@@ -342,7 +344,7 @@ extern "C" void app_main() {
            if (sleeping.load() || page.load() != selected || hold.load() != frozen)
              break;
            if ((shown == scan::Page::Camera || shown == scan::Page::Overlay ||
-                shown == scan::Page::Depth) &&
+                shown == scan::Page::Depth || shown == scan::Page::Attitude) &&
                !frozen) {
              std::lock_guard refresh(survey_io);
              if (sleeping.load())
@@ -352,7 +354,12 @@ extern "C" void app_main() {
                if (door.reviewing || door.alert)
                  break;
              }
-             head.update(panels, shown, false, battery, status);
+             if (shown == scan::Page::Attitude) {
+               motion.sample();
+               head.graphics().attitude(panels, motion.data, motion.valid, false);
+             } else {
+               head.update(panels, shown, false, battery, status);
+             }
            }
          }
          return false;

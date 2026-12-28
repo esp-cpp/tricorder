@@ -17,7 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = Path(__file__).resolve().parent
 BUILD = HERE / 'build'
-KEYS = 'mhw apstxfnrkie FRPT z.cdgouvbyj'.replace(' ', '')
+KEYS = 'mhw apstxfnrkie FRPT z.cdgouvbyjq'.replace(' ', '')
 
 
 def png(ppm):

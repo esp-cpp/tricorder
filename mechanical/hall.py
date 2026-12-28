@@ -33,7 +33,7 @@ def field(angle, remanence=1.30, gap_error=0, lateral_error=0):
 def catches(angle, br=1.30):
     """Far-field dipoles for the eight catches, using the actual hinge transform.
     Positive pole of M1 toward the door PCB (+Z when closed). Body catch N up,
-    door catch N toward PCB. Both open detent axes point toward +Y when open.
+    door catch N toward PCB. Open detent axes follow the 8 degree bevel.
     """
     c, s = cos(radians(angle)), sin(radians(angle))
     total = 0
@@ -44,8 +44,9 @@ def catches(angle, br=1.30):
     for side in (-1,1):
         total+=dipole(38*side,-42.5,15.55,0,1,3,2)
         total+=dipole(38*side,20*c-.65*s-62.5,20*s+.65*c+17.5,-s,c,3,1.5)
-        total+=dipole(21*side,-65,6.5,1,0,4,1.5)
-        total+=dipole(21*side,4.35*c-11*s-62.5,4.35*s+11*c+17.5,-c,-s,4,1.5)
+        for deg,dy in [(-8,-.075),(angle-172,-1.925)]:
+            u,v=cos(radians(deg)),sin(radians(deg))
+            total+=dipole(21*side,dy*u+11*v-62.5,dy*v-11*u+17.5,u,v,4,1.5)
     return total
 
 
@@ -56,7 +57,7 @@ if __name__ == '__main__':
     assert abs(field(0) - 650 * (axial(6.35) - axial(5.35))) < .02
     # TI DRV5032FA data sheet section 6.6, worst operate and release thresholds.
     weakest = field(0, 1.25, 1, 1)+catches(0,1.35)
-    strongest = max(abs(field(a, b, g)+catches(a,k)) for a in range(20,181) for b in (1.25,1.35) for g in (-1,1) for k in (1.25,1.35))
+    strongest = max(abs(field(a, b, g)+catches(a,k)) for a in range(20,165) for b in (1.25,1.35) for g in (-1,1) for k in (1.25,1.35))
     print('Nominal mT at 0, 5, 10, 15, 20 degrees:',
           [round(field(a)+catches(a), 3) for a in range(0, 21, 5)])
     print(f'Sampled closed {weakest:.3f} mT, open >=20 degrees {strongest:.3f} mT')

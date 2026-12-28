@@ -7,7 +7,7 @@ sys.path.insert(0,str(root/'build/media'))
 import imageio_ffmpeg
 stages=[
  (0,'Power and chassis','Protected battery   /   Fuel gauge   /   USB-C charging'),
- (2.2,'Carrier and door boards','ESP32-S3   /   Key switches   /   I²C expanders'),
+ (2.2,'Carrier and door boards','XIAO ESP32-S3   /   Rev L surface-mount switches and expanders'),
  (5.3,'XIAO ESP32-S3 Sense','The expansion board mates to the XIAO between the USB port and the display.'),
  (7.65,'Camera and flex cable','The flex runs from the Sense socket to the camera above USB-C. Check tail reach before fitting the plate.'),
  (10.4,'5.8 GHz motion radar','The antenna faces through the plain plastic wall. The printed seat sets the air gap.'),
@@ -18,7 +18,7 @@ stages=[
  (21.6,'Twin hinge pins','Two short pins leave the center clear for the flexible cable.'),
  (24.6,'Magnetic closure','Two pairs hold the shield closed. The Hall switch requests sleep.'),
  (28,'Flip to wake','The opening chirp plays as the magnet leaves the Hall switch.'),
- (30.3,'Open detent','Magnetic detents hold the panel against the printed stops.')]
+ (30.3,'Open detent','The two 8° faces meet at a 164° opening. Magnetic detents hold the keypad raised.')]
 def font(name,size):
     return ImageFont.truetype(os.environ.get(name,name+'.ttf'),size)
 mono=font('consolab',19)
@@ -31,7 +31,7 @@ for r in range(820,0,-4):
     d.ellipse((640-r,400-r*.67,640+r,400+r*.67),fill=(11+int(46*k),17+int(55*k),27+int(64*k)))
 accent='#ffb35c'
 d.text((54,33),'SURVEY  /  07     +     TRICORDER',font=mono,fill=accent)
-d.text((1226,33),'MECHANICAL ASSEMBLY    /    REV K',anchor='ra',font=mono,fill='#a1b4c7')
+d.text((1226,33),'MECHANICAL ASSEMBLY    /    REV L',anchor='ra',font=mono,fill='#a1b4c7')
 d.line((54,69,1226,69),fill='#425360',width=1)
 d.line((54,759,1226,759),fill='#43505d',width=4)
 frames=root/'build/frames-depth'
@@ -45,8 +45,25 @@ for sensor in range(3):
 sequence[199:199]=service
 sequence[175:175]=[('0174',14.51)]*36
 sequence[119:119]=[(f'flex{i:02}',9.91) for i in range(36)]
+# Insert full-resolution cutaways without tying annotation timing to frame numbers.
+details={
+ 'populated':('Main carrier   /   component side','Three SOIC expanders share the board with the keys, passives and LED solder lands.'),
+ 'controls':('Door board   /   11 keys','Two PCF8574DW expanders read eleven switches and control two lamps over I²C.'),
+ 'pack':('Battery clearance   /   side section','4.1 mm above the insulation before solder tails. Measure the real joints and flex with a dummy cell.'),
+ 'inertial':('Nine-axis IMU   /   J4','The ICM-20948 breakout sits on two insulating pads over U2 and U6. Shown with proposed lead routing.'),
+ 'looms':('Forward wiring   /   covers off','Route the radar and depth leads clear of the IMU. The camera flex goes to the Sense board.'),
+ 'bridge':('Hinge ribbon   /   J10 to J1','Ground, SDA, SCL and 3.3 V cross the center gap. Leave 44.4 mm free between the board faces.'),
+ 'heel':('Closed base   /   opposing faces','Both stop faces are exposed when folded. Keep the center clear for the ribbon loop.'),
+ 'bevel':('Opening   /   detent pairs','The four recessed magnets approach each other as the two beveled faces rotate together.'),
+ 'rest':('Open profile   /   164°','The keypad rises 16° above flat. Verify the contact faces and working angle with the hinge trial.')}
+before={'0047':['populated','controls','pack','inertial'],'0199':['looms'],'0238':['bridge'],
+        '0336':['heel'],'0352':['bevel'],'0383':['rest']}
+sequence=[item for name,t in sequence for item in
+          [(detail,t) for detail in before.get(name,[]) for _ in range(48)]+[(name,t)]]
+wake=next(i for i,item in enumerate(sequence) if item[0]=='0336')+6
+swap_start=next(i for i,item in enumerate(sequence) if item[0]=='swap0-00')
 assert all((frames/(name+'.png')).is_file() for name,_ in sequence if name not in ('flush','keepers','harness'))
-cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1280x800','-r','12','-i','-', '-i',str(root/'main/boot.wav'),'-af','volume=0.55,adelay=69400:all=1,apad','-t',str(len(sequence)/12),'-c:a','aac','-c:v','libx264','-threads','4','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(root/'build/assembly-new.mp4')]
+cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1280x800','-r','12','-i','-', '-i',str(root/'main/boot.wav'),'-af',f'volume=0.55,adelay={round(wake*1000/12)}:all=1,apad','-t',str(len(sequence)/12),'-c:a','aac','-c:v','libx264','-threads','4','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(root/'build/assembly-new.mp4')]
 proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
 for i,(name,time) in enumerate(sequence):
     n=max(j for j,row in enumerate(stages) if row[0]<=time)
@@ -71,6 +88,24 @@ for i,(name,time) in enumerate(sequence):
         w=draw.textlength(label,font=mono)/2+14
         draw.rounded_rectangle((end-w,top-18,end+w,top+18),radius=5,fill='#101e2c',outline=accent)
         draw.text((end,top),label,font=mono,fill='#fff7e9',anchor='mm')
+    if name in details:
+        heading,note=details[name]
+    if name=='pack':
+        point_label('J10   /   1.2 MM MODEL',329,325,240,173)
+        point_label('CARRIER',738,301,858,173)
+        point_label('0.4 MM INSULATOR',863,361,1030,544)
+        point_label('36 × 60 × 7 MM',471,409,349,568)
+        for yy in (312,359):draw.line((551,yy,577,yy),fill=accent,width=2)
+        draw.line((564,312,564,359),fill=accent,width=2)
+        draw.text((586,335),'4.1 MM',anchor='lm',font=mono,fill=accent)
+    if name=='inertial':
+        point_label('ICM-20948',599,339,392,171)
+        point_label('J4',879,272,1028,170)
+    if name=='bridge':
+        point_label('4-WAY FFC',640,353,385,188)
+    if name=='rest':
+        draw.line([(178,347),(525,447),(928,447)],fill=accent,width=2)
+        draw.text((520,506),'164°',font=title,anchor='mm',fill=accent)
     if name=='keepers':
         heading='Three removable plates'
         note='Each plate uses two recessed M1.6 × 4 screws. Install the brass inserts in the empty fascia first.'
@@ -80,7 +115,7 @@ for i,(name,time) in enumerate(sequence):
     if name.startswith('swap'):
         module=['Radar','Camera','8 × 8 depth sensor'][int(name[4])]
         phase=int(name[-2:])//13
-        returning=(i-367)%96>=54
+        returning=(i-swap_start)%96>=54
         heading=module+'   /   '+('Refit' if returning else 'Removal')
         if phase==3:
             heading=module+'   /   Empty seat'
@@ -128,9 +163,11 @@ for i,(name,time) in enumerate(sequence):
     draw.text((124,664),heading,fill='#fff7e9',font=title)
     draw.text((124,713),note,fill='#c4d5e3',font=caption)
     draw.line((54,759,54+1172*(i+1)/len(sequence),759),fill=accent,width=4)
-    if i==211:frame.save(root/'renders/sensor-stack.png')
-    if i==271:frame.save(root/'renders/keeper-guide.png')
-    if i==307:frame.save(root/'renders/wiring-guide.png')
+    if time==14.51 and sequence[i-1][1]!=time:frame.save(root/'renders/sensor-stack.png')
+    if name=='keepers' and sequence[i-1][0]!=name:frame.save(root/'renders/keeper-guide.png')
+    if name=='harness' and sequence[i-1][0]!=name:frame.save(root/'renders/wiring-guide.png')
+    if name in details and sequence[i-1][0]!=name:
+        frame.save(root/f'renders/detail-{name}.png')
     proc.stdin.write(frame.tobytes())
 proc.stdin.close()
 assert proc.wait()==0

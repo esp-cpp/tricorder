@@ -1,7 +1,11 @@
-"""Print unpowered assembly dummies from the open Rev K blend and KiCad drill map."""
+"""Print unpowered assembly dummies from the Rev L blend and KiCad drill map."""
 import bpy as b
 import csv
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import datum
+datum.restore()
 
 base=Path(__file__).resolve().parent
 out=base/'draft'
@@ -93,7 +97,9 @@ for n,label in [('Protected 1S 2000 mAh','Cell'),('MAX17048','Gauge'),('Display'
                 ('OLED','OLED'),('SHT31','Humidity'),('BH1750','Light'),('ICM20948 J4','Motion'),
                 ('LS1 CDS-15118B-L100','Speaker'),('U4 MAX98357A module','Amplifier'),('SPST','Switch')]:
     obj=scene.objects[n]
-    if n=='OLED':
+    if label=='Motion':
+        mock=box((-6,18.35,7.05),(25.7,17.7,4.6))
+    elif n=='OLED':
         # Local axes give the unrotated display for flat printing.
         mock=box((0,0,2),obj.dimensions)
     else:

@@ -131,6 +131,7 @@ class Head {
 public:
   Trace trace;
   // Raw zone order for checking grid rotation and fine-tuning registration.
+  DepthView &graphics() { return depth; }
   void log_depth() const {
     if (!received)
       return;

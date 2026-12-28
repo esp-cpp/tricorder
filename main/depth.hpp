@@ -1,5 +1,7 @@
 #pragma once
+#include "attitude.hpp"
 #include "render3d.hpp"
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstdio>
@@ -33,6 +35,98 @@ class DepthView {
   }
 
 public:
+  // Reuse the depth surface buffers. The two views are mutually exclusive.
+  template <class Screen> void attitude(Screen &s, Inertial data, bool valid, bool hold) {
+    using namespace espp::render3d;
+    Attitude a(data);
+    if (!valid || !renderer.is_valid()) {
+      s.depth_label(0, 30, 0x97ff, "IMU 3D");
+      s.depth_label(30, 180, 0xfd08, valid ? "NO MEMORY" : "NO 9 AXIS");
+      s.depth_label(210, 30, 0xfcb1, "HDG ---");
+      s.oled("IMU 3D", "NO DATA", "--", "--");
+      return;
+    }
+    char top[24], angles[24], gravity[16], rate[16];
+    if (a.compass)
+      snprintf(top, sizeof top, "%s MAG %03d DEG", hold ? "HOLD" : "EST", a.heading);
+    else
+      snprintf(top, sizeof top, "%s HDG ---", hold ? "HOLD" : "IMU");
+    snprintf(angles, sizeof angles, "P %d  R %d DEG", a.pitch, a.roll);
+    snprintf(gravity, sizeof gravity, "%.2f G", data.accel.norm());
+    snprintf(rate, sizeof rate, "%.0f DPS", data.rate.norm());
+    s.depth_label(0, 30, 0xfcb1, top);
+    size_t nv = 0, ni = 0;
+    auto triangle = [&](Axis p, Axis q, Axis r, uint16_t ink) {
+      for (Axis v : {p, q, r}) {
+        vertices[nv].position = Vector(v.x, v.y, v.z);
+        colors[nv] = ink;
+        indices[ni++] = nv++;
+      }
+    };
+    auto quad = [&](Axis p, Axis q, Axis r, Axis t, uint16_t ink) {
+      triangle(p, q, r, ink);
+      triangle(r, t, p, ink);
+    };
+    // Stationary compass rose. A long red index points to magnetic north.
+    for (int k = 0; k < 24; k++) {
+      float t = k * .26179939f;
+      Axis ray{sinf(t), 0, -cosf(t)}, side{cosf(t), 0, sinf(t)};
+      float w = k % 6 ? .019f : .067f;
+      Axis base = ray * .97f;
+      triangle(base - side * w, base + side * w, ray * (k % 6 ? .87f : .73f),
+               !k && a.compass ? 0xfa28
+               : k % 6         ? 0x5571
+                               : 0xad7d);
+    }
+    auto body = [&](float x, float y, float z) { return a.world({x, y, z}); };
+    Axis p = body(-.32f, -.48f, .08f), q = body(.32f, -.48f, .08f);
+    Axis r = body(.32f, .48f, .08f), t = body(-.32f, .48f, .08f), down = body(0, 0, -.16f);
+    quad(p, q, r, t, 0x526f);
+    quad(p + down, q + down, r + down, t + down, 0x2948);
+    quad(p, q, q + down, p + down, 0x9c9b);
+    quad(q, r, r + down, q + down, 0x8436);
+    quad(r, t, t + down, r + down, 0xd4fc);
+    quad(t, p, p + down, t + down, 0x8436);
+    triangle(body(-.21f, .14f, .09f), body(.21f, .14f, .09f), body(0, .47f, .09f), 0xffff);
+    quad(body(-.21f, -.32f, .09f), body(.21f, -.32f, .09f), body(.21f, .03f, .09f),
+         body(-.21f, .03f, .09f), 0x19ac);
+    auto arrow = [&](Axis origin, Axis v, uint16_t ink) {
+      // Place the two vector origins in front of the instrument so a
+      // negative rate never disappears behind its case.
+      Axis x{.045f, 0, 0}, z{0, 0, .045f};
+      quad(origin - x, origin - z, origin + x, origin + z, ink);
+      float length = v.norm();
+      if (length < .035f)
+        return;
+      Axis d = v.unit(), end = origin + d * std::min(length, .42f);
+      Axis u = d.cross(fabsf(d.y) < .9f ? Axis{0, 1, 0} : Axis{1, 0, 0}).unit();
+      Axis mid = end - d * std::min(.16f, length * .45f);
+      for (Axis side : {u, d.cross(u)}) {
+        Axis w = side * .023f;
+        quad(origin - w, origin + w, mid + w, mid - w, ink);
+        triangle(mid - side * .082f, mid + side * .082f, end, ink);
+      }
+    };
+    arrow(Axis{-.75f, .13f, .92f}, a.world(data.accel) * .37f, 0x07ff);
+    arrow(Axis{.75f, .13f, .92f}, a.world(data.rate) * .006f, 0xfd08);
+    auto camera = Camera::looking(Vector(0, 2.8f, 3.6f), Vector(0, 0, 0));
+    camera.field_of_view = .49f;
+    renderer.begin(camera);
+    renderer.draw(Mesh::of({vertices.data(), nv}, {indices.data(), ni}, {colors.data(), nv}),
+                  Frame{}, {.lit = false, .two_sided = true});
+    s.window(30, 180);
+    for (size_t strip = 0; strip < renderer.strips(); ++strip) {
+      renderer.render(strip, pixels, depths);
+      for (int y = 0; y < 5; ++y)
+        s.line(30 + strip * 5 + y, pixels.data() + 240 * y);
+    }
+    s.depth_label(210, 30, 0x97ff, a.level_ok ? angles : "MOTION / TILT --");
+    s.oled(hold ? "HOLD" : "IMU 3D", gravity, rate,
+           !a.level_ok ? "MOTION"
+           : a.compass ? "MAG EST"
+                       : "CHECK MAG");
+  }
+
   template <class Screen>
   void show(Screen &s, const Ranges &mm, bool hold, const char *state, const char *status) {
     using namespace espp::render3d;

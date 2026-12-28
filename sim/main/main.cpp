@@ -21,6 +21,7 @@ extern "C" void app_main() {
   Preview screen(write);
   using namespace survey;
   static Panel panel;
+  static scan::DepthView depth;
   using scan::Page;
   Page page = Page::Field;
   scan::Trace trace;
@@ -41,6 +42,8 @@ extern "C" void app_main() {
         page = scan::next(page);
       if (key == 'b')
         depth_mode = (depth_mode + 1) % 3;
+      if (key == 'q')
+        page = Page::Attitude;
       if (key == 'j')
         page = Page::Inertial;
       if (key == 'y')
@@ -109,7 +112,17 @@ extern "C" void app_main() {
       memset(static_cast<void *>(oled), 0, sizeof oled);
     } else {
       auto shown = panel.reviewing || panel.alert ? Page::Field : page;
-      if (shown == Page::Inertial) {
+      if (shown == Page::Attitude) {
+        trace = {};
+        float t = reading * .19f;
+        scan::Axis up = scan::Axis{.46f*sinf(t), .42f*cosf(t), 1}.unit();
+        auto right = scan::Axis{0,1,0}.cross(up).unit();
+        auto forward = up.cross(right);
+        auto north = forward*cosf(t)-right*sinf(t);
+        scan::Inertial data{up, {56*cosf(t),36*sinf(t),-28}, north*26-up*38};
+        if (depth_mode == 1) data.field = {125,0,0};
+        depth.attitude(screen, data, depth_mode != 2, frozen);
+      } else if (shown == Page::Inertial) {
         trace = {};
         char gyro[24], mag[24];
         snprintf(gyro, sizeof gyro, "%d -2 5", reading % 30 - 15);
@@ -146,7 +159,7 @@ extern "C" void app_main() {
             camera_ok, frozen, scan::Echo::Offline, status, &overlay);
       } else if (shown == Page::Depth) {
         trace = {};
-        static scan::DepthView depth;
+
         scan::Ranges ranges{};
         for (int i = 0; i < 64; i++) {
           int x = i % 8, y = i / 8, dx = x - 2 - reading % 4, dy = y - 3;

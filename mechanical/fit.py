@@ -1,6 +1,10 @@
 """Crop the production geometry for hinge, catch and sensor trials."""
 import bpy as b
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import datum
+datum.restore()
 folder=Path(__file__).resolve().parent/'fit'
 folder.mkdir(exist_ok=True)
 for name,lo,hi in [

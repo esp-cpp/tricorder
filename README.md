@@ -4,11 +4,17 @@
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Revision L** keeps the XIAO ESP32-S3 Sense and moves the expanders, passives and all 14 switches to the component side as SMD parts. The [board guide](mechanical/Board%20guide.pdf) shows both layouts. The [nine-axis IMU](SENSORS.md#nine-axis-imu) shares the existing J4 bus. [Try it in QEMU](sim/README.md) with **J**.
+**Revision L** keeps the XIAO ESP32-S3 Sense and moves the expanders, passives and all 14 switches to the component side as SMD parts. The [board guide](mechanical/Board%20guide.pdf) shows both layouts. The [nine-axis IMU](SENSORS.md#nine-axis-imu) shares the existing J4 bus. [Try it in QEMU](sim/README.md) with **J** for sensor readings or **Q** for the [3D attitude view](SENSORS.md#3d-attitude-and-heading).
 
 ![Nine-axis test on both simulated displays](renders/imu.png)
 
-The Rev K fascia lets you replace the camera, radar or depth board separately. Each sensor sits in a printed pocket behind a removable two-screw plate. The fascia recesses the XIAO ESP32-S3 Sense camera above USB-C and fits an 8×8 time-of-flight sensor beside it. A 5.8 GHz motion radar sits behind the end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence, camera, depth, overlay and IMU views.
+![3D attitude on the simulated displays](renders/attitude.png)
+
+The new [angled hinge](mechanical/FIT.md#rev-l-hinge-and-magnet-trials) raises the keypad 16° at full opening. Print the housing and shield together as a matched pair.
+
+[![Open side profile](renders/side.png)](renders/assembly.mp4)
+
+The Rev K fascia lets you replace the camera, radar or depth board separately. Each sensor sits in a printed pocket behind a removable two-screw plate. The fascia recesses the XIAO ESP32-S3 Sense camera above USB-C and fits an 8×8 time-of-flight sensor beside it. A 5.8 GHz motion radar sits behind the end wall. Aim the top edge at a target and press MODE to cycle through field, spectrum, presence, camera, depth, overlay, IMU and 3D attitude views.
 
 [![Recessed camera and intact crown](renders/flush.png)](SENSORS.md)
 
@@ -16,7 +22,7 @@ The Rev K fascia lets you replace the camera, radar or depth board separately. E
 
 [Camera and display wiring](POWER.md) · [Printable diagrams](electrical/power/wiring.pdf) · [P4 touch prototype](POWER.md#proposed-p4-bench-instrument)
 
-Watch the [Rev K assembly video for the forward sensors (older boards and accelerometer)](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
+Watch the [Rev L assembly video with board, battery and hinge close-ups](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
 
 [![Firmware field page and OLED capture](renders/screens.png)](renders/screens.html)
 
@@ -38,7 +44,7 @@ The Rev L electronics wake on opening and play the [opening chirp](main/boot.wav
 
 A MAX98357A drives an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
 
-**Use the Rev L main and door boards with the Rev K fascia and three Rev K keepers plus the Rev I audio cradle on the existing Rev G housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
+**Use the Rev L main and door boards with the Rev K fascia and three Rev K keepers plus the Rev I audio cradle on the matching Rev L housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
 
 The instrument has eleven physical controls on the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
 
@@ -115,6 +121,8 @@ kicad-cli sch erc --exit-code-violations electrical/Door/Tricorder.kicad_sch
 kicad-cli pcb drc --schematic-parity --exit-code-violations electrical/Door/Tricorder.kicad_pcb
 kicad-cli sch erc --exit-code-violations electrical/Tricorder.kicad_sch
 kicad-cli pcb drc --schematic-parity --exit-code-violations electrical/Tricorder.kicad_pcb
+clang++ -std=c++20 -Wall -Werror tests/attitude.cpp -o build/attitude
+./build/attitude
 clang++ -std=c++20 -Wall -Werror tests/registration.cpp -o build/registration
 ./build/registration
 python tests/calibrate.py

@@ -4,7 +4,7 @@
 
 ![Board diagram](board-guide.png)
 
-Use the Rev L carrier and Rev L door in the Rev K enclosure. These are the **two custom boards**. The XIAO Sense kit includes the processor module, Sense expansion board, camera and antenna. Add two displays, the five sensor breakouts (temperature/humidity, light, nine-axis IMU, radar and ToF), an audio amplifier and a fuel gauge. The Hall switch, speaker, cell, switch, lamps and keys are individual parts. No P4 hardware is needed.
+Use the Rev L carrier and Rev L door in the Rev L housing and shield with Rev K fascia. These are the **two custom boards**. The XIAO Sense kit includes the processor module, Sense expansion board, camera and antenna. Add two displays, the five sensor breakouts (temperature/humidity, light, nine-axis IMU, radar and ToF), an audio amplifier and a fuel gauge. The Hall switch, speaker, cell, switch, lamps and keys are individual parts. No P4 hardware is needed.
 
 ## What to print
 
@@ -34,7 +34,7 @@ The interior pieces deliberately replace electronics with **rigid, unpowered sta
 
 ## What the digital tests cover
 
-The dry-fit check reimports the twelve STLs. It compares their surfaces to one another, selected modeled components, head leads, camera ribbon and shell surfaces. It offsets the shell mesh inward 0.035 mm along vertex normals for the interference screen to tolerate designed surface contacts. It tests the free ribbon between its attachment points at 1° steps against the two mock PCBs and the main lamp bodies. This does not validate printed tolerances, assembly access, cable fatigue, electronics or every wire. Only the two head looms, camera allowance and door ribbon have modeled paths. The other routes in the guide are proposals for the physical mock-up.
+The dry-fit check reimports the twelve STLs. It compares their surfaces to one another, selected modeled components, head leads, camera ribbon and shell surfaces. It offsets the shell mesh inward 0.035 mm along vertex normals for the interference screen to tolerate designed surface contacts. It tests the free ribbon between its attachment points at 1° steps over 164° of travel against the two mock PCBs and the main lamp bodies. This does not validate printed tolerances, assembly access, cable fatigue, electronics or every wire. Only the two head looms, camera allowance and door ribbon have modeled paths. The other routes in the guide are proposals for the physical mock-up.
 
 For contributors, run from the repository root after generating the production parts and fit sections. Use KiCad Python for the first command, Blender 5.3 for geometry, and Python with ReportLab and PyMuPDF for the PDF.
 

@@ -2,8 +2,10 @@
 import bpy as b, sys, math
 from mathutils import Matrix, Vector
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import datum
+datum.restore()
 root=Path(__file__).resolve().parents[1]
-sys.path.insert(0,str(root/'mechanical'))
 import flex
 s=b.context.scene
 cam=s.camera
@@ -31,7 +33,7 @@ def stage(o):
     if n=='Housing':return 0
     if n=='Door back' or n.startswith('Rear screw'):return 0
     if n.startswith(('Protected','Pack','MAX17048','JST','Battery','SPST','FPC antenna')):return 1
-    if n.startswith(('Carrier','Door PCB','Door SW','Tact','PCF','XIAO','USB C','B3F','ICM20948','IMU isolator','M2.5 board')):return 2
+    if n.startswith(('SMD ','J10 tail','Carrier','Door PCB','Door SW','Tact','PCF','XIAO','USB C','B3F','ICM20948','IMU isolator','M2.5 board')):return 2
     if n.startswith(('Barrel',)):return 5
     if n.startswith(('Fascia','Flip shield','Inlay','Drive','M2.5','Closure','Detent door','M1 ')) or o.type=='FONT':return 4
     if n.startswith('Detent body'):return 0
@@ -46,17 +48,20 @@ for frame in range(first,last+1):
     path=out/f'{frame:04}.png'
     if path.exists() and path.stat().st_mtime > max(Path(__file__).stat().st_mtime,Path(b.data.filepath).stat().st_mtime):continue
     def ramp(a,d):return ease((t-a)/d)
-    angle=round(180*(ramp(10.6,2.4)-ramp(14.0,2.5)))
+    angle=16+round(164*(ramp(10.6,2.4)-ramp(14.0,2.5)))
     motion=pivot @ Matrix.Rotation(math.radians(-angle),4,'X') @ pivot.inverted()
     for o,base in objects.items():
         x,y,z=base.translation
-        door=o.name=='Flip shield' or y < -66
+        door='flat_matrix' in o
         phase=stage(o)
         o.hide_render=False
         offset=Vector((0,0,0))
         name=o.name
         # Keep the camera and its flexible tail together as one subassembly.
-        if name.startswith(('Camera screw','Radar screw','ToF screw')):
+        if name.startswith(('ICM20948','IMU isolator','J4 wire','IMU detail')):
+            o.hide_render=t<3.4
+            offset.z=32*(1-ramp(3.4,.6))
+        elif name.startswith(('Camera screw','Radar screw','ToF screw')):
             o.hide_render=clock<16.15
             offset.y=-15*(1-ease((clock-16.15)/.9))
         elif name.startswith(('Radar insert','ToF insert','Camera insert')):

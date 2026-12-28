@@ -1,12 +1,14 @@
 """Check the actual trial meshes in the saved open assembly."""
-import sys
 from pathlib import Path
+import sys
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import datum
+datum.restore()
 import bpy as b
 from mathutils import Matrix
 from mathutils.bvhtree import BVHTree
 
 root=Path(__file__).parent
-sys.path.insert(0,str(root))
 import flex
 
 def tree(o):
@@ -41,7 +43,7 @@ for name,p in parts.items():
 # Trim only the two termination points at which the ribbon touches copper.
 fixed=[(o.name,tree(o)) for o in b.context.scene.objects
        if o.type=='MESH' and o.name.startswith(('LED','Diffuser')) and o.location.y>-60]
-for angle in range(181):
+for angle in range(16,181):
     path=flex.run(angle)[1:-1]
     for name in ('Main','Door'):
         local=path if name=='Main' else [flex.turn(z,-angle) for z in path]
@@ -51,4 +53,4 @@ for angle in range(181):
         if name=='Main':
             for ref,t in fixed:
                 assert not t.overlap(strip),(ref,angle)
-print('Passed dry assembly envelopes, sensor looms and 181 flex poses')
+print('Passed dry assembly envelopes, sensor looms and 165 flex poses')

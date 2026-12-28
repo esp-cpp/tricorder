@@ -1,8 +1,8 @@
 #pragma once
 #include <stdint.h>
 namespace scan {
-enum class Page { Field, Spectrum, Presence, Camera, Depth, Overlay, Inertial };
-inline Page next(Page p) { return Page((int(p) + 1) % 7); }
+enum class Page { Field, Spectrum, Presence, Camera, Depth, Overlay, Inertial, Attitude };
+inline Page next(Page p) { return Page((int(p) + 1) % 8); }
 enum class Echo { Offline, Warming, Clear, Motion };
 inline const char *echo_text(Echo e) {
   switch (e) {
