@@ -49,3 +49,27 @@ Fit C5 (47 µF) and C6 (100 nF) across the supply, pad 1 positive. LS1 is a [CDS
 Replace [main/playback.wav](../main/playback.wav) with a short uncompressed 24 kHz mono signed 16-bit little-endian PCM WAV, then rebuild and flash. Allow 48 kB per second plus the header within the 6 MiB app partition. Check the final image size. All seven clips must parse or audio startup logs “Audio unavailable”.
 
 The [renderer](render.py) uses Python's standard library. Run `python audio/render.py` from the repository root to regenerate the six effects and preview. Copy the preview to main/playback.wav to restore the demo. The [PCM reader](../main/wave.hpp) feeds both stereo slots identically to [espp::Audio](https://esp-cpp.github.io/espp/audio/audio_example.html) from a separate task.
+
+## Local effects pack
+
+The default build embeds the original effects. To use another set without changing tracked WAV files, point the ESP-IDF build at an absolute directory containing one or more replacement files. Missing files fall back to the defaults. Use 24 kHz mono 16-bit PCM. Only use material you have permission to use and check redistribution permissions before sharing a firmware image.
+
+[import_effects.py](import_effects.py) converts local MP3 effects with FFmpeg, levels peaks to about −6 dBFS and writes a listening preview plus six WAVs under the ignored `build/effects` directory. It uses the filenames listed in the [TrekCore effects index](https://www.trekcore.com/audio/). No downloaded effects are included in this repository.
+
+| Source | Local WAV | Trigger |
+|---|---|---|
+| tng_tricorder_open.mp3 | boot.wav | Open shield |
+| tng_tricorder6.mp3 | save.wav | INPUT |
+| tng_tricorder5.mp3 | back.wav | ERASE, RVS or RF off |
+| tng_tricorder9.mp3 | alarm.wav | EMRG on |
+| tng_tricorder8.mp3 | scan.wav | Completed Wi-Fi scan when enabled and idle |
+| tng_tricorder2.mp3 | playback.wav | ACPT + TRICRDR |
+
+From an activated ESP-IDF PowerShell in the project root, with FFmpeg on PATH and the six MP3s in `build/trekcore`, run
+
+~~~powershell
+python audio/import_effects.py build/trekcore
+idf.py -B build/device -D "TRICORDER_AUDIO_DIR=$PWD/build/effects" build
+~~~
+
+Listen to `build/effects/preview.wav` in table order. The short original tick remains in use. To restore all default effects in this build directory, run `idf.py -B build/device -D "TRICORDER_AUDIO_DIR=" build`. The override persists in that directory's CMake cache until cleared.
