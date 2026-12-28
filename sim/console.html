@@ -56,7 +56,7 @@ details{line-height:1.55;color:#d2d2df}summary{cursor:pointer}
 const el=id=>document.getElementById(id);
 function keys(group,names,codes){names.split(' ').forEach((name,i)=>{let b=document.createElement('button');b.dataset.key=codes[i];b.innerHTML=name+'<kbd>'+codes[i].toUpperCase()+'</kbd>';el(group).append(b)})}
 keys('main','MODE HOLD RF','mhw');keys('door','ACPT INTRSHP EMRG POOL TRICRDR','asxpt');keys('bank','FWD INPUT RVS ERASE I E','fnrkie');
-keys('views','RADAR CAMERA DEPTH OVERLAY','dcvy');keys('inputs','MOTION RADAR CAMERA TOF','goub');
+keys('views','RADAR CAMERA DEPTH OVERLAY IMU','dcvyj');keys('inputs','MOTION RADAR CAMERA TOF','goub');
 let queue=Promise.resolve(),accept=false,auto=false,busy=0,last={};
 const buttons=[...document.querySelectorAll('[data-key]')], button=k=>buttons.find(b=>b.dataset.key===k);
 async function refresh(k){
@@ -71,7 +71,7 @@ async function refresh(k){
  el('lower').textContent=s.stream?s.csv:'';
  el('state').replaceChildren();
  for(const [name,active] of [['POWER',1],['HOLD',s.hold],['RF',s.rf],['RECALL',s.review],['ALERT',s.alert]]){let l=document.createElement('span');l.innerHTML='<i></i>'+name;if(active&&!s.closed)l.className='on';el('state').append(l)}
- for(const [key,val] of Object.entries({h:s.hold,m:s.alt===1,d:s.alt===2,b:s.depth_mode===0,y:s.alt===5,v:s.alt===4,c:s.alt===3,g:s.motion,o:s.radar,u:s.camera,w:s.rf,s:s.stream,x:s.alert,p:s.review}))button(key).setAttribute('aria-pressed',!!val&&!s.closed);
+ for(const [key,val] of Object.entries({h:s.hold,m:s.alt===1,d:s.alt===2,b:s.depth_mode===0,j:s.alt===6,y:s.alt===5,v:s.alt===4,c:s.alt===3,g:s.motion,o:s.radar,u:s.camera,w:s.rf,s:s.stream,x:s.alert,p:s.review}))button(key).setAttribute('aria-pressed',!!val&&!s.closed);
 }
 function send(k){busy++;queue=queue.then(()=>refresh(k)).catch(()=>el('connection').textContent='Connection lost · restart simulator').finally(()=>busy--)}
 function press(k,shift=false){if(button(k))send((accept||shift)&&'frpt'.includes(k)?k.toUpperCase():k)}

@@ -18,3 +18,7 @@ dependencies:
     override_path: ../vendor/espp/components/dispatcher
   espp/stream_frame:
     override_path: ../vendor/espp/components/stream_frame
+  espp/icm20948:
+    override_path: ../vendor/espp/components/icm20948
+  espp/utils:
+    override_path: ../vendor/espp/components/utils

@@ -56,7 +56,7 @@ for name,ref,face in [('Main','Carrier',1.6),('Door','Door PCB',8.5)]:
     for p in pads:
         if p['board']!=name:continue
         r=p['ref']
-        if r!='Mount' and not (r.startswith(('J','D','LS')) or r in ('U4','U5')):continue
+        if r!='Mount' and not (r.startswith(('J','LS')) or r in ('U4','U5')):continue
         if r in ('J12','J13'):continue
         x,y=lo[0]+float(p['right_mm']),hi[1]-float(p['down_mm'])
         d=2.8 if r=='Mount' else 1.3
@@ -67,7 +67,7 @@ for name,ref,face in [('Main','Carrier',1.6),('Door','Door PCB',8.5)]:
     b.ops.object.join()
     op(board,tools[0],'DIFFERENCE')
     # Use rigid actuator tops at rest. Fill the header gaps under the stack.
-    bodies=parts('PCF main','U6 PCF','B3F-1000') if main else parts('PCF door','Door SW')
+    bodies=parts('PCF main','U6 PCF','B3FS-1000P') if main else parts('PCF door','Door SW')
     for o in bodies:
         op(board,block(o,face))
     buttons=[o for o in parts('Tact') if (o.location.y>-60)==main]
@@ -90,7 +90,7 @@ for name,ref,face in [('Main','Carrier',1.6),('Door','Door PCB',8.5)]:
     export(board,name+' mock')
 
 for n,label in [('Protected 1S 2000 mAh','Cell'),('MAX17048','Gauge'),('Display','TFT'),
-                ('OLED','OLED'),('SHT31','Humidity'),('BH1750','Light'),('LIS3DH','Motion'),
+                ('OLED','OLED'),('SHT31','Humidity'),('BH1750','Light'),('ICM20948 J4','Motion'),
                 ('LS1 CDS-15118B-L100','Speaker'),('U4 MAX98357A module','Amplifier'),('SPST','Switch')]:
     obj=scene.objects[n]
     if n=='OLED':
@@ -101,7 +101,7 @@ for n,label in [('Protected 1S 2000 mAh','Cell'),('MAX17048','Gauge'),('Display'
     if n=='MAX17048':
         for jack in parts('JST PH'):
             op(mock,block(jack,-9.9))
-    if n in ('SHT31','BH1750','LIS3DH','U4 MAX98357A module'):
+    if n in ('SHT31','BH1750','U4 MAX98357A module'):
         z=bounds(obj)[1][2]
         top=scene.objects['MAX98357A'] if n.startswith('U4') else min(parts('Sensor'),key=lambda o:(o.location-obj.location).length)
         op(mock,block(top,z))

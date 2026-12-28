@@ -20,7 +20,7 @@ Opening the shield plays boot.wav once unless muted. Folding it interrupts playb
 
 ![Exploded view of the breakout, cradle and speaker](../renders/audio.png)
 
-**Use only the Rev I main carrier with this firmware.** MODE, HOLD and RF ground U3 P4, P5 and P6 respectively. On Rev D those switches would ground active I²S outputs. The door and its four-wire flex are unchanged.
+**Use the Rev L or Rev I main carrier with this firmware.** MODE, HOLD and RF ground U3 P4, P5 and P6 respectively. On Rev D those switches would ground active I²S outputs. The door and its four-wire flex are unchanged.
 
 U4 is a wiring harness for the [Adafruit 3006 MAX98357A](https://www.adafruit.com/product/3006). Solder short insulated leads directly to the module without headers or a screw terminal. Match labels using the [breakout pin guide](https://learn.adafruit.com/adafruit-max98357-i2s-class-d-mono-amp/pinouts). The carrier has seven logic and power pads plus two separate output pads.
 

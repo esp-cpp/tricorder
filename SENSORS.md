@@ -64,7 +64,7 @@ J12 takes the five-way radar plug. Match signals to the radar markings before ap
 | 4 | SCL | GPIO6, bus 0 |
 | 5 | RAD_OUT | Active high via R18 (1 kΩ) to U6 P0 |
 
-U6 is a PCF8574N at 0x22. C8 and C9 are 100 nF bypass capacitors. [espp::At581x](https://github.com/esp-cpp/espp/tree/v1.6.0/components/at581x) configures the radar at 0x28. Confirm both addresses, OUT polarity and idle level. A broken OUT lead can look like continuous motion because P0 is weakly pulled high. Check detection with the scanner stationary, then move the scanner in an empty room to characterize false alarms. Motion alone cannot identify people or reliably detect a still occupant.
+U6 is a PCF8574DW at 0x22. C8 and C9 are 100 nF bypass capacitors. [espp::At581x](https://github.com/esp-cpp/espp/tree/v1.6.0/components/at581x) configures the radar at 0x28. Confirm both addresses, OUT polarity and idle level. A broken OUT lead can look like continuous motion because P0 is weakly pulled high. Check detection with the scanner stationary, then move the scanner in an empty room to characterize false alarms. Motion alone cannot identify people or reliably detect a still occupant.
 
 J13 serves only the depth board. Connect **1 GND, 2 VIN (3.3 V), 3 SDA, 4 SCL** by signal name to the Pololu carrier. Leave the other breakout pins unconnected. Check the combined pull-ups on the shared 100 kHz bus and verify the new 7-bit address 0x29 alongside the radar at 0x28. Confirm the supply rail under load before using battery power.
 
@@ -103,3 +103,13 @@ MODE or TRICRDR cycles field → spectrum → presence → camera → depth → 
 
 ![Radar view](renders/radar.png)
 ![Camera view](renders/camera.png)
+
+## Nine-axis IMU
+
+Rev L uses the [Adafruit 4554](https://www.adafruit.com/product/4554) ICM-20948 module. The breakout handles the sensor's logic levels. Leave [AD0 at its default](https://learn.adafruit.com/adafruit-tdk-invensense-icm-20948-9-dof-imu/pinouts) for 0x69. Wire J4 pins 1–4 to GND, VIN (3.3 V), SDA and SCL with short insulated leads. Do this before fitting the board over the expanders. Avoid headers and plug housings in this space.
+
+With USB up, center the 25.7 × 17.7 × 4.6 mm envelope at (−6, 18.35, 7.05) mm in the shell, long edge parallel to the hinge. Place two 5 × 3 × 0.5 mm removable insulating adhesive pads on the flat tops of U2 and U6 at Y = 13.25. Route leads to the right. Check the solder joints underneath, clearance to J13 and freedom from rocking before securing. Record the module axis markings.
+
+Press MODE past overlay. [Motion](main/motion.hpp) uses ESPP to read XYZ acceleration (mg), angular rate (degrees/s) and magnetic field (µT) in sensor axes. Allow a refresh after startup. Streaming adds IMU rows with three space-separated triples. Stored survey records retain acceleration only. An older LIS3DH at 0x18 still provides acceleration only.
+
+Check approximately 1000 mg total at rest, near-zero stationary rate and a response on each axis as you turn the unit. Compare the field outside the shell, installed with the lid open, and during speaker playback. The latch magnets, Hall magnet and speaker can bias or saturate the reading. These are uncalibrated field values. Do not use them for heading. Check sleep current after closing and fresh readings after reopening.

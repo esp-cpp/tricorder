@@ -14,7 +14,7 @@ Wire J5 and J1 by **signal name** to the selected modules. A generic ST7789 modu
 
 The S3 now remembers the last eight successfully transmitted SSD1306 pages. Identical frames issue zero OLED transfers, saving at least 92.9 ms of data clocks per unchanged redraw. Each changed page explicitly selects its own window. Failed pages retry and wake invalidates the cache. A full refresh costs a little more than before. TFT transfer alone still needs 57.6 ms at 16 MHz, before JPEG decode, command overhead and scheduling. This is a bus calculation, not a measured frame rate.
 
-## Existing Rev I power
+## Rev L power (same harness as Rev I)
 
 [![Battery, gauge, master switch and rail](electrical/power/page-2.png)](electrical/power/wiring.pdf)
 
@@ -35,7 +35,7 @@ Use the **[Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3](https://docs.waveshare.com/ES
 
 With all power removed, use an unpopulated U1 footprint or remove the XIAO completely. Omit carrier J5, J6, J7–9, J11, U4 and LS1 connections. J10 still goes straight through to door J1. Keep U5, J1–4, J12, J13, expanders and indicators. U3 P7 is unused. Verify combined pull-ups before fitting R1/R2. Use short insulated leads and strain relief. Confirm pin numbering from the actual connector side, especially the 2×20 header. Wire colors are suggestions. Verify continuity and absence of shorts with power off.
 
-| P4 J3 pin | Function | Empty Rev I U1 pad |
+| P4 J3 pin | Function | Empty Rev L U1 pad |
 |---:|---|---:|
 | 2 | Switched 3V3 | 12 |
 | 5 | Ground | 13 |
@@ -67,7 +67,7 @@ Record board revision, firmware versions, ambient temperature, input limit, rail
 
 1. Inspect cold continuity, power-to-ground resistance and header orientation. Check the empty harness against the CSV. Test the bare host on current-limited USB power.
 2. Check J3.2 with the P4 on and off, then add carrier logic, Hall and OLED. Verify 0x20–22, 0x24–25 and 0x3C. Check GPIO5 in both lid positions.
-3. Add J2–4 on the carrier, radar and depth one at a time with power removed between changes. Check 0x44, 0x23, 0x18, 0x28 and 0x29. Scope SDA/SCL at both ends while moving the door. Check for stuck lines, missed presses and excessive pull-up current.
+3. Add J2–4 on the carrier, radar and depth one at a time with power removed between changes. Check 0x44, 0x23, 0x69 (legacy LIS3DH 0x18), 0x28 and 0x29. Measure the 4554 in operation and sleep. The shared 10/20 mA sensor estimate includes the IMU provisionally. Scope SDA/SCL at both ends while moving the door. Check for stuck lines, missed presses and excessive pull-up current.
 4. Run maximum intended backlight, camera, cold ToF upload, overlay, radio and audio together. Scope 5 V, J3.2 and J13.2. Verify each load stays within its specified voltage and temperature limits. Check shutdown during capture and sensor faults. Retest on a rated battery simulator before a cell.
 5. Only after confirming the charger, connector, protection and cell ratings, test battery operation, USB insertion/removal, charge termination and closed current. A source-only bench supply must not absorb charging current. Use suitable source/sink equipment for simulated charging.
 

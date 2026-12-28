@@ -7,6 +7,7 @@
 #include "lid.hpp"
 #include "logger.hpp"
 #include "measurements.hpp"
+#include "motion.hpp"
 #include "nvs_flash.h"
 #include "panels.hpp"
 #include "sound.hpp"
@@ -28,18 +29,15 @@ std::mutex survey_io, radio_io;
 bool started = false; // protected by radio_io
 
 void standby(espp::I2c &bus) {
-  uint8_t dark = 0xff, mute = 0x7f, off = 0, stop[] = {0x20, 0};
+  uint8_t dark = 0xff, mute = 0x7f, off = 0;
   bus.write(0x21, &mute, 1);
   bus.write(0x20, &dark, 1);
   bus.write(0x25, &dark, 1);
   bus.write(0x23, &off, 1);
-  bus.write(0x18, stop, sizeof stop);
 }
 void measure(espp::I2c &bus) {
-  uint8_t continuous = 0x10, rate[] = {0x20, 0x47}, resolution[] = {0x23, 0x88};
+  uint8_t continuous = 0x10;
   bus.write(0x23, &continuous, 1);
-  bus.write(0x18, rate, sizeof rate);
-  bus.write(0x18, resolution, sizeof resolution);
 }
 void wait_open(Lid &lid) {
   ESP_ERROR_CHECK(gpio_wakeup_enable(hall, GPIO_INTR_HIGH_LEVEL));
@@ -64,7 +62,7 @@ void opening(espp::I2c &bus) {
   bus.write(0x21, &crown, 1);
   fx::cue(fx::Boot);
 }
-void fold(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Lid &lid) {
+void fold(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &motion, Lid &lid) {
   sleeping = true;
   fx::suspended = true;
   {
@@ -76,6 +74,7 @@ void fold(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Lid &lid) {
     }
   }
   std::lock_guard survey_lock(survey_io);
+  motion.stop();
   head.stop();
   standby(bus);
   panels.sleep();
@@ -85,7 +84,7 @@ void fold(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Lid &lid) {
   measure(bus);
   sleeping = false;
 }
-void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head) {
+void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &motion) {
   Lid lid;
   Key remote[Count];
   unsigned tick = 0;
@@ -95,7 +94,7 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head) {
   bool main_connected = false;
   while (true) {
     if (lid.update(gpio_get_level(hall)) && lid.closed) {
-      fold(bus, panels, head, lid);
+      fold(bus, panels, head, motion, lid);
       tick = 0; // refresh every lamp latch and key expander after standby
       continue;
     }
@@ -222,6 +221,7 @@ extern "C" void app_main() {
   ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT));
   static scan::Panels panels(bus);
   static scan::Head head(bus);
+  static Motion motion(bus);
   head.stop();
   gpio_config_t input{};
   input.pin_bit_mask = 1ULL << hall;
@@ -263,7 +263,7 @@ extern "C" void app_main() {
            return false;
          }
          char rf[20] = "-- DBM", battery[20] = "BAT --", voltage[20] = "-- V";
-         uint8_t trigger[] = {0x24, 0}, data[6]{}, axes[] = {0xa8};
+         uint8_t trigger[] = {0x24, 0}, data[6]{};
          uint8_t vreg = 2, sreg = 4;
          if (bus.write(0x36, &vreg, 1) && bus.read(0x36, data, 2)) {
            snprintf(voltage, sizeof voltage, "%.2f V", volts(data));
@@ -288,8 +288,8 @@ extern "C" void app_main() {
            }
            if (bus.read(0x23, data, 2))
              snprintf(lux, sizeof lux, "%.0f LX", light(data));
-           if (bus.write(0x18, axes, 1) && bus.read(0x18, data, 6))
-             snprintf(xyz, sizeof xyz, "%d %d %d", mg(data), mg(data + 2), mg(data + 4));
+           motion.sample();
+           strcpy(xyz, motion.accel);
          }
          if (!enabled.load())
            strcpy(rf, "RF OFF");
@@ -321,6 +321,11 @@ extern "C" void app_main() {
          if (shown == scan::Page::Field || shown == scan::Page::Spectrum)
            panels.draw(view.temp, view.humidity, view.light, view.axes, view.rf, battery, voltage,
                        frozen, shown == scan::Page::Spectrum, status, review, alert);
+         if (shown == scan::Page::Inertial) {
+           panels.inertial(xyz, motion.gyro, motion.mag, motion.valid, frozen, status);
+           if (stream && motion.valid)
+             printf("IMU,%s,%s,%s\n", xyz, motion.gyro, motion.mag);
+         }
          if (stream && (shown == scan::Page::Overlay || shown == scan::Page::Depth))
            head.log_depth();
          if (stream)
@@ -357,5 +362,5 @@ extern "C" void app_main() {
     log.error("Survey task failed");
     return;
   }
-  buttons(bus, panels, head);
+  buttons(bus, panels, head, motion);
 }

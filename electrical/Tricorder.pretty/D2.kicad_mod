@@ -6,7 +6,7 @@
 	(property "Reference" "D2"
 		(at 1.4605 1.142999 90)
 		(layer "F.SilkS")
-		(uuid "50b3b14c-1019-41ec-abca-3b7e31088736")
+		(uuid "9bc32817-d9a1-4e9b-93a6-a753f609ca7a")
 		(effects
 			(font
 				(size 0.82 0.82)
@@ -18,7 +18,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "0327e2bf-7b5e-49bf-9e16-5a1205104b98")
+		(uuid "8eeab5d4-0bc6-4191-8a5e-a3d1680592f6")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -29,7 +29,7 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "6a437d52-6022-4229-8e03-e1f74bc6ed33")
+		(uuid "a4fa2c92-487a-4a55-a156-58981f4e9a51")
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -40,31 +40,28 @@
 		(at 0 0 0)
 		(layer "F.Fab")
 		(hide yes)
-		(uuid "45631382-8fca-4597-8fac-1f725b05df72")
+		(uuid "592d5e86-1b24-4e01-86be-a7321d172eac")
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
 		)
 	)
+	(attr smd)
 	(duplicate_pad_numbers_are_jumpers no)
-	(pad "1" thru_hole roundrect
+	(pad "1" smd rect
 		(at 0 0)
 		(size 1.65 1.65)
-		(drill 1.05)
-		(layers "*.Cu" "*.Mask")
-		(remove_unused_layers no)
-		(roundrect_rratio 0.32)
+		(layers "F.Cu" "F.Mask")
 		(thermal_bridge_angle 45)
-		(uuid "0a4e453b-a37a-439c-8259-25b3ce405071")
+		(uuid "044ad0cf-905c-4c29-ac3d-2539558ad5f0")
 	)
-	(pad "2" thru_hole circle
+	(pad "2" smd rect
 		(at 0 2.54)
 		(size 1.65 1.65)
-		(drill 1.05)
-		(layers "*.Cu" "*.Mask")
-		(remove_unused_layers no)
-		(uuid "3d0d52b9-9b46-49c6-8d49-fa58837328b5")
+		(layers "F.Cu" "F.Mask")
+		(thermal_bridge_angle 45)
+		(uuid "360e1cde-6156-4d5d-aa84-aa6f3b83078c")
 	)
 	(embedded_fonts no)
 )

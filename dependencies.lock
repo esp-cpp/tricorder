@@ -143,6 +143,20 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.6.0
+  espp/icm20948:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/base_peripheral
+      version: '>=1.0'
+    - name: espp/math
+      version: '>=1.0'
+    - name: espp/utils
+      version: '>=1.0'
+    source:
+      path: vendor/espp/components/icm20948
+      type: local
+    version: '*'
   espp/logger:
     component_hash: b81f54cade5a964a87f2dbfbf945918e2f1e418d5cbbc42abb44e7a4664b749a
     dependencies:
@@ -201,6 +215,14 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.6.0
+  espp/utils:
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    source:
+      path: vendor/espp/components/utils
+      type: local
+    version: '*'
   espp/vl53l:
     dependencies:
     - name: idf
@@ -251,14 +273,16 @@ direct_dependencies:
 - espp/collision
 - espp/dispatcher
 - espp/i2c
+- espp/icm20948
 - espp/logger
 - espp/math
 - espp/render3d
 - espp/stream_frame
 - espp/task
+- espp/utils
 - espp/vl53l
 - espressif/esp32-camera
 - idf
-manifest_hash: 022cb5260e98e8d238bbb7d1d25b10d18aed5c7a13f0d119ba8924dcbacfe048
+manifest_hash: e39dd86eec03507dee9329f4761d9c1b20783ac01a795460c6c1749b2363cc5e
 target: esp32s3
 version: 3.0.0

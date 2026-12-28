@@ -31,7 +31,7 @@ def stage(o):
     if n=='Housing':return 0
     if n=='Door back' or n.startswith('Rear screw'):return 0
     if n.startswith(('Protected','Pack','MAX17048','JST','Battery','SPST','FPC antenna')):return 1
-    if n.startswith(('Carrier','Door PCB','Door SW','Tact','PCF','XIAO','USB C','B3F','M2.5 board')):return 2
+    if n.startswith(('Carrier','Door PCB','Door SW','Tact','PCF','XIAO','USB C','B3F','ICM20948','IMU isolator','M2.5 board')):return 2
     if n.startswith(('Barrel',)):return 5
     if n.startswith(('Fascia','Flip shield','Inlay','Drive','M2.5','Closure','Detent door','M1 ')) or o.type=='FONT':return 4
     if n.startswith('Detent body'):return 0

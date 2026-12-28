@@ -140,7 +140,7 @@ head=[bezel,
       box('Sense mezzanine',(0,52.8,8.9),(17.8,20,1.4),green,.25),
       box('Sense connector',(0,49,6.05),(13,4.5,2.6),black,.2),
       box('Camera FPC socket',(0,55.5,10.45),(15,3,1.6),cream,.18),
-      box('U6 PCF8574N',(0,10.16,4.05),(9.6,20,4.9),black,.35)]
+      box('U6 PCF8574DW',(0,10.16,2.935),(10.65,10.3,2.63),black,.35)]
 # Bend envelope, with lateral fan-out under the amplifier tray. Endpoints
 # are fit datums until the supplied Sense flex and connector are measured.
 verts=[]
@@ -348,8 +348,8 @@ for i,(x,y,t) in enumerate(locations):
     remote.append(cap)
     box('Door SW'+str(i+1),(x,y,10.25),(6,6,3.5),black,.2)
     cyl('Tact',(x,y,12.4),1.75,.8,metal)
-for x in (-16.51,16.51):box('PCF door',(x,-101.75,10.95),(20,9.6,4.9),black,.35)
-for x in (-16.51,15.24):box('PCF main',(x,10.16,4.05),(9.6,20,4.9),black,.35)
+for x in (-16.51,16.51):box('PCF door',(x,-101.75,9.825),(10.3,10.65,2.65),black,.35)
+for x in (-16.51,15.24):box('PCF main',(x,10.16,2.935),(10.65,10.3,2.63),black,.35)
 # Prewired chip LEDs behind flush translucent inserts. Coordinates on the local face.
 def port(part,x,y,z,w,h,angle=0):
     boolean(part,bank(rounded('Lamp',x,0,0,w,h,10,.65,black),y,z,angle))
@@ -402,16 +402,21 @@ for i,x in enumerate((-20.32,0,20.32)):
     boolean(cap,rounded('Retainer',x,y,11.35,17.6,12.5,1.3,2,face),'UNION')
     boolean(cap,cyl('Stem',(x,y,8.55),2.35,5.1),'UNION')
     keys.append(cap)
-    box('B3F-1000',(x,y,3.35),(6,6,3.5),black,.25)
+    box('B3FS-1000P',(x,y,3.35),(6,6,3.5),black,.25)
     cyl('Tact',(x,y,5.5),1.75,.8,metal)
 for o in (shell,deck,leaf,keys[0],lid,remote[0],cassette,*keepers):export(o)
 
 box('XIAO',(0,53.34,3.9),(17.8,21,1.6),black,.3)
 box('USB C',(0,61.5,6.3),(9,8,3.2),metal,.6)
-for x,y,w,h,n in [(19,48,17,18,'SHT31'),(-23,56,14,12,'BH1750'),(-32,-9,12,15,'LIS3DH')]:
-    z=8 if y<0 else 27
+for x,y,w,h,n in [(19,48,17,18,'SHT31'),(-23,56,14,12,'BH1750')]:
+    z=27
     box(n,(x,y,z),(w,h,1.6),green,.2)
     box('Sensor',(x,y,z+2),(4,4,2),black,.2)
+# J4 / Adafruit 4554 over U2 and U6, with the connector side facing +X.
+# Full module envelope accounts for factory connectors. 0.5 mm insulating pads.
+imu=box('ICM20948 J4',(-6,18.35,7.05),(25.7,17.7,4.6),green,.25)
+for x in (-15,0):
+    box('IMU isolator',(x,13.25,4.5),(5,3,.5),black,.08)
 box('FPC antenna',(-40,34,1),(1,37,10),gold)
 # Flat layouts, with local coordinates for each sloped panel.
 art=[]
@@ -526,6 +531,9 @@ def cable(deg):
 b.context.view_layer.update()
 # Exercise the retaining flanges below the face, clear of the rest stop.
 guides=tree(leaf,Matrix.Identity(4))
+for other in s.objects:
+    if other.type=='MESH' and other!=imu and not other.name.startswith('IMU isolator'):
+        assert not tree(imu,Matrix.Identity(4)).overlap(tree(other,Matrix.Identity(4))),other.name
 ics=[tree(o,Matrix.Identity(4)) for o in s.objects if o.name.startswith('PCF door')]
 for cap in remote:
     for travel in (.02,.1,.25,.4):

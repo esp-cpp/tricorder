@@ -73,7 +73,7 @@ build.clear()
 footprints.clear()
 for name,x,y in [
     ("Main",4,4), ("Door",70,4), ("Cell",70,72), ("Gauge",110,112),
-    ("TFT",110,73), ("OLED",4,125), ("Light",36,125), ("Motion",54,125),
+    ("TFT",110,73), ("OLED",4,125), ("Light",36,125), ("Motion",69,136),
     ("Speaker",140,112), ("Switch",148,112), ("Amplifier",110,138), ("Humidity",134,138)
 ]:
     add(name+" mock",x,y,flat=True)

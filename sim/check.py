@@ -99,6 +99,13 @@ def verify(vm):
     assert surface()!=image
     tap('z',closed=1)
     tap('z',alt=5,closed=0)
+    imu=tap('t',alt=6)
+    capture('imu',imu)
+    assert tap('.')['pixels']!=imu['pixels']
+    held=tap('h',hold=1)
+    assert tap('.')['pixels']==held['pixels']
+    tap('h',hold=0)
+    tap('j',alt=6)
     field=tap('t',alt=0)
     saved=tap('n',status='I 0/1 SAVED')
     # INPUT changes only the status row, so this tests the OLED transfer.
@@ -121,4 +128,4 @@ def verify(vm):
     dark=tap('z',closed=1)
     assert tap('m',alt=0)['pixels']==dark['pixels']
     assert tap('z',closed=0)['pixels']!=dark['pixels']
-    print('PASS: overlay, depth, presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)
+    print('PASS: IMU, HOLD, overlay, depth, presence and camera, 14 keys, recall, CSV, ACPT combinations and simulated lid',flush=True)

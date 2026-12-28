@@ -74,6 +74,17 @@ template <class Output> class Interface {
 
 public:
   void depth_label(int y, int h, uint16_t ink, const char *text) { band(y, h, ink, text, 2); }
+  void inertial(const char *accel, const char *gyro, const char *mag, bool valid, bool hold,
+                const char *status) {
+    band(0, 36, 0xfcb1, hold ? "IMU HOLD" : "IMU / XYZ", 3);
+    band(36, 26, 0x97ff, "ACCEL / MG", 2);
+    band(62, 42, 0xff2a, accel, 2);
+    band(104, 26, 0x97ff, "GYRO / DPS", 2);
+    band(130, 42, 0xfd08, valid ? gyro : "-- -- --", 2);
+    band(172, 26, 0x97ff, "MAG / UT", 2);
+    band(198, 42, 0xc51f, valid ? mag : "-- -- --", 2);
+    oled(valid ? "9 AXIS" : "NO 9 AXIS", hold ? "HOLD" : "XYZ", status, "RAW FIELD");
+  }
   void draw(const char *temp, const char *rh, const char *lux, const char *motion, const char *rf,
             const char *battery, const char *voltage, bool frozen, bool alt, const char *status,
             bool review, bool alert) {

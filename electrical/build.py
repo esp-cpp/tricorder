@@ -10,7 +10,7 @@ def add(ref,name,signals,positions,pins=''):
 def dip(x,y,w,n):
     return [(x,y+2*i) for i in range(n)]+[(x+w,y+2*i) for i in reversed(range(n))]
 add('U1','XIAO-ESP32S3-SENSE','DC RST LID_OPEN CS SDA SCL DIN WS CLK BCLK MOSI V33 GND -',dip(18,2,12,7),'D0 D1 D2 D3 D4 D5 D6 D7 D8 D9 D10 3V3 GND 5V')
-for i,name in enumerate(['SSD1306','SHT31','BH1750','LIS3DH']):
+for i,name in enumerate(['SSD1306','SHT31','BH1750','ICM20948_4554']):
     add('J'+str(i+1),name,'GND V33 SDA SCL',[(3+i*9+2*j,30) for j in range(4)])
 add('J5','ST7789','DC RST CS GND V33 CLK MOSI',[(18+2*j,21) for j in range(7)])
 for i,bus in enumerate(['SDA','SCL']):
@@ -31,16 +31,16 @@ add('J7','GAUGE_OUT','CELL GND',[(4,6),(6,6)])
 add('J8','POWER_SPST','CELL BAT',[(4,11),(6,11)])
 add('J9','XIAO_BAT','BAT GND',[(8,11),(10,11)])
 for n,key in enumerate(['MODE','HOLD','RF']):
-    add('SW'+str(n+1),'B3F-1000',key+' '+key+' GND GND',
-        [(8+n*16+dx/1.27,78+dy/1.27) for dy in (-2.25,2.25) for dx in (-3.25,3.25)],'A1 A2 B1 B2')
+    add('SW'+str(n+1),'B3FS-1000P',key+' '+key+' GND GND',
+        [(8+n*16+dx/1.27,78+dy/1.27) for dy in (-2.25,2.25) for dx in (-4,4)],'A1 A2 B1 B2')
 import sys
 door="--door" in sys.argv
 width,height=(60,50) if door else (48,90)
 def expander(n,address,pos,ports,cap):
-    # PCF8574N, pin 1 is A0. Leave /INT open, poll over I2C.
+    # PCF8574DW, pin 1 is A0. Leave /INT open, poll over I2C.
     nets=['V33' if address&(1<<i) else 'GND' for i in range(3)]
     nets+=ports[:4]+['GND']+ports[4:]+['-','SCL','SDA','V33']
-    add('U'+str(n),'PCF8574N',' '.join(nets),pos,'A0 A1 A2 P0 P1 P2 P3 VSS P4 P5 P6 P7 INT SCL SDA VDD')
+    add('U'+str(n),'PCF8574DW',' '.join(nets),pos,'A0 A1 A2 P0 P1 P2 P3 VSS P4 P5 P6 P7 INT SCL SDA VDD')
     add('C'+str(8 if n==6 else n+1),'100nF','V33 GND',cap)
 def lamp(n,key,x,y):
     # Off-board LED, anode first. Resistor on PCB.
@@ -54,8 +54,8 @@ if door:
     keys=['ACPT','POOL','INTRSHP','TRICRDR','EMRG','FWD','INPUT','RVS','ERASE','I','E']
     centers=[(-27,81),(-27,91),(-10,81),(-10,91),(22,85),(-26,113),(-26,124),(-9,113),(-9,124),(9,118),(26,118)]
     for i,((x,y),signal) in enumerate(zip(centers,keys)):
-        add('SW'+str(i+1),'B3F-1000',signal+' '+signal+' GND GND',
-            [(30+(x+dx)/1.27,(y-70+dy)/1.27) for dy in (-2.25,2.25) for dx in (-3.25,3.25)],'A1 A2 B1 B2')
+        add('SW'+str(i+1),'B3FS-1000P',signal+' '+signal+' GND GND',
+            [(30+(x+dx)/1.27,(y-70+dy)/1.27) for dy in (-2.25,2.25) for dx in (-4,4)],'A1 A2 B1 B2')
     for n,x in enumerate((10,36)):
         # pin 1 at lower left, pin 16 at upper left
         pos=[(x+2*j,28) for j in range(8)]+[(x+2*j,22) for j in reversed(range(8))]
@@ -80,6 +80,34 @@ else:
     add('C9','100nF','V33 GND',[(3,46),(3,48)])
     for i,key in enumerate(leds):lamp(i+1,key,6+3*i,53)
     holes=[(x,y) for x in (3,45) for y in (20,69,86)]
+# Rev L. Front copper only for installed passive parts, switches, expanders
+# and remote LED landing pads. Keep through holes for structural connections.
+smd={}
+for ref,(name,signals,pos,pins) in list(parts.items()):
+    x,y=pos[0]
+    if name=='PCF8574DW':
+        # TI DW, SOIC-16W. The door rotates the package 90 degrees.
+        cx,cy=(x+7,y-3) if door else (x+3,y+7)
+        offsets=[(a,b-3.5) for a,order in [(-4.65,range(8)),(4.65,reversed(range(8)))] for b in order]
+        pos=[(cx+v,cy-u/1.27) if door else (cx+u/1.27,cy+v) for u,v in offsets]
+        smd[ref]=(.6,2.05) if door else (2.05,.6)
+    elif ref.startswith('SW'):
+        smd[ref]=(1.6,1.4)
+    elif ref.startswith(('C','R')):
+        cx,cy=[sum(v)/2 for v in zip(*pos)]
+        if not door:
+            cx,cy={'C3':(16,36),'C4':(41,36),'C8':(29,36),'R18':(17.5,45),
+                   'C5':(34,21),'C9':(3,47)}.get(ref,(cx,cy))
+        # 0805, with larger 1206 and 1210 ceramic bulk capacitors.
+        gap,w,h={'C2':(3.15,1.8,1.4),'C5':(3.15,2.7,1.4)}.get(ref,(1.9,1.4,1.0))
+        if door:gap,w,h=1.9,1.4,1.0
+        pos=[(cx,cy+i*gap/2.54) for i in (-1,1)]
+        smd[ref]=(w,h)
+    elif ref.startswith('D'):
+        smd[ref]=(1.65,1.65)
+    else:
+        continue
+    parts[ref]=(name,signals,pos,pins)
 actual={}
 board=p.BOARD()
 mm=p.FromMM
@@ -92,12 +120,42 @@ for ref,(name,signals,pos,pins) in parts.items():
     fp=p.FOOTPRINT(board);fp.SetReference(ref);fp.SetValue(name);fp.SetFPID(p.LIB_ID('Tricorder',ref))
     x,y=pos[0];fp.SetPosition(xy(x,y));fp.Value().SetVisible(False)
     field=fp.Reference();field.SetTextSize(p.VECTOR2I(mm(.85),mm(.85)));field.SetTextThickness(mm(.14));field.SetPosition(xy(x,y-(3.6 if ref=='C1' else 1.45)))
+    if ref=='U4':field.SetPosition(xy(30.5,24))
+    if ref=='C6':field.SetPosition(xy(35.5,27))
     if ref=='J13':field.SetPosition(xy(x+9,y))
     if ref.startswith(('D','R')) and (door or int(ref[1:])>3 or ref.startswith('D')):
         field.SetPosition(xy(x+1.15,y+.9));field.SetTextSize(p.VECTOR2I(mm(.82),mm(.82)))
         field.SetTextAngle(p.EDA_ANGLE(90,p.DEGREES_T))
     fp.SetPath(p.KIID_PATH('/'+root+'/'+uid(ref)))
     board.Add(fp)
+    if ref in smd:
+        cx,cy=[sum(values)/len(values) for values in zip(*pos)]
+        if not ref.startswith('D'):
+            fp.SetPosition(xy(cx,cy))
+            # Moving the footprint also moves the existing reference.
+            field.SetPosition(xy(cx,cy) if ref.startswith('SW') else xy(x,y-1.45))
+            if ref.startswith(('R','C')):
+                field.SetPosition(xy(cx+1.15,cy))
+                field.SetTextAngle(p.EDA_ANGLE(90,p.DEGREES_T))
+                if ref=='C6':field.SetPosition(xy(35.5,27))
+        def outline(w,h,layer):
+            a,b=w/2.54,h/2.54
+            pts=[xy(cx+i,cy+j) for i,j in [(-a,-b),(a,-b),(a,b),(-a,b),(-a,-b)]]
+            for start,end in zip(pts,pts[1:]):
+                seg=p.PCB_SHAPE(fp);seg.SetShape(p.SHAPE_T_SEGMENT);seg.SetStart(start);seg.SetEnd(end)
+                seg.SetWidth(mm(.05));seg.SetLayer(layer);fp.Add(seg)
+        if name=='PCF8574DW':
+            outline(10.3 if door else 7.5,7.5 if door else 10.3,p.F_Fab)
+            outline(10.8 if door else 11.9,11.9 if door else 10.8,p.F_CrtYd)
+            mark1=p.PCB_SHAPE(fp);mark1.SetShape(p.SHAPE_T_CIRCLE)
+            dot=xy(x+1.5,y-1.5) if door else xy(x+1.5,y)
+            mark1.SetCenter(dot);mark1.SetEnd(dot+p.VECTOR2I(mm(.26),0))
+            mark1.SetWidth(mm(.2));mark1.SetLayer(p.F_SilkS);fp.Add(mark1)
+        elif ref.startswith('SW'):
+            outline(6,6,p.F_Fab);outline(10.1,6.6,p.F_CrtYd)
+        elif not ref.startswith('D'):
+            wpad,hpad=smd[ref]
+            outline(wpad+.45,abs(pos[0][1]-pos[1][1])*1.27+hpad+.45,p.F_CrtYd)
     if ref=='U1':
         for a,b in holes:
             drill=p.PAD(fp);drill.SetShape(p.PAD_SHAPE_CIRCLE)
@@ -115,7 +173,21 @@ for ref,(name,signals,pos,pins) in parts.items():
     for j,((px,py),net,pin) in enumerate(zip(pos,signals,pins),1):
         pad=p.PAD(fp);pad.SetNumber(str(j));pad.SetShape(p.PAD_SHAPE_CIRCLE if j>1 else p.PAD_SHAPE_ROUNDRECT)
         if j==1:pad.SetRoundRectRadiusRatio(.32)
-        pad.SetSize(p.VECTOR2I(mm(1.65),mm(1.65)));pad.SetDrillSize(p.VECTOR2I(mm(1.05),mm(1.05)));pad.SetAttribute(p.PAD_ATTRIB_PTH);pad.SetLayerSet(p.PAD.PTHMask());pad.SetPosition(xy(px,py));fp.Add(pad)
+        if ref in smd:
+            wpad,hpad=smd[ref]
+            pad.SetShape(p.PAD_SHAPE_RECT)
+            pad.SetSize(p.VECTOR2I(mm(wpad),mm(hpad)))
+            pad.SetAttribute(p.PAD_ATTRIB_SMD)
+            pad.SetLayerSet(p.PAD.SMDMask())
+            if ref.startswith('D'):
+                pad.SetLayerSet(p.LSET().AddLayer(p.F_Cu).AddLayer(p.F_Mask))
+            fp.SetAttributes(p.FP_SMD)
+        else:
+            pad.SetSize(p.VECTOR2I(mm(1.65),mm(1.65)))
+            pad.SetDrillSize(p.VECTOR2I(mm(1.05),mm(1.05)))
+            pad.SetAttribute(p.PAD_ATTRIB_PTH)
+            pad.SetLayerSet(p.PAD.PTHMask())
+        pad.SetPosition(xy(px,py));fp.Add(pad)
         dy=h-2.54*j;xx=X-w-5.08;yy=Y-dy
         symbol+=f'(pin passive line(at {-w-5.08} {dy} 0)(length 5.08)(name "{pin}"(effects(font(size 1.016 1.016))))(number "{j}"(effects(font(size 1.016 1.016)))))'
         inst+=f'(pin "{j}" (uuid {uid(ref+str(j))}))'
@@ -128,7 +200,7 @@ for ref,(name,signals,pos,pins) in parts.items():
         pad.SetNet(nets[net]);key=(round(4*px),round(4*py));actual[key]=xy(px,py);pads[net].append(key)
     lib.append(symbol+'))')
     items.append(inst+f'(instances(project "Tricorder"(path "/{root}"(reference "{ref}")(unit 1)))))')
-revision="D1" if door else "I1"
+revision="L-door" if door else "L-main"
 title="Door" if door else "Sense, AT581X and VL53L5CX carrier"
 if not door:
     for i,line in enumerate([
@@ -138,6 +210,7 @@ if not door:
         'D0..7   GPIO 15 17 18 16 14 12 11 48    SD slot empty / CS 21 high',
         'J12 wired radar harness   1 GND   2 3V3   3 SDA   4 SCL   5 OUT',
         'AT581X 0x28    U6 0x22 P0 input    fit local 100 nF at sensor',
+        'J4 ICM20948   0x69    Adafruit 4554    GND VIN SDA SCL',
         'J13 VL53L5CX 0x29    1 GND    2 VIN 3V3    3 SDA    4 SCL']):
         items.append(f'(text "{line}" (exclude_from_sim no)(at 280 {470+6*i} 0)(effects(font(size 1.4 1.4))(justify left bottom))(uuid {uid("sense"+str(i))}))')
 open('Tricorder.kicad_sch','w').write(f'(kicad_sch(version 20231120)(generator "eeschema")(uuid {root})(paper "A1")(title_block(title "Tricorder  /  {title}")(rev "{revision}"))(lib_symbols '+ '\n'.join(lib)+')\n'+'\n'.join(items)+'(sheet_instances(path "/"(page "1"))))')
@@ -151,22 +224,31 @@ def mark(layer,x,y,r,net):
                 key=x+i,y+j
                 if layer.get(key,net)==net:layer[key]=net
                 else:layer[key]='!'
+front=set()
 for ref,(_,signals,pos,_) in parts.items():
     for (x,y),net in zip(pos,signals):
-        for layer in blocked:mark(layer,round(4*x),round(4*y),4,net)
+        if ref not in smd:
+            for layer in blocked:mark(layer,round(4*x),round(4*y),4,net)
+            continue
+        front.add((round(4*x),round(4*y)))
+        w,h=smd[ref]
+        for a in range(round(x*4)-7,round(x*4)+8):
+            for b in range(round(y*4)-7,round(y*4)+8):
+                if abs(a*.3175-x*1.27)<w/2+.39 and abs(b*.3175-y*1.27)<h/2+.39:
+                    blocked[0][a,b]=net
 for x,y in holes:
     for layer in blocked:mark(layer,4*x,4*y,10,'!')
 def path(a,b,net,via=False):
     def dist(q):return abs(q[0]-b[0])+abs(q[1]-b[1])
-    queue=[(dist(a),0,a,l,None) for l in (0,1)]
+    queue=[(dist(a),0,a,l,None) for l in ((0,) if a in front else (0,1))]
     prev={}
     while queue:
         _,g,q,l,last=heapq.heappop(queue)
         if (q,l) in prev:continue
         prev[q,l]=last
-        if q==b:
+        if q==b and (not l or b not in front):
             route=[q]
-            while q!=a:
+            while prev[q,l] is not None:
                 q,side=prev[q,l]
                 if l!=side:
                     route.append(None)
@@ -176,22 +258,25 @@ def path(a,b,net,via=False):
         x,y=q
         if via and (q,1-l) not in prev and 4<x<4*width-4 and 4<y<4*height-4:
             if all((x+i,y+j) not in layer for layer in blocked for i in range(-1,2) for j in range(-1,2)):
-                heapq.heappush(queue,(g+25+dist(q),g+25,q,1-l,(q,l)))
+                heapq.heappush(queue,(g+10+dist(q),g+10,q,1-l,(q,l)))
         for z in [(x-1,y),(x+1,y),(x,y-1),(x,y+1)]:
             if not(2<=z[0]<=4*width-2 and 2<=z[1]<=4*height-2) or (z,l) in prev or blocked[l].get(z,net)!=net:continue
             cost=g+1+(0.65 if last and (last[0][0]!=z[0] and last[0][1]!=z[1]) else 0)
             heapq.heappush(queue,(cost+dist(z),cost,z,l,(q,l)))
-edges=[] if door else [(0,'GND',(32,140),(48,120)),(0,'GND',(132,196),(132,156))]
+edges=[]
 for net,nodes in pads.items():
     if net=='GND':continue
     seen=[nodes[0]]
     while len(seen)<len(nodes):
         d,a,b=min((math.dist(a,b),a,b) for a in seen for b in nodes if b not in seen)
         seen.append(b);edges.append((d,net,a,b))
-for d,net,a,b in sorted(edges,key=lambda e:(e[1] not in ('GND','HOLD','RF','ACPT'),e)):
-    result=path(a,b,net)
-    if not result:result=path(a,b,net,True)
-    if not result:raise RuntimeError(('unrouted',net))
+# Break out the crowded rotatable SOIC pins before closing the surrounding channels.
+door_order="I EMRG AN2 V33 POOL ALARM AN1 SCL INPUT FWD E SDA INTRSHP RVS IDENT TRICRDR ERASE ACPT".split()
+def priority(e):
+    return (door_order.index(e[1]) if door else e[1] not in ('HOLD','RF'), e)
+for d,net,a,b in sorted(edges,key=priority):
+    result=path(a,b,net,True)
+    if not result: raise RuntimeError(f"Unrouted {net} between {a} and {b}")
     route,l=result
     line=[]
     for point in route+[None]:
@@ -210,23 +295,25 @@ for d,net,a,b in sorted(edges,key=lambda e:(e[1] not in ('GND','HOLD','RF','ACPT
             l=1-l
         line=[]
 # Stitch ground returns on both sides of the audio runs. Avoid tracks, pads and holes.
-if not door:
-    for X,Y in [(46,14),(33,39),(35,48),(12,31),(36,31),(27,31),(21,31),(30,26),(36,22),(43,21),(28,16),(22,17)]:
-        candidates=[(dx*dx+dy*dy,4*X+dx,4*Y+dy) for dx in range(-9,10) for dy in range(-9,10)]
+def stitch_ground():
+    targets=[(x/4,y/4) for x,y in pads['GND'] if (x,y) in front]
+    for X,Y in targets+([(46,14),(33,39),(35,48),(12,31),(36,31),(27,31),(21,31),(30,26),(36,22),(43,21),(28,16),(22,17)] if not door else [])+[(x,y) for x in range(3,width-2,4) for y in range(3,height-2,4)]:
+        candidates=[(dx*dx+dy*dy,round(4*X)+dx,round(4*Y)+dy) for dx in range(-9,10) for dy in range(-9,10)]
         for _,x,y in sorted(candidates):
-            if x>186:continue
+            if not(4<x<4*width-4 and 4<y<4*height-4):continue
             if any((x+i,y+j) in layer for layer in blocked for i in range(-1,2) for j in range(-1,2)):continue
             via=p.PCB_VIA(board);via.SetNet(nets['GND']);via.SetPosition(xy(x/4,y/4))
             via.SetWidth(mm(.7));via.SetDrill(mm(.3));board.Add(via)
             for layer in blocked:mark(layer,x,y,3,'GND')
             break
+stitch_ground()
 # Assembly markings on the component side
 legends=[(4,7.6,'+'),(6,7.6,'-'),(8,12.7,'+'),(10,12.7,'-'),(5,12.7,'SW'),
                    (5,2.6,'CELL'),(9,14.3,'BAT'),
 
                    (8,72,'MODE'),(24,72,'HOLD'),(40,72,'RF'),(24,83,'GND SDA SCL 3V3')]
-if not door:legends += [(5,51,'RADAR'),(13,20,'HALL'),(14,26,'BL EN'),(26,33,'SURVEY H'),(39,19,'I2S AMP'),(43,2.1,'+   -')]
-if door:legends=[(30,5,'GND SDA SCL 3V3'),(48,44,'SURVEY D')]
+if not door:legends += [(5,51,'RADAR'),(13,20,'HALL'),(14,26,'BL EN'),(26,33,'SURVEY L'),(39,19,'I2S AMP'),(43,2.1,'+   -')]
+if door:legends=[(30,5,'GND SDA SCL 3V3'),(48,44,'SURVEY L')]
 for x,y,legend in legends:
     label=p.PCB_TEXT(board);label.SetText(legend);label.SetPosition(xy(x,y));label.SetLayer(p.F_SilkS)
     label.SetTextSize(p.VECTOR2I(mm(.95),mm(.95)));label.SetTextThickness(mm(.15));board.Add(label)

@@ -41,6 +41,8 @@ extern "C" void app_main() {
         page = scan::next(page);
       if (key == 'b')
         depth_mode = (depth_mode + 1) % 3;
+      if (key == 'j')
+        page = Page::Inertial;
       if (key == 'y')
         page = Page::Overlay;
       if (key == 'v')
@@ -107,7 +109,15 @@ extern "C" void app_main() {
       memset(static_cast<void *>(oled), 0, sizeof oled);
     } else {
       auto shown = panel.reviewing || panel.alert ? Page::Field : page;
-      if (shown == Page::Overlay) {
+      if (shown == Page::Inertial) {
+        trace = {};
+        char gyro[24], mag[24];
+        snprintf(gyro, sizeof gyro, "%d -2 5", reading % 30 - 15);
+        snprintf(mag, sizeof mag, "14 %d 36", reading % 20 - 10);
+        screen.inertial(v.axes, gyro, mag, true, frozen, status);
+        if (panel.streaming)
+          printf("IMU,%s,%s,%s\n", v.axes, gyro, mag);
+      } else if (shown == Page::Overlay) {
         trace = {};
         // A moving 100 mm square at 250 mm against a 1.8 m wall. Ray cast the
         // depth sensor and camera separately so registration errors are visible.
