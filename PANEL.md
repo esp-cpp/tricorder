@@ -69,7 +69,7 @@ Each D footprint is a pair of solder points for a remote LED. Pad 1 (rounded squ
 | Door | D1 | 0x25 P3 | Red flash beside EMRG |
 | Door | D2 | 0x25 P4 | ID lit during recall or USB CSV mode |
 
-On the Rev L main board, 0x21 P4–P6 read MODE, HOLD and RF. P7 enables the audio amplifier. The firmware leaves key bits high on write so the quasi-bidirectional ports can sense a press. Address 0x23 remains reserved for the light module. No additional pull-ups are fitted on the door.
+On the Rev M main board, 0x21 P4–P6 read MODE, HOLD and RF. P7 enables the audio amplifier. The firmware leaves key bits high on write so the quasi-bidirectional ports can sense a press. Address 0x23 remains reserved for the light module. No additional pull-ups are fitted on the door.
 
 ## Assembly and checkout
 

@@ -13,7 +13,7 @@ footprints = []
 
 
 def add(name, x, y, front_up=False, flat=False, invert=False):
-    folder = "print" if name.endswith("keeper") or name=="Door key" else "fit"
+    folder = "print" if name.endswith("keeper") or name in ("Door key","IMU bridge") else "fit"
     if name.endswith(" mock"):
         folder = "draft"
     data = (root / folder / (name + ".stl")).read_bytes()
@@ -77,7 +77,16 @@ for name,x,y in [
     ("Speaker",140,112), ("Switch",148,112), ("Amplifier",110,138), ("Humidity",134,138)
 ]:
     add(name+" mock",x,y,flat=True)
+add("IMU bridge",4,148,flat=True,invert=True)
 save(root/"draft"/"Interior trial.3mf")
+
+resources.clear()
+build.clear()
+footprints.clear()
+add("IMU carrier mock",4,4,flat=True)
+add("Motion mock",52,4,flat=True)
+add("IMU bridge",52,26,flat=True,invert=True)
+save(root/"draft"/"IMU trial.3mf")
 
 resources.clear()
 build.clear()

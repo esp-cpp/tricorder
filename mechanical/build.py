@@ -419,11 +419,40 @@ for x,y,w,h,n in [(19,48,17,18,'SHT31'),(-23,56,14,12,'BH1750')]:
     z=27
     box(n,(x,y,z),(w,h,1.6),green,.2)
     box('Sensor',(x,y,z+2),(4,4,2),black,.2)
-# J4 / Adafruit 4554 over U2 and U6, with the connector side facing +X.
-# Full module envelope accounts for factory connectors. 0.5 mm insulating pads.
-imu=box('ICM20948 J4',(-6,18.35,7.05),(25.7,17.7,4.6),green,.25)
-for x in (-15,0):
-    box('IMU isolator',(x,13.25,4.5),(5,3,.5),black,.08)
+# Adafruit 4554, mounting centers per the open Eagle layout. Upper pair
+# clamps a printed bridge to two isolated NPTHs above the cell bay.
+for x in (-16.51,3.81):
+    boolean(board,cyl('M2 clearance',(x,22.86,.8),1.15,5))
+bracket=box('IMU bridge',(-6.35,22.86,5.3),(24.7,4.4,1.4),body,.22)
+for x in (-16.51,3.81):
+    boolean(bracket,box('Seat',(x,15.9,5.3),(4,15,1.4),body,.18),'UNION')
+    boolean(bracket,cyl('Foot',(x,22.86,3.4),2.25,3.6,body,.12),'UNION')
+    boolean(bracket,cyl('Clearance',(x,22.86,4),1.2,8))
+export(bracket)
+imu=rounded('ICM20948 J4',-6.35,16.51,6.8,25.4,17.78,1.6,2.54,green)
+for x in (-16.51,3.81):
+    for y in (10.16,22.86):
+        boolean(imu,cyl('Clear',(x,y,6.8),1.25,4))
+    screw=cyl('IMU screw',(x,22.86,8.38),1.9,1.56,metal,.12)
+    boolean(screw,box('Slot',(x,22.86,9.1),(4.5,.52,.6)))
+    cyl('IMU shank',(x,22.86,2.6),1,10,metal)
+    b.ops.mesh.primitive_cylinder_add(vertices=6,radius=2.31,depth=1.6,location=(x,22.86,-.8))
+    nut=finish(b.context.object,'IMU nut',metal)
+    boolean(nut,cyl('Thread',(x,22.86,-.8),1.01,3))
+box('IMU detail chip',(-6.35,16.51,8.14),(4,4,1.08),black,.1)
+for x in (-16.51,3.81):
+    box('IMU detail QT',(x,16.51,9.1),(4.4,6.1,3),light,.14)
+box('J4 socket',(12.7,21.9075,3.1),(4.3,6.1,3),light,.12)
+box('QT plug main',(17.10,21.9075,3.1),(4.5,4.7,2.55),cream,.15)
+box('QT plug IMU',(8.26,16.51,9.1),(4.5,4.7,2.55),cream,.15)
+# Rounded 4-wire service loop, both sockets facing +X.
+for i,ink in enumerate((black,red,mint,gold)):
+    d=i-1.5
+    lead('QT lead '+('GND','V33','SDA','SCL')[i],ink,[
+        (19.35,21.9075+d,3.1),(24,21.9075+d,3.1),(32,21.9075+d,3.9),
+        (35+d,21+d,5),(35+d,18+d,7.5),(32,16.51+d,9.1),
+        (20,16.51+d,9.1),(10.51,16.51+d,9.1)])
+    head.pop()
 box('FPC antenna',(-40,34,1),(1,37,10),gold)
 # Flat layouts, with local coordinates for each sloped panel.
 art=[]
@@ -538,9 +567,21 @@ def cable(deg):
 b.context.view_layer.update()
 # Exercise the retaining flanges below the face, clear of the rest stop.
 guides=tree(leaf,Matrix.Identity(4))
-for other in s.objects:
-    if other.type=='MESH' and other!=imu and not other.name.startswith('IMU isolator'):
-        assert not tree(imu,Matrix.Identity(4)).overlap(tree(other,Matrix.Identity(4))),other.name
+# Mating contacts within this group are intentional. Probe all external solids.
+def check_qt():
+    group=[o for o in s.objects if o.type=='MESH' and o.name.startswith(('IMU ','ICM20948','QT ','J4 socket'))]
+    for o in group:
+        geom=tree(o,Matrix.Identity(4))
+        for other in s.objects:
+            if other.type!='MESH' or other in group or other==board:continue
+            if other.name.startswith('SMD J4') and o.name=='J4 socket':continue
+            if other.location.y < -60:continue
+            assert not geom.overlap(tree(other,Matrix.Identity(4))),(o.name,other.name)
+        if o.name.startswith('QT lead'):
+            for other in group:
+                if other==o or other.name.startswith('QT plug'):continue
+                assert not geom.overlap(tree(other,Matrix.Identity(4))),(o.name,other.name)
+    print('J4, IMU, bracket and STEMMA QT harness clearance passed')
 ics=[tree(o,Matrix.Identity(4)) for o in s.objects if o.name.startswith('PCF door')]
 for cap in remote:
     for travel in (.02,.1,.25,.4):
@@ -624,7 +665,7 @@ for screen in b.data.screens:
             ar.spaces.active.overlay.show_overlays=False
 active(deck)
 b.context.preferences.filepaths.save_version=0
-# Populate visible copper from the Rev L pad map. Keep small details out of draft STLs.
+# Populate visible copper from the Rev M pad map. Keep small details out of draft STLs.
 import csv
 with (root/'mechanical/board_pads.csv').open() as f:
     for row in csv.DictReader(f):
@@ -640,16 +681,8 @@ with (root/'mechanical/board_pads.csv').open() as f:
         if ref.startswith(('R','C')) and row['pad']=='1' and (door or ref not in ('R1','R2')):
             bulk=h>1.2
             box('SMD '+ref,(x,y+(1.575 if bulk else .95),z+.45),(w*.88,2.9 if bulk else 1.85,.82),cream if ref.startswith('C') else black)
-# Details within the breakout envelope and a proposed four-wire J4 breakout.
-imu.dimensions.z=1.6
-imu.location.z=5.55
-box('IMU detail chip',(-6,18.35,6.86),(4,4,1),black,.1)
-for x in (-16,4):box('IMU detail QT',(x,18.35,7.85),(5,6,3),light,.18)
-for i,ink in enumerate((black,red,mint,gold)):
-    x=7.62+2.54*i
-    cyl('IMU detail land',(3-2.54*i,25,6.4),.85,.11,gold)
-    lead('J4 wire',ink,[(x,25.4,1.65),(x,25.4,6+i*.65),(x,23-i*.4,8+i*.65),(3-2.54*i,25,6.55)])
 b.context.view_layer.update()
+check_qt()
 moving_parts=[o for o in s.objects if o in (leaf,lid,*moving_discs) or (o.type in ('MESH','FONT') and o.location.y<-66)]
 opened=pivot @ Matrix.Rotation(m.radians(-16),4,'X') @ pivot.inverted()
 for o in moving_parts:

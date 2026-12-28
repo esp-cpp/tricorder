@@ -25,16 +25,25 @@ def shot(name,target,eye,width,include):
     s.render.filepath=str(out/(name+'.png'))
     bpy.ops.render.render(write_still=True)
 
-pcb=('Carrier','J10 tail','PCF main','U6 PCF','B3FS','XIAO','USB C','SMD ','J13 socket','J12 socket')
-imu=('ICM20948','IMU detail','IMU isolator','J4 wire')
+pcb=('J4 socket','Carrier','J10 tail','PCF main','U6 PCF','B3FS','XIAO','USB C','SMD ','J13 socket','J12 socket')
+imu=('ICM20948','IMU ','QT ')
 shot('pack',(0,-19,-5),(1,0,0),88,
      lambda o:o.name.startswith(('Carrier','Protected','Pack insulation','J10 tail')))
 shot('populated',(0,1,3),(1,-.23,1.8),151,
      lambda o:'flat_matrix' not in o and o.name.startswith(pcb))
 shot('controls',(0,-102,21),(.22,-.48,1),143,
      lambda o:'flat_matrix' in o and o.name.startswith(('Door SW','Door PCB','PCF door','SMD ','Tact')))
-shot('inertial',(-2,18,4),(0,-.74,1),68,
+# Assemble the off-board subassembly before the main board enters the housing.
+mount=('IMU bridge','IMU nut')
+module=('ICM20948','IMU detail')
+fasteners=('IMU screw','IMU shank')
+for name,groups in [('seat',mount),('module',mount+module),('bolted',mount+module+fasteners)]:
+    shot(name,(-2,17,5),(.31,-.92,.83),60,
+         lambda o:'flat_matrix' not in o and o.name.startswith(pcb+groups))
+shot('inertial',(7,19,5),(0,-.53,1),73,
      lambda o:'flat_matrix' not in o and o.name.startswith(pcb+imu))
+shot('nuts',(-5,22,0),(.24,-.3,-1),56,
+     lambda o:o.name.startswith(('Carrier','IMU nut','IMU shank')))
 shot('looms',(0,38,14),(0,-.47,1),114,
      lambda o:'flat_matrix' not in o and o.name.startswith(pcb+imu+('J12 ','J13 ','FPC route','Sense ','Camera FPC','OV camera','ToF ','Radar ')))
 shot('bridge',(0,-62,10),(.34,-.56,1),99,

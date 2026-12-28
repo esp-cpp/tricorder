@@ -4,7 +4,11 @@
 
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
 
-**Revision L** keeps the XIAO ESP32-S3 Sense and moves the expanders, passives and all 14 switches to the component side as SMD parts. The [board guide](mechanical/Board%20guide.pdf) shows both layouts. The [nine-axis IMU](SENSORS.md#nine-axis-imu) shares the existing J4 bus. [Try it in QEMU](sim/README.md) with **J** for sensor readings or **Q** for the [3D attitude view](SENSORS.md#3d-attitude-and-heading).
+**Revision M** adds a [bolt-on IMU bridge and removable STEMMA QT cable](SENSORS.md#nine-axis-imu). Try the [three-piece IMU fit check](mechanical/draft/IMU%20trial.3mf) before printing a complete case.
+
+[![Rev M J4 cable](renders/detail-inertial.png)](renders/assembly.mp4)
+
+The instrument keeps the XIAO ESP32-S3 Sense and moves the expanders, passives and all 14 switches to the component side as SMD parts. The [board guide](mechanical/Board%20guide.pdf) shows both layouts. The [nine-axis IMU](SENSORS.md#nine-axis-imu) shares the existing J4 bus. [Try it in QEMU](sim/README.md) with **J** for sensor readings or **Q** for the [3D attitude view](SENSORS.md#3d-attitude-and-heading).
 
 ![Nine-axis test on both simulated displays](renders/imu.png)
 
@@ -22,7 +26,7 @@ The Rev K fascia lets you replace the camera, radar or depth board separately. E
 
 [Camera and display wiring](POWER.md) · [Printable diagrams](electrical/power/wiring.pdf) · [P4 touch prototype](POWER.md#proposed-p4-bench-instrument)
 
-Watch the [Rev L assembly video with board, battery and hinge close-ups](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
+Watch the [Rev M assembly video with board, battery and hinge close-ups](renders/assembly.mp4), start with the [small fit prints](mechanical/FIT.md), or explore the [display tests](sim/README.md).
 
 [![Firmware field page and OLED capture](renders/screens.png)](renders/screens.html)
 
@@ -40,11 +44,11 @@ The [depth page](main/depth.hpp) uses ESPP render3d to draw measured zones in 3D
 
 ![Depth display from QEMU](renders/depth.png)
 
-The Rev L electronics wake on opening and play the [opening chirp](main/boot.wav) once unless muted. Close the shield to darken both displays, silence the amplifier, stop Wi-Fi and enter light sleep. Your readings, page and volume stay in RAM. Powering on closed waits silently for the first opening. See the [Hall sensor and magnet installation](ASSEMBLY.md#magnetic-wake).
+The Rev M electronics wake on opening and play the [opening chirp](main/boot.wav) once unless muted. Close the shield to darken both displays, silence the amplifier, stop Wi-Fi and enter light sleep. Your readings, page and volume stay in RAM. Powering on closed waits silently for the first opening. See the [Hall sensor and magnet installation](ASSEMBLY.md#magnetic-wake).
 
 A MAX98357A drives an 8 Ω speaker behind the right grille. Listen to the [original sound preview](audio/preview.wav) or see the [audio installation and controls](audio/README.md).
 
-**Use the Rev L main and door boards with the Rev K fascia and three Rev K keepers plus the Rev I audio cradle on the matching Rev L housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
+**Use the Rev M main board and Rev L door board with the Rev K fascia and three Rev K keepers plus the Rev I audio cradle on the matching Rev L housing and flip shield. Rev E lacks the wake circuit.** The three former button pins now drive I²S. Pressing a button on a Rev D carrier could short an output to ground with this firmware. The Rev D folding board and cable remain compatible.
 
 The instrument has eleven physical controls on the folding door and fourteen LED indicators across the two housings. A four-way solder-tab FFC carries 3.3 V and I²C between the hinge pins. Both displays remain on the main housing. Power comes from a protected 2000 mAh pack charged over USB-C.
 
@@ -86,7 +90,7 @@ Hold **ACPT**, then tap **TRICRDR** to play the demo, **FWD / RVS** to adjust vo
 
 ## Firmware
 
-Based on [esp-cpp/template at 8f72d4b](https://github.com/esp-cpp/template/tree/8f72d4bd66831e8170d9c480a8fa85e6bed66ac4). From an activated ESP-IDF v6.1 shell in the repository root, replace PORT with the XIAO serial port. The pinned ESPP submodule provides Icm20948, render3d, VL53L and their supporting components. Rev L uses a 6 MiB factory app on 8 MB flash. Regenerate any old sdkconfig with set-target and flash the partition table with the app. Leave microSD empty.
+Based on [esp-cpp/template at 8f72d4b](https://github.com/esp-cpp/template/tree/8f72d4bd66831e8170d9c480a8fa85e6bed66ac4). From an activated ESP-IDF v6.1 shell in the repository root, replace PORT with the XIAO serial port. The pinned ESPP submodule provides Icm20948, render3d, VL53L and their supporting components. Rev M uses a 6 MiB factory app on 8 MB flash. Regenerate any old sdkconfig with set-target and flash the partition table with the app. Leave microSD empty.
 
 ~~~sh
 git submodule update --init --depth 1 vendor/espp

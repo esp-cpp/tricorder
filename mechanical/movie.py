@@ -7,7 +7,7 @@ sys.path.insert(0,str(root/'build/media'))
 import imageio_ffmpeg
 stages=[
  (0,'Power and chassis','Protected battery   /   Fuel gauge   /   USB-C charging'),
- (2.2,'Carrier and door boards','XIAO ESP32-S3   /   Rev L surface-mount switches and expanders'),
+ (2.2,'Carrier and door boards','XIAO ESP32-S3   /   Rev M main board   /   Rev L door'),
  (5.3,'XIAO ESP32-S3 Sense','The expansion board mates to the XIAO between the USB port and the display.'),
  (7.65,'Camera and flex cable','The flex runs from the Sense socket to the camera above USB-C. Check tail reach before fitting the plate.'),
  (10.4,'5.8 GHz motion radar','The antenna faces through the plain plastic wall. The printed seat sets the air gap.'),
@@ -31,7 +31,7 @@ for r in range(820,0,-4):
     d.ellipse((640-r,400-r*.67,640+r,400+r*.67),fill=(11+int(46*k),17+int(55*k),27+int(64*k)))
 accent='#ffb35c'
 d.text((54,33),'SURVEY  /  07     +     TRICORDER',font=mono,fill=accent)
-d.text((1226,33),'MECHANICAL ASSEMBLY    /    REV L',anchor='ra',font=mono,fill='#a1b4c7')
+d.text((1226,33),'MECHANICAL ASSEMBLY    /    REV M',anchor='ra',font=mono,fill='#a1b4c7')
 d.line((54,69,1226,69),fill='#425360',width=1)
 d.line((54,759,1226,759),fill='#43505d',width=4)
 frames=root/'build/frames-depth'
@@ -50,22 +50,39 @@ details={
  'populated':('Main carrier   /   component side','Three SOIC expanders share the board with the keys, passives and LED solder lands.'),
  'controls':('Door board   /   11 keys','Two PCF8574DW expanders read eleven switches and control two lamps over I²C.'),
  'pack':('Battery clearance   /   side section','4.1 mm above the insulation before solder tails. Measure the real joints and flex with a dummy cell.'),
- 'inertial':('Nine-axis IMU   /   J4','The ICM-20948 breakout sits on two insulating pads over U2 and U6. Shown with proposed lead routing.'),
+ 'seat':('IMU bridge   /   before case installation','Set the printed feet on the two 2.3 mm holes. Check that both arms clear the expanders.'),
+ 'module':('Seat the ICM-20948','Align the two holes closest to USB. Keep both QT sockets accessible and the underside clear.'),
+ 'bolted':('Retain the module','Insert two M2 × 10 nonmagnetic screws from above. Hold the board flat without bending it.'),
+ 'nuts':('Secure from below','Fit two M2 nuts underneath the carrier before installing it. Check the screw tips clear the gauge.'),
+ 'inertial':('STEMMA QT   /   removable IMU cable','With power off, connect J4 to the right IMU socket. Leave a loose service loop inside the side wall.'),
  'looms':('Forward wiring   /   covers off','Route the radar and depth leads clear of the IMU. The camera flex goes to the Sense board.'),
  'bridge':('Hinge ribbon   /   J10 to J1','Ground, SDA, SCL and 3.3 V cross the center gap. Leave 44.4 mm free between the board faces.'),
  'heel':('Closed base   /   opposing faces','Both stop faces are exposed when folded. Keep the center clear for the ribbon loop.'),
  'bevel':('Opening   /   detent pairs','The four recessed magnets approach each other as the two beveled faces rotate together.'),
  'rest':('Open profile   /   164°','The keypad rises 16° above flat. Verify the contact faces and working angle with the hinge trial.')}
-before={'0047':['populated','controls','pack','inertial'],'0199':['looms'],'0238':['bridge'],
+before={'0026':['populated','controls','seat','module','bolted','nuts','inertial'],'0047':['pack'],'0199':['looms'],'0238':['bridge'],
         '0336':['heel'],'0352':['bevel'],'0383':['rest']}
-sequence=[item for name,t in sequence for item in
-          [(detail,t) for detail in before.get(name,[]) for _ in range(48)]+[(name,t)]]
+def cutaways(source):
+    for name,t in source:
+        for detail in before.get(name,[]):
+            moving=detail in ('seat','module','bolted','nuts','inertial')
+            for i in range(48):
+                yield (f'install-{detail}-{i:02}' if moving and i<16 else detail,t)
+        yield name,t
+sequence=list(cutaways(sequence))
 wake=next(i for i,item in enumerate(sequence) if item[0]=='0336')+6
 swap_start=next(i for i,item in enumerate(sequence) if item[0]=='swap0-00')
 assert all((frames/(name+'.png')).is_file() for name,_ in sequence if name not in ('flush','keepers','harness'))
 cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1280x800','-r','12','-i','-', '-i',str(root/'main/boot.wav'),'-af',f'volume=0.55,adelay={round(wake*1000/12)}:all=1,apad','-t',str(len(sequence)/12),'-c:a','aac','-c:v','libx264','-threads','4','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(root/'build/assembly-new.mp4')]
 proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
+last_frame=None
 for i,(name,time) in enumerate(sequence):
+    if i and (name,time)==sequence[i-1]:
+        frame=last_frame.copy()
+        draw=ImageDraw.Draw(frame)
+        draw.line((54,759,54+1172*(i+1)/len(sequence),759),fill=accent,width=4)
+        proc.stdin.write(frame.tobytes())
+        continue
     n=max(j for j,row in enumerate(stages) if row[0]<=time)
     _,heading,note=stages[n]
     if name in ('keepers','harness'):
@@ -88,8 +105,9 @@ for i,(name,time) in enumerate(sequence):
         w=draw.textlength(label,font=mono)/2+14
         draw.rounded_rectangle((end-w,top-18,end+w,top+18),radius=5,fill='#101e2c',outline=accent)
         draw.text((end,top),label,font=mono,fill='#fff7e9',anchor='mm')
-    if name in details:
-        heading,note=details[name]
+    detail=name.split('-')[1] if name.startswith('install-') else name
+    if detail in details:
+        heading,note=details[detail]
     if name=='pack':
         point_label('J10   /   1.2 MM MODEL',329,325,240,173)
         point_label('CARRIER',738,301,858,173)
@@ -98,9 +116,18 @@ for i,(name,time) in enumerate(sequence):
         for yy in (312,359):draw.line((551,yy,577,yy),fill=accent,width=2)
         draw.line((564,312,564,359),fill=accent,width=2)
         draw.text((586,335),'4.1 MM',anchor='lm',font=mono,fill=accent)
+    if name=='seat':
+        point_label('PRINTED BRIDGE',562,276,448,144)
+    if name=='bolted':
+        point_label('M2',438,203,297,150)
+        point_label('M2',766,276,871,162)
+    if name=='nuts':
+        point_label('M2 NUT',484,513,290,352)
+        point_label('M2 NUT',778,296,938,177)
     if name=='inertial':
-        point_label('ICM-20948',599,339,392,171)
-        point_label('J4',879,272,1028,170)
+        point_label('IMU',469,376,315,184)
+        point_label('J4',717,330,759,160)
+        point_label('QT LOOP',1020,359,1084,518)
     if name=='bridge':
         point_label('4-WAY FFC',640,353,385,188)
     if name=='rest':
@@ -162,6 +189,7 @@ for i,(name,time) in enumerate(sequence):
     draw.text((54,664),f'{n+1:02}',fill=accent,font=title)
     draw.text((124,664),heading,fill='#fff7e9',font=title)
     draw.text((124,713),note,fill='#c4d5e3',font=caption)
+    last_frame=frame.copy()
     draw.line((54,759,54+1172*(i+1)/len(sequence),759),fill=accent,width=4)
     if time==14.51 and sequence[i-1][1]!=time:frame.save(root/'renders/sensor-stack.png')
     if name=='keepers' and sequence[i-1][0]!=name:frame.save(root/'renders/keeper-guide.png')

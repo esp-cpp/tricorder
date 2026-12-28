@@ -106,9 +106,20 @@ MODE or TRICRDR cycles field → spectrum → presence → camera → depth → 
 
 ## Nine-axis IMU
 
-Rev L uses the [Adafruit 4554](https://www.adafruit.com/product/4554) ICM-20948 module. The breakout handles the sensor's logic levels. Leave [AD0 at its default](https://learn.adafruit.com/adafruit-tdk-invensense-icm-20948-9-dof-imu/pinouts) for 0x69. Wire J4 pins 1–4 to GND, VIN (3.3 V), SDA and SCL with short insulated leads. Do this before fitting the board over the expanders. Avoid headers and plug housings in this space.
+The Rev M carrier uses a [JST SM04B-SRSS-TB](https://www.jst-mfg.com/product/pdf/eng/eSH.pdf) side-entry surface-mount connector at J4. The [Adafruit 4554 ICM-20948](https://www.adafruit.com/product/4554) already has matching QT sockets. The interface stays on I²C at 0x69. Leave AD0 at default. Use a four-wire QT-to-QT cable such as [Adafruit 4399](https://www.adafruit.com/product/4399). A Rev L board lacks both the footprint and the new mounting holes.
 
-With USB up, center the 25.7 × 17.7 × 4.6 mm envelope at (−6, 18.35, 7.05) mm in the shell, long edge parallel to the hinge. Place two 5 × 3 × 0.5 mm removable insulating adhesive pads on the flat tops of U2 and U6 at Y = 13.25. Route leads to the right. Check the solder joints underneath, clearance to J13 and freedom from rocking before securing. Record the module axis markings.
+### Fit and service
+
+1. Disconnect USB and the battery. Start with the carrier out of its housing. With USB at the top, check J4 opens to the right. Pin 1 is the lower contact near the dot. Check continuity from pins 1–4 to GND, 3.3 V, SDA and SCL on the breakout before applying power. The two large solder tabs are mechanical. J2 and J3 moved 2.54 mm toward USB to clear the screws.
+2. Print the [bridge](mechanical/print/IMU%20bridge.stl) with the flat module seat down, feet up. Put its feet on the two Ø2.3 carrier holes at (13.97, 40.64) and (34.29, 40.64) mm from the upper left. Both arms extend toward the hinge. The bridge underside is 0.35 mm above the nominal SOIC tops. Check that it clears the leads and does not rock or load either chip.
+3. Place the module component side up with its long edge parallel to the hinge. Use the two mounting holes nearest USB, 20.32 mm apart per [Adafruit's Eagle layout](https://github.com/adafruit/Adafruit-ICM20948-PCB). Verify the actual revision and six-face axis response. The modeled center is (−6.35, 16.51) mm in the shell. The seat is 4.4 mm above the main PCB. Check the edge under the TFT with the actual display and wires.
+4. Pass two M2 × 10 nonmagnetic machine screws through the breakout, bridge and carrier. Fit M2 nuts beneath the carrier. Tighten evenly until seated. Verify the screw ends clear the gauge and its JST leads. Both fasteners are outside the battery footprint.
+5. Insert both plugs from the right. Use the right-hand IMU socket. Let the loop lie inside the side wall between the J6 leads and the TFT. The four modeled wire paths measure 42–47 mm between plug exits. Measure the actual flexible length excluding housings, then check bend radius, slack and connector access with the fascia in place. If a nominal 50 mm assembly is too short, use a longer harness and verify its extra loop. The model shows a proposed wire path and plug envelopes. Avoid trapping the loop under a boss or loading either socket.
+6. To replace the IMU, disconnect power, open the housing and lift the carrier enough to support the nuts. Pull on the plug bodies, release the two screws and lift off the module. Preserve the bridge and both nuts. No adhesive or desoldering is required.
+
+![Bridge on the bare carrier](renders/detail-seat.png)
+![IMU screws](renders/detail-bolted.png)
+![QT harness](renders/detail-inertial.png)
 
 Press MODE past overlay. [Motion](main/motion.hpp) uses ESPP to read XYZ acceleration (mg), angular rate (degrees/s) and magnetic field (µT) in sensor axes. Allow a refresh after startup. Streaming adds IMU rows with three space-separated triples. Stored survey records retain acceleration only. An older LIS3DH at 0x18 still provides acceleration only.
 

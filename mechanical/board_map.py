@@ -13,6 +13,6 @@ with (root/'mechanical'/'board_pads.csv').open('w',newline='') as out:
             for pad in sorted(f.Pads(),key=lambda p:(int(p.GetNumber() or 0),p.GetPosition().x,p.GetPosition().y)):
                 pos=pad.GetPosition()
                 net=pad.GetNetname().lstrip('/')
-                writer.writerow([board,f.GetReference() if pad.GetNumber() else 'Mount',
+                writer.writerow([board,f.GetReference() if pad.GetNumber() or not pad.GetDrillSize().x else 'Mount',
                     pad.GetNumber(),net if not net.startswith('unconnected-') else 'NC',
                     round(pcb.ToMM(pos.x)-100,4),round(pcb.ToMM(pos.y)-70,4),pcb.ToMM(pad.GetDrillSize().x),pcb.ToMM(pad.GetSize().x),pcb.ToMM(pad.GetSize().y)])

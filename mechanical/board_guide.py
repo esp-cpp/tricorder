@@ -62,7 +62,7 @@ def card(x,y,w,title,lines,col=teal):
 
 header(1,'What goes inside the S3 tricorder','Two custom PCBs carry the switches and logic. The small modules connect to the main carrier unless shown otherwise.')
 rect(344,120,312,382,navy,12)
-text(500,147,'01   /   MAIN CARRIER     REV L',16,white,True,True)
+text(500,147,'01   /   MAIN CARRIER     REV M',16,white,True,True)
 text(500,168,'60.96 x 114.30 mm    /    fixed body',13,'#CAE0E8',False,True)
 rect(362,187,276,74,'#214861')
 text(500,210,'U1    XIAO ESP32-S3',16,white,True,True)
@@ -128,7 +128,7 @@ def pcb(name,x,y,k,labels=True):
                   ('J11',16.5,34),('J5',30.48,24.8),('U4  1 - 7',49.53,28.6),('J13',9,32),('J12',8.5,61.5),('J10',30.48,107.4),
                   ('U1',30.48,10),('U2',13.97,53.34),('U6',30.48,53.34),('U3',45.72,53.34),('D1 - D12',30.5,85.6)]:
             tag(ref,a,b)
-        for i,ref in enumerate(['J1','J2','J3','J4','J6']):tag(ref,7.62+11.43*i,41.7)
+        for i,ref in enumerate(['J1','J2','J3','J4','J6']):tag(ref,43.18 if i==3 else 7.62+11.43*i,46.3 if i==3 else 39 if i in (1,2) else 41.7)
         for i,ref in enumerate(['MODE','HOLD','RF']):tag(ref,10.16+20.32*i,94.8)
     else:
         for ref,a,b in [('J1',38.1,8),('U1',21.6,32.6),('U2',54.6,32.6),('D1',51,20),('D2',41.85,55.4)]:
@@ -143,18 +143,18 @@ pcb('Main',46,129,4.42)
 pcb('Door',372,127,4.3)
 text(47,120,'MAIN    /    USB EDGE UP',12,teal,True)
 text(372,118,'DOOR    /    HINGE EDGE UP',12,teal,True)
-card(718,127,253,'Soldered leads',['J1 OLED     J2 humidity','J3 light       J4 IMU','J5 TFT        J6 gauge','J11 backlight     U5 Hall','D1-D12 main LED pads','D1-D2 door LEDs'],blue)
-card(718,290,253,'Removable leads',['J12 radar, pin 1 toward USB','J13 depth, pin 1 at left','Keep wires out of the screw seats.'])
+card(718,127,253,'Soldered leads',['J1 OLED     J2 humidity','J3 light','J5 TFT        J6 gauge','J11 backlight     U5 Hall','D1-D12 main LED pads','D1-D2 door LEDs'],blue)
+card(718,290,253,'Removable leads',['J12 radar, pin 1 toward USB','J13 depth, pin 1 at left','J4 IMU, entry at right'])
 card(371,420,599,'Main J10 to door J1    /    four solder tabs at each end',['1 GND      2 SDA      3 SCL      4 3V3     /     2.54 mm pitch, straight through','Allow 44.4 mm of flexible span between board faces. Keep the rigid ends outside','the bend. Match pad numbers before attaching the second board.'],amber)
 card(371,530,599,'The two groups marked U4 go to one amplifier',['Pads 1-7 feed the module. Pads 8-9 bring its outputs back beside LS1. Route the','speaker pair together. Never ground either output. U5 is a remote Hall switch.','U1 on the door is an expander, distinct from the XIAO on the main board.'],violet)
 foot('Placement guide only    /    See board_pads.csv for every pin, net and drill coordinate. Use sheet 04 for a full-size template.')
 
-header(3,'Pack the wiring in layers','Use scrap cord and paper ribbon first. The paths below are routing proposals. The two head looms and hinge flex are modeled in Blender.')
+header(3,'Pack the wiring in layers','Use scrap cord and paper ribbon first. The paths below are routing proposals. The IMU loop, head looms and hinge flex are modeled in Blender.')
 card(30,121,453,'01   /   Under the main carrier',['Fit the dummy battery and gauge. Bring J7 and J9 up by the','USB end. Run J8 to the right slider along the wall. Route J6','to the gauge below. Keep wires off the cell and screw posts.','Connect the XIAO underside BAT leads before seating U1.'],amber)
 card(30,250,453,'02   /   Across the hinge',['Feed the flex through both mouths before securing the boards.','Keep its 10.2 mm wide center lane free of the three main key','stems and the HOLD lamp leads. Secure the straight ends.','Fit hinge pins, then fold slowly and check both end stops.'],amber)
 card(30,379,453,'03   /   Crown and camera',['J12 exits left and rises along the left wall. J13 exits toward','USB and crosses behind the lens, above the audio board.','Attach the camera flex at the Sense socket. Verify real tail','length and latch access with the audio tray in position.'])
 card(30,508,453,'04   /   Controls and indicators',['Dress the three Hall leads toward the right side. Split LED','leads into small groups at the windows. Keep clear of all','plungers and magnets. Route door D2 to the angled ID face','through its lead channel. Leave slack for opening the fascia.'])
-card(517,121,453,'05   /   Front screens and sensors',['Bring J5 and J11 to the TFT, and J1 to the angled OLED.','J2 and J3 go to the upper vents and light port. J4 feeds','the IMU over U2 and U6. Use the space over the','expanders for flat leads only. Check the gap below.'],blue)
+card(517,121,453,'05   /   Front screens and sensors',['Bring J5 and J11 to the TFT, and J1 to the angled OLED.','J2 and J3 go to the upper vents and light port. Bolt','the IMU bridge over U2 and U6. Connect J4 to the','right QT port with a short four-way JST-SH cable.'],blue)
 card(517,250,453,'06   /   Audio and closure',['Wire U4 before seating the tray. Keep the LS1 pair away','from the antenna and I2C leads. Rehearse unplugging the','head and lifting the speaker cassette. Check the shell sits','flush under finger pressure before installing screws.'],violet)
 card(517,379,453,'Clearance watch    /    3.75 mm nominal',['The main PCF bodies end at Z 4.25. The TFT starts at Z 8.0.','Their footprints overlap. Allow for solder, insulation and','mounting strips before committing to any crossing here.','Move bulky headers and cable loops outside this overlap.'],amber)
 card(517,508,453,'Match signals, not cable colors',['J1-J4, J6, J13     GND / 3V3 / SDA / SCL','J12 adds OUT as pin 5. J10 uses a different order.','J5     DC / RST / CS / GND / 3V3 / CLK / MOSI','J11     EN / GND     |     U5     VCC / GND / OUT'],blue)
@@ -175,7 +175,11 @@ pattern(330,491,34,34,'TFT   /   34 x 34')
 pattern(474,491,28,18,'OLED   /   28 x 18')
 pattern(635,145,36,60,'Pack   /   36 x 60')
 pattern(801,145,25.7,20.3,'Gauge   /   25.7 x 20.3')
-pattern(801,341,25.7,17.7,'IMU   /   25.7 x 17.7')
+pattern(801,341,25.4,17.78,'IMU   /   25.4 x 17.78')
+for x in (2.54,22.86):
+    for y in (2.54,15.24):
+        dot(801+x*k,341+y*k,1.25*k,navy)
+        dot(801+x*k,341+y*k,1.25*k-.6,white)
 pattern(801,255,19.4,17.8,'Amp   /   19.4 x 17.8')
 line([(643,419),(643+50*k,419)],navy,1)
 for i in range(6):

@@ -30,16 +30,31 @@ def load(name):
     return tree(o)
 
 parts={name:load(name) for name in 'Main Door Cell Gauge TFT OLED Speaker Switch Humidity Light Motion Amplifier'.split()}
-check=('Key ','Door key','FFC route','FPC route','J12 wire','J13 wire','Audio cradle','Radar ',
+check=('QT lead','Key ','Door key','FFC route','FPC route','J12 wire','J13 wire','Audio cradle','Radar ',
        'Camera keeper','Camera screw','ToF ','OV camera','Hall pin','U5 DRV','LED','Diffuser','FPC antenna')
 for o in b.context.scene.objects:
     if o.type=='MESH' and o.name.startswith(check):
         t=tree(o)
+        if o.name.startswith('QT lead'):
+            # Exclude the two intentional wire-to-plug interfaces only.
+            verts=[o.matrix_world @ v.co for v in o.data.vertices]
+            faces=[p.vertices[:] for p in o.data.polygons
+                   if all(verts[i].x > (19.40 if verts[i].z < 5 else 10.56) for i in p.vertices)]
+            t=BVHTree.FromPolygons(verts,faces)
         for name,p in parts.items():
             assert not p.overlap(t),(name,o.name)
 for name,p in parts.items():
     for other,q in parts.items():
         if name<other:assert not p.overlap(q),(name,other)
+# The production bridge bears on the front of the PCB and the module underside.
+b.ops.wm.stl_import(filepath=str(root/'print'/'IMU bridge.stl'))
+bridge=b.context.object
+v=[bridge.matrix_world @ pt.co for pt in bridge.data.vertices]
+for pt in v:
+    pt.z=3.8+(pt.z-3.8)*.99
+seat=BVHTree.FromPolygons(v,[p.vertices[:] for p in bridge.data.polygons])
+for name,p in parts.items():
+    assert not seat.overlap(p),('IMU bridge',name)
 # Trim only the two termination points at which the ribbon touches copper.
 fixed=[(o.name,tree(o)) for o in b.context.scene.objects
        if o.type=='MESH' and o.name.startswith(('LED','Diffuser')) and o.location.y>-60]

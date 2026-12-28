@@ -34,4 +34,4 @@ for net in nets:
         ('J3', host), ('U1', dest)}
     assert pads['U1'][dest] == name
 assert not expected
-print('Verified Rev L power/display copper, CSV and all five P4 harness nets')
+print('Verified Rev M power/display copper, CSV and all five P4 harness nets')

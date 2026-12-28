@@ -52,6 +52,8 @@ The [renderer](render.py) uses Python's standard library. Run `python audio/rend
 
 ## Local effects pack
 
+See [recording rights and the draft CBS request](LICENSING.md) before distributing a project with third-party sounds.
+
 The default build embeds the original effects. To use another set without changing tracked WAV files, point the ESP-IDF build at an absolute directory containing one or more replacement files. Missing files fall back to the defaults. Use 24 kHz mono 16-bit PCM. Only use material you have permission to use and check redistribution permissions before sharing a firmware image.
 
 [import_effects.py](import_effects.py) converts local MP3 effects with FFmpeg, levels peaks to about −6 dBFS and writes a listening preview plus six WAVs under the ignored `build/effects` directory. It uses the filenames listed in the [TrekCore effects index](https://www.trekcore.com/audio/). No downloaded effects are included in this repository.

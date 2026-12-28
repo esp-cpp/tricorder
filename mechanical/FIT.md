@@ -69,7 +69,8 @@ blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/assembl
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/camera_detail.py
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/sensor_detail.py
 blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/electronics_detail.py
+blender -b mechanical/Tricorder.blend --python-exit-code 1 -P mechanical/imu_detail.py
 python mechanical/movie.py
 ~~~
 
-The 1 min 49 s movie shows the board and battery close-ups at 00:04, the IMU at 00:16 and the Sense camera stack at 00:26. Forward wiring follows the keeper service demonstrations at 01:10. The last section shows the center ribbon, closed stop faces and open angle. Follow the [assembly guide](../ASSEMBLY.md) for cable threading, polarity and installation order. The 1.2 mm J10 tails are placeholders. Verify actual solder, insulation and cell expansion space before fitting a real battery.
+The 2 min 05 s movie shows the two PCBs starting at 00:02. The bridge, module, screws, nuts and cable are installed from 00:10 to 00:30. Battery clearance follows at 00:32 and the Sense camera stack at 00:42. Forward wiring follows the keeper service demonstrations at 01:26. The last section shows the center ribbon, closed stop faces and open angle. Follow the [assembly guide](../ASSEMBLY.md) for cable threading, polarity and installation order. The 1.2 mm J10 tails are placeholders. Verify actual solder, insulation and cell expansion space before fitting a real battery.

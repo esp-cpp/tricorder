@@ -61,9 +61,9 @@ for name,ref,face in [('Main','Carrier',1.6),('Door','Door PCB',8.5)]:
         if p['board']!=name:continue
         r=p['ref']
         if r!='Mount' and not (r.startswith(('J','LS')) or r in ('U4','U5')):continue
-        if r in ('J12','J13'):continue
+        if r in ('J4','J12','J13'):continue
         x,y=lo[0]+float(p['right_mm']),hi[1]-float(p['down_mm'])
-        d=2.8 if r=='Mount' else 1.3
+        d=float(p['drill_mm']) if r=='Mount' else 1.3
         b.ops.mesh.primitive_cylinder_add(vertices=24,radius=d/2,depth=4,location=(x,y,face-.8))
         tools.append(b.context.object)
     select(tools[0])
@@ -89,16 +89,29 @@ for name,ref,face in [('Main','Carrier',1.6),('Door','Door PCB',8.5)]:
                 op(board,block(o,6.7))
             else:
                 op(board,block(scene.objects[n],face if 'Sense' in n else 9.58))
+        op(board,block(scene.objects['J4 socket'],face))
+        op(board,block(scene.objects['QT plug main']))
         # USB shell is lower than the camera connector. Keep the overhang.
         op(board,block(scene.objects['USB C'],4.7))
     export(board,name+' mock')
+    if main:
+        crop=board.copy()
+        crop.data=board.data.copy()
+        scene.collection.objects.link(crop)
+        op(crop,box((0,18,5),(44,29,16)),'INTERSECT')
+        export(crop,'IMU carrier mock')
 
 for n,label in [('Protected 1S 2000 mAh','Cell'),('MAX17048','Gauge'),('Display','TFT'),
                 ('OLED','OLED'),('SHT31','Humidity'),('BH1750','Light'),('ICM20948 J4','Motion'),
                 ('LS1 CDS-15118B-L100','Speaker'),('U4 MAX98357A module','Amplifier'),('SPST','Switch')]:
     obj=scene.objects[n]
     if label=='Motion':
-        mock=box((-6,18.35,7.05),(25.7,17.7,4.6))
+        mock=obj.copy()
+        mock.data=obj.data.copy()
+        scene.collection.objects.link(mock)
+        for socket in parts('IMU detail'):
+            op(mock,block(socket,7.6))
+        op(mock,block(scene.objects['QT plug IMU']))
     elif n=='OLED':
         # Local axes give the unrotated display for flat printing.
         mock=box((0,0,2),obj.dimensions)

@@ -33,7 +33,7 @@ def stage(o):
     if n=='Housing':return 0
     if n=='Door back' or n.startswith('Rear screw'):return 0
     if n.startswith(('Protected','Pack','MAX17048','JST','Battery','SPST','FPC antenna')):return 1
-    if n.startswith(('SMD ','J10 tail','Carrier','Door PCB','Door SW','Tact','PCF','XIAO','USB C','B3F','ICM20948','IMU isolator','M2.5 board')):return 2
+    if n.startswith(('J4 socket','QT ','IMU ','ICM20948','SMD ','J10 tail','Carrier','Door PCB','Door SW','Tact','PCF','XIAO','USB C','B3F','M2.5 board')):return 2
     if n.startswith(('Barrel',)):return 5
     if n.startswith(('Fascia','Flip shield','Inlay','Drive','M2.5','Closure','Detent door','M1 ')) or o.type=='FONT':return 4
     if n.startswith('Detent body'):return 0
@@ -58,10 +58,7 @@ for frame in range(first,last+1):
         offset=Vector((0,0,0))
         name=o.name
         # Keep the camera and its flexible tail together as one subassembly.
-        if name.startswith(('ICM20948','IMU isolator','J4 wire','IMU detail')):
-            o.hide_render=t<3.4
-            offset.z=32*(1-ramp(3.4,.6))
-        elif name.startswith(('Camera screw','Radar screw','ToF screw')):
+        if name.startswith(('Camera screw','Radar screw','ToF screw')):
             o.hide_render=clock<16.15
             offset.y=-15*(1-ease((clock-16.15)/.9))
         elif name.startswith(('Radar insert','ToF insert','Camera insert')):

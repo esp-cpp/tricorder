@@ -14,7 +14,7 @@ Wire J5 and J1 by **signal name** to the selected modules. A generic ST7789 modu
 
 The S3 now remembers the last eight successfully transmitted SSD1306 pages. Identical frames issue zero OLED transfers, saving at least 92.9 ms of data clocks per unchanged redraw. Each changed page explicitly selects its own window. Failed pages retry and wake invalidates the cache. A full refresh costs a little more than before. TFT transfer alone still needs 57.6 ms at 16 MHz, before JPEG decode, command overhead and scheduling. This is a bus calculation, not a measured frame rate.
 
-## Rev L power (same harness as Rev I)
+## Rev M power (same harness as Rev I)
 
 [![Battery, gauge, master switch and rail](electrical/power/page-2.png)](electrical/power/wiring.pdf)
 
@@ -35,7 +35,7 @@ Use the **[Waveshare ESP32-P4-WIFI6-Touch-LCD-4.3](https://docs.waveshare.com/ES
 
 With all power removed, use an unpopulated U1 footprint or remove the XIAO completely. Omit carrier J5, J6, J7–9, J11, U4 and LS1 connections. J10 still goes straight through to door J1. Keep U5, J1–4, J12, J13, expanders and indicators. U3 P7 is unused. Verify combined pull-ups before fitting R1/R2. Use short insulated leads and strain relief. Confirm pin numbering from the actual connector side, especially the 2×20 header. Wire colors are suggestions. Verify continuity and absence of shorts with power off.
 
-| P4 J3 pin | Function | Empty Rev L U1 pad |
+| P4 J3 pin | Function | Empty Rev M U1 pad |
 |---:|---|---:|
 | 2 | Switched 3V3 | 12 |
 | 5 | Ground | 13 |
