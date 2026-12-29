@@ -37,6 +37,11 @@ details{line-height:1.55;color:#d2d2df}summary{cursor:pointer}
 #boards a{color:#a8dbfb;text-underline-offset:4px;font-weight:600}
 #boards a:focus-visible{outline:2px solid #ffa96c}
 #boards .note{font-size:14px}
+#boards .stack{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:20px 0 36px}
+#boards .stack article:first-child{grid-row:span 2}
+#boards .stack img{border-radius:10px;margin:0 0 16px}
+#boards .stack p{margin:8px 0 0}
+@media(max-width:760px){#boards .stack{display:block}}
 </style>
 <header><div><small>ESPP &nbsp; / &nbsp; ESP32-S3 &nbsp; / &nbsp; QEMU</small><h1>TRICORDER &nbsp;07</h1></div><button data-key="z" id="lid">CLOSE LID</button></header>
 <section>

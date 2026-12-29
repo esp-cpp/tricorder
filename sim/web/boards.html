@@ -1,6 +1,36 @@
 <div id="boards">
   <small>HARDWARE &nbsp; / &nbsp; P3 PROTOTYPE</small>
   <h2>Inside the tricorder</h2>
+  <p>Explore the P3 prototype with the covers removed. Select a view for the full-resolution render.</p>
+  <p class="note">These illustrations combine KiCad boards with simplified module models. The internal wire and camera flex routes are proposed and still need a physical fit check.</p>
+  <div class="stack" aria-label="Assembly views" role="group">
+    <article>
+      <a href="boards/inside.jpg"><img loading="lazy" width="1540" height="2440" src="boards/inside.jpg" alt="Exposed main and keypad boards joined by the amber hinge ribbon"></a>
+      <h3><a href="boards/inside.jpg">Open assembly</a></h3>
+      <p>The main carrier and 11-key door share power and I²C through the four-conductor hinge ribbon.</p>
+    </article>
+    <article>
+      <a href="boards/sensors.jpg"><img loading="lazy" width="2240" height="1280" src="boards/sensors.jpg" alt="Forward-facing depth sensor, camera lens and radar above the USB-C opening"></a>
+      <h3><a href="boards/sensors.jpg">Pointing edge</a></h3>
+      <p>From left to right, the VL53L5CX depth sensor, camera and AT581X radar face the same direction above USB-C.</p>
+    </article>
+    <article>
+      <a href="boards/wiring.jpg"><img loading="lazy" width="2240" height="1580" src="boards/wiring.jpg" alt="Camera flex, XIAO Sense, nine-axis IMU and sensor harnesses with upper layers removed"></a>
+      <h3><a href="boards/wiring.jpg">Under the displays</a></h3>
+      <p>The orange camera flex leads to the XIAO ESP32-S3 Sense. The purple IMU board connects to J4 with a STEMMA QT cable. The upper sensor and audio layers are hidden.</p>
+    </article>
+    <article>
+      <a href="boards/installed.jpg"><img loading="lazy" width="1920" height="1920" src="boards/installed.jpg" alt="OLED and TFT showing Holodeck life signs alongside the BH1750 and SHT31 sensors"></a>
+      <h3><a href="boards/installed.jpg">Display stack</a></h3>
+      <p>The tilted status OLED sits above the main TFT. The blue light and humidity sensor boards flank the OLED, with the speaker on the right. Both screens show simulator output.</p>
+    </article>
+    <article>
+      <a href="boards/battery.jpg"><img loading="lazy" width="1700" height="1920" src="boards/battery.jpg" alt="Battery bay and fuel gauge in the bottom tray with the main PCB removed"></a>
+      <h3><a href="boards/battery.jpg">Below the carrier</a></h3>
+      <p>Removing the carrier and insulation reveals the 36 × 60 × 7 mm battery envelope and MAX17048 fuel gauge. The loose leads terminate on the removed board.</p>
+    </article>
+  </div>
+  <h2>Carrier and keypad boards</h2>
   <p>A four-conductor ribbon carries power and I²C across the hinge, from J10 on the main board to J1 on the keypad.</p>
   <section aria-label="KiCad board renders">
     <article>
@@ -16,5 +46,5 @@
       <div class="row"><a href="boards/door-top.png">Component side</a><a href="boards/door-bottom.png">Underside</a></div>
     </article>
   </section>
-  <p class="note">KiCad renders at different scales. The ZIF sockets are simplified. The XIAO Sense, remote modules, wiring and enclosure are omitted.</p>
+  <p class="note">These two KiCad boards are shown at different scales. The ZIF sockets are simplified. The XIAO Sense, remote modules, wiring and enclosure are omitted.</p>
 </div>

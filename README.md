@@ -86,13 +86,19 @@ The enclosure proportions and panel layout draw on the [Factory Entertainment Ma
 
 ## P3 compact boards
 
+[![P3 display stack, environmental sensors and proposed harness routing](sim/web/boards/installed.jpg)](https://esp-cpp.github.io/tricorder/#boards)
+
+[Open assembly](sim/web/boards/inside.jpg) · [Pointing edge](sim/web/boards/sensors.jpg) · [XIAO Sense and IMU wiring](sim/web/boards/wiring.jpg) · [Battery bay](sim/web/boards/battery.jpg)
+
+The assembly views combine the routed boards with simplified modules and simulator screen captures. The cable paths are proposed and still need a physical fit check. The views below show the two boards separately.
+
 [View the 3D board gallery](https://esp-cpp.github.io/tricorder/#boards) · [Main underside](sim/web/boards/main-bottom.png) · [Door underside](sim/web/boards/door-bottom.png)
 
 | Main carrier · 60.96 × 105.41 mm | Flip-down keypad · 68.58 × 63.50 mm |
 |:---:|:---:|
 | [![P3 carrier with three switches, three I/O expanders and the hinge socket](sim/web/boards/main-top.png)](sim/web/boards/main-top.png) | [![P3 door with eleven switches, two I/O expanders and the hinge socket](sim/web/boards/door-top.png)](sim/web/boards/door-top.png) |
 
-The P3 prototype links J10 on the carrier to J1 on the door with a four-conductor flex cable. These KiCad renders use simplified ZIF sockets and omit the XIAO Sense, remote modules, wiring and enclosure. The boards are shown at different scales.
+The P3 prototype links J10 on the carrier to J1 on the door with a four-conductor flex cable. The two board-only renders use simplified ZIF sockets and omit the XIAO Sense, remote modules, wiring and enclosure. The boards are shown at different scales.
 
 ## Door controls
 
