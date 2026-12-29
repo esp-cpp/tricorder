@@ -84,6 +84,16 @@ The XIAO ESP32-S3 Sense keeps native USB-C available for power, flashing and the
 
 The enclosure proportions and panel layout draw on the [Factory Entertainment Mark VII front](https://factoryent.com/cdn/shop/files/IMG_5493_5429fe91-01fb-4929-b77b-793af5e2d60a.png?v=1721488091&width=1100) and [side reference](https://factoryent.com/cdn/shop/files/IMG_5496.png?v=1721161186&width=1100). The printed shell is sized around the working electronics. All renderings and model geometry here were generated in Blender.
 
+## P3 compact boards
+
+[View the 3D board gallery](https://esp-cpp.github.io/tricorder/#boards) · [Main underside](sim/web/boards/main-bottom.png) · [Door underside](sim/web/boards/door-bottom.png)
+
+| Main carrier · 60.96 × 105.41 mm | Flip-down keypad · 68.58 × 63.50 mm |
+|:---:|:---:|
+| [![P3 carrier with three switches, three I/O expanders and the hinge socket](sim/web/boards/main-top.png)](sim/web/boards/main-top.png) | [![P3 door with eleven switches, two I/O expanders and the hinge socket](sim/web/boards/door-top.png)](sim/web/boards/door-top.png) |
+
+The P3 prototype links J10 on the carrier to J1 on the door with a four-conductor flex cable. These KiCad renders use simplified ZIF sockets and omit the XIAO Sense, remote modules, wiring and enclosure. The boards are shown at different scales.
+
 ## Door controls
 
 Use **INPUT** to capture a reading, **POOL** to review it and **FWD / RVS** to browse. **I / E** select two eight-record RAM banks. **ERASE** removes a recalled entry. **ACPT** exits review or acknowledges an alert. **INTRSHP** switches USB logging to CSV, **TRICRDR** changes pages and **EMRG** flashes a local alert with a short warning sound.
