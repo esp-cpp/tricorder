@@ -4,7 +4,7 @@
 #include <cassert>
 #include <cstring>
 namespace scan {
-// Indexed RGB565 canvas, one shared display task. 28.1 KiB regardless of scene.
+// The indexed layer alone uses 28.1 KiB. Text and transfer strips are separate.
 class Lcars {
   enum Ink { Black, Grid, Violet, Lilac, Ice, Gold, Red, White, Sea, Dim, Mid, Pale };
   static constexpr uint16_t colors[] = {0x0843, 0x2129, 0x52d2, 0xc51f, 0x97ff, 0xfd48,

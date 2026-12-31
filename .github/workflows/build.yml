@@ -9,9 +9,21 @@ env:
   IDF_TARGET: 'esp32s3'
   IDF_VERSION: 'v6.1'
   IDF_COMPONENT_MANAGER: "1" # whether to enable the component manager or not
-  FLASH_TOTAL_OVERRIDE: '3145728' # number of bytes of total flash (for percentage calculations)
+  FLASH_TOTAL_OVERRIDE: '6291456' # number of bytes of total flash (for percentage calculations)
 
 jobs:
+  guest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: ${{ env.IDF_VERSION }}
+          path: sim
+          target: ${{ env.IDF_TARGET }}
+          command: idf.py build
   build:
 
     runs-on: ubuntu-latest
@@ -19,7 +31,8 @@ jobs:
     steps:
     - name: Checkout repo
       uses: actions/checkout@v7
-      # TODO: update this if you have submodules
+      with:
+        submodules: true
 
     - name: Build main
       uses: espressif/esp-idf-ci-action@v1

@@ -31,6 +31,16 @@ Open http://127.0.0.1:8077/ on the same machine. Stop a foreground run with Ctrl
 
 ## Away team
 
+![Four animated Holodeck scans from WebAssembly](captures/lcars.gif)
+
+To recreate the clip from a local WebAssembly build on a little-endian host, run
+the following from the repository root.
+
+~~~sh
+node sim/web/capture.mjs
+ffmpeg -f rawvideo -pix_fmt rgb565le -s 480x480 -framerate 10 -i sim/build/lcars.rgb565 -vf 'split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none' -loop 0 sim/captures/lcars.gif
+~~~
+
 Use **1–4** to start a scan. **L** switches between Science and Holodeck. **Shift+N** sends the equivalent ACPT + INPUT chord. From a legacy page the chord opens Life Signs. The original eight instrument views stay available. Their readings are independent of the Holodeck setting.
 
 | Key | View | SCI on the handheld | SIM in Holodeck |
@@ -140,6 +150,12 @@ Press **Y** and enable **AUTO**. A 100 mm square moves 250 mm in front of the ca
 This target injects debounced actions and synthetic samples. Lid blanking, indicators, volume and playback status are simulated. It does not emulate the physical switch buses, sleep current, radio scans, I²S audio output, optical capture or radar hardware. A separate test guest checks all fourteen actions, ACPT combinations, retained state and framebuffer changes without touching your current session.
 
 ## Shared display pipeline
+
+| QEMU 3D attitude and heading | QEMU depth surface and color map |
+|---|---|
+| ![Attitude](captures/attitude.png) | ![Depth](captures/depth.png) |
+| **Science pattern lock** | **Simulated transport over the camera** |
+| ![Lock](captures/sci-transport.png) | ![Transport](captures/dematerialize.png) |
 
 All three targets use [Lcars](../main/lcars.hpp) and [DepthView](../main/depth.hpp).
 The four animated scans use the render2d Raster, widgets and instruments on a
