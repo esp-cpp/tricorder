@@ -123,7 +123,7 @@ idf.py -B build/device -p PORT flash monitor
 
 ### Managing espp dependencies
 
-The firmware and QEMU guest share [one graphics manifest](components/tricorder_graphics/idf_component.yml). Component Manager pins [LCARS, render2d and dirty_regions](https://github.com/esp-cpp/espp/commit/8c73540599f3b0a5ccf538156f52d1b1eb48b326) to the same revision until compatible registry packages ship. The [page table](main/navigation.hpp) defines page order and ACPT. [ScanDisplay](main/scan_display.hpp) supplies the indexed theme, sensor graphics and camera composition. Released components, including `render3d`, come from the registry. The [browser build](sim/README.md) verifies the same seven packages against both lockfiles.
+The firmware and QEMU guest share [one graphics manifest](components/tricorder_graphics/idf_component.yml). Component Manager pins [LCARS, render2d and dirty_regions](https://github.com/esp-cpp/espp/commit/4ef187594cd4211258a3a707b15d3754f38dc6c9) to the same revision until compatible registry packages ship. The [page table](main/navigation.hpp) defines page order and ACPT. [ScanDisplay](main/scan_display.hpp) supplies the indexed theme, sensor graphics and camera composition. Released components, including `render3d`, come from the registry. The [browser build](sim/README.md) verifies the same seven packages against both lockfiles.
 
 Once both packages are published, remove the override and give both direct dependencies compatible registry version ranges. Run `idf.py -B build/device reconfigure` and `idf.py -C sim reconfigure` with the ESP32-S3 target selected. Commit the two refreshed lockfiles together after running the [display tests](sim/README.md#portable-tests).
 

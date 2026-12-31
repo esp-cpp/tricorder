@@ -36,7 +36,7 @@ dependencies:
       git: https://github.com/esp-cpp/espp.git
       path: components/dirty_regions
       type: git
-    version: 8c73540599f3b0a5ccf538156f52d1b1eb48b326
+    version: 4ef187594cd4211258a3a707b15d3754f38dc6c9
   espp/display:
     component_hash: ba0eae4bd97010dc71b2f337506ccba67756b86fedf63509995b431644d536dc
     dependencies:
@@ -106,7 +106,7 @@ dependencies:
       type: service
     version: 1.6.1
   espp/lcars:
-    component_hash: 5a833ca12dd5e4ea0a80d7a768d9585509ccdc9b5f9c414525d43cba32e75192
+    component_hash: c6e5c00fc0fa388b27ae03e0d0b9de2a665adcf10f7e18949efdbe727c98dc78
     dependencies:
     - name: idf
       version: '>=5.0'
@@ -116,7 +116,7 @@ dependencies:
       git: https://github.com/esp-cpp/espp.git
       path: components/lcars
       type: git
-    version: 8c73540599f3b0a5ccf538156f52d1b1eb48b326
+    version: 4ef187594cd4211258a3a707b15d3754f38dc6c9
   espp/led:
     component_hash: 7a571b8599ab0982dac6527061aa6c7dc98938b2abc9e786827c91bf4c2012be
     dependencies:
@@ -212,7 +212,7 @@ dependencies:
       git: https://github.com/esp-cpp/espp.git
       path: components/render2d
       type: git
-    version: 8c73540599f3b0a5ccf538156f52d1b1eb48b326
+    version: 4ef187594cd4211258a3a707b15d3754f38dc6c9
   espp/render3d:
     component_hash: 1f3a866877dae4797117894b7abe8b55beab32ae2354b745fe2c49938d1270c2
     dependencies:
@@ -313,7 +313,7 @@ dependencies:
       name: espp/lcars
       path: components/lcars
       public: true
-      version: 8c73540599f3b0a5ccf538156f52d1b1eb48b326
+      version: 4ef187594cd4211258a3a707b15d3754f38dc6c9
     - name: espp/render2d
       public: true
       version: '>=1.0'
@@ -331,6 +331,6 @@ direct_dependencies:
 - espp/render2d
 - espp/render3d
 - tricorder_graphics
-manifest_hash: 45de6937fe6e7e2c360a2e027dab4bc2244083e9e5c42d24bbc386b5b2a68f00
+manifest_hash: d5add5455651ac689d1789deffbac515db0f4cd3f8783f922e72c1bf6bde6f23
 target: esp32s3
 version: 3.0.0

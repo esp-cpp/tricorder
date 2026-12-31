@@ -50,6 +50,13 @@ class ScanDisplay {
                                                .accent = Ice,
                                                .muted = Red,
                                                .text = White});
+  // Keep the optical center of the 240-pixel sensor view at the center of the LCARS body.
+  // Only the display crop changes. All projection and lock math stays in camera coordinates.
+  static constexpr auto kBody = kScreen.layout().body;
+  static constexpr int kOffset = kBody.x + kBody.width / 2 - display::kWidth / 2;
+  static constexpr bool in_view(int x, int y) {
+    return x >= kBody.x && x < kBody.x + kBody.width && y >= 30 && y < 200;
+  }
   static constexpr float kTau = espp::render2d::kTau;
 
   // Raster clips each run. Only its first and last bytes can share a pixel
@@ -67,6 +74,13 @@ class ScanDisplay {
   }
 
   auto canvas() {
+    using namespace espp::render2d;
+    return Raster(
+        Rect{kBody.x - kOffset, kBody.y, kBody.width, kBody.height},
+        [this](int x, int y, int count, uint16_t ink) { fill_run(x + kOffset, y, count, ink); });
+  }
+
+  auto frame_canvas() {
     using namespace espp::render2d;
     return Raster(Rect{0, 0, display::kWidth, display::kHeight},
                   [this](int x, int y, int count, uint16_t ink) { fill_run(x, y, count, ink); });
@@ -87,8 +101,9 @@ class ScanDisplay {
     espp::render2d::instruments::Target{.center = {x, y}, .radius = radius}.draw(canvas(), Ice);
   }
 
-  void text(int x, int y, std::string_view message, int ink, int scale = 2) {
-    espp::render2d::widgets::Label{.at = {x, y}, .scale = scale}.draw(canvas(), message, ink);
+  void text(int x, int y, std::string_view message, int ink, bool small = false) {
+    const auto font = small ? espp::render2d::kSmallFont : espp::lcars::kPanelFont;
+    espp::render2d::widgets::Label{.at = {x, y}, .font = font}.draw(canvas(), message, ink);
   }
 
   template <typename Output, typename Compose> void present(Output &out, Compose &&compose) {
@@ -152,7 +167,7 @@ class ScanDisplay {
     if (peak >= 0) {
       line(bx, by, bx, 39, Gold);
       line(25, 39, bx, 39, Gold);
-      text(23, 44, f.holo ? "DL 07" : "MIN", Gold, 1);
+      text(23, 44, f.holo ? "DL 07" : "MIN", Gold, true);
     }
     strcpy(result_, f.holo     ? "DILITHIUM SEAM"
                     : !f.tof   ? "NO TOF"
@@ -184,7 +199,7 @@ class ScanDisplay {
         espp::render2d::instruments::scope(canvas(), {18, 63, 203, 101}, trace, k ? Gold : Ice);
       }
       text(19, 36, "REF 01", Ice);
-      text(153, 36, "SIG 02", Gold);
+      text(172, 36, "SIG 02", Gold);
       strcpy(result_, f.acquired() ? "IN PHASE" : "PHASE DRIFT");
       strcpy(detail_, "SIM / 047");
       snprintf(value_, sizeof value_, "%d DEG", int(delta * 57.3f));
@@ -407,13 +422,14 @@ public:
     meter(level * .01f);
     auto screen = kScreen;
     screen.select(Page::Transport);
-    screen.draw_frame(canvas(), {.badge = "SIM",
-                                 .message = phase,
-                                 .action = espp::lcars::Visibility::Hidden,
-                                 .badge_color = Gold,
-                                 .tick = ms / 100});
+    screen.draw_frame(frame_canvas(), {.badge = "SIM",
+                                       .message = phase,
+                                       .action = espp::lcars::Visibility::Hidden,
+                                       .badge_color = Gold,
+                                       .tick = ms / 100});
     present(out, [&](int x, int y, int index) -> uint16_t {
-      if (!f.holo && x >= 10 && x < 230 && y >= 30 && y < 200) {
+      if (!f.holo && in_view(x, y)) {
+        x -= kOffset;
         int noise = ((x * 73 ^ y * 37 ^ x * y) & 15) - 8;
         bool gone = std::abs(x - cx) <= rx && std::abs(y - cy) <= ry && y >= front + noise;
         return feed(x, y, index == Black ? 0 : kColors[index], gone);
@@ -468,18 +484,17 @@ public:
     }
     auto screen = kScreen;
     screen.select(f.page);
-    screen.draw_frame(canvas(), {.badge = f.holo ? "SIM" : "SCI",
-                                 .message = result_,
-                                 .tag = recall ? "LOG"
-                                        : hold ? "HOLD"
-                                               : "",
-                                 .action = availability(f, recall),
-                                 .badge_color = f.holo ? Gold : Ice,
-                                 .tick = f.tick});
+    screen.draw_frame(frame_canvas(), {.badge = f.holo ? "SIM" : "SCI",
+                                       .message = result_,
+                                       .tag = recall ? "LOG"
+                                              : hold ? "HOLD"
+                                                     : "",
+                                       .action = availability(f, recall),
+                                       .badge_color = f.holo ? Gold : Ice,
+                                       .tick = f.tick});
     present(out, [&](int x, int y, int index) -> uint16_t {
-      if (f.page == Page::Transport && !f.holo && f.camera && x >= 10 && x < 230 && y >= 30 &&
-          y < 200)
-        return feed(x, y, index == Black ? 0 : kColors[index]);
+      if (f.page == Page::Transport && !f.holo && f.camera && in_view(x, y))
+        return feed(x - kOffset, y, index == Black ? 0 : kColors[index]);
       return kColors[index];
     });
     out.oled(recall   ? (f.holo ? "SIM RECALL" : "SCI RECALL")

@@ -84,6 +84,18 @@ int main() {
   scan::ScanFrame f;
   f.advance(Page::Transport, false);
   f.camera = true;
+  // The frame, viewfinder and ToF overlay use the same centered crop. Check every
+  // incoming camera coordinate, including the shift of the optical axis.
+  constexpr auto body = scan::kNavigation.layout().body;
+  constexpr int shift = body.x + body.width / 2 - 120;
+  int samples = 0;
+  lcd.draw(out, f, false, false, "OK", [&](int x, int y, uint16_t) {
+    assert(x + shift >= body.x && x + shift < body.x + body.width && y >= 30 && y < 200);
+    ++samples;
+    return static_cast<uint16_t>(x);
+  });
+  assert(samples == body.width * 170);
+  assert(out.reference[115 * 240 + 120 + shift] == (120 << 8));
   // Same overlay, different camera content.
   for (int i = 1; i <= 3; ++i) {
     out.pixels = 0;

@@ -159,7 +159,9 @@ This target injects debounced actions and synthetic samples. Lid blanking, indic
 All three targets use [ScanDisplay](../main/scan_display.hpp) and [DepthView](../main/depth.hpp).
 The [page table](../main/navigation.hpp) configures an `espp::lcars::Display` for the
 240 × 240 TFT. Physical keys advance through all twelve pages. The four survey
-pages use the component's title, animated rails, mode badge and status band.
+pages use the component's title, curved page column, mode badge and status band. The plot is 208 × 172
+pixels. Camera samples and projected depth marks share a 12-pixel shift to
+the right so that the optical axis stays in the center of the plot.
 Only a live transporter lock enables ACPT. The door controller checks the
 mode, alert state and lock again before starting a simulated transport.
 The separate 128 × 64 door OLED keeps its compact four-line layout.
