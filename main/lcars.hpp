@@ -13,7 +13,7 @@ class Lcars {
   static constexpr uint16_t colors[] = {0x0843, 0x2129, 0x52d2, 0xc51f, 0x97ff, 0xfd48,
                                         0xfb46, 0xffbc, 0x5e59, 0x10c6, 0x32d0, 0x5557};
   uint8_t buf[240 * 120]{};
-  uint16_t strip[240 * 4];
+  uint16_t strip[240 * 4]{};
   auto canvas() {
     return espp::render2d::Raster(espp::render2d::Rect{0, 0, 240, 240},
                                   [this](int x, int y, int count, uint16_t ink) {
@@ -238,7 +238,7 @@ class Lcars {
     }
     snprintf(value, sizeof value, "STABLE %d/8", int(p * 8));
   }
-  char result[22], detail[22], value[22];
+  char result[22]{}, detail[22]{}, value[22]{};
 
 public:
   // A simulated matter stream. Sequence time is independent of display refresh rate.
