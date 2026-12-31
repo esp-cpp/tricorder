@@ -28,7 +28,7 @@ dependencies:
       type: service
     version: 1.6.1
   espp/dirty_regions:
-    component_hash: 064566099ba610614e008fd0fc5a911e0eee20736320ec3af626d561fc8ed9b5
+    component_hash: 0b938d0c9e2f8172706b3c2cb89f09a1c612e7cdac0e8c8c2f1ab6840f35f2e3
     dependencies:
     - name: idf
       version: '>=5.0'
@@ -36,7 +36,7 @@ dependencies:
       git: https://github.com/esp-cpp/espp.git
       path: components/dirty_regions
       type: git
-    version: f8a831f1e4650e1a719065ef1be75099f90e0fa2
+    version: 163e400a4034aede11f962f2d675165108b1cb17
   espp/display:
     component_hash: ba0eae4bd97010dc71b2f337506ccba67756b86fedf63509995b431644d536dc
     dependencies:
@@ -186,11 +186,13 @@ dependencies:
     - esp32s3
     version: 1.6.0
   espp/render2d:
-    component_hash: ddf956c08ec7f58dbe1fb07674cd6b3beebf636f71fca8545fe21eac360027f8
+    component_hash: 40cfd32de408d0c6d16afb4f4c7ff191352cade36e7988f00a6ccbde8f2cb618
     dependencies:
     - name: idf
       version: '>=5.0'
     - name: espp/collision
+      version: '>=1.0'
+    - name: espp/dirty_regions
       version: '>=1.0'
     - name: espp/math
       version: '>=1.0'
@@ -198,7 +200,7 @@ dependencies:
       git: https://github.com/esp-cpp/espp.git
       path: components/render2d
       type: git
-    version: f8a831f1e4650e1a719065ef1be75099f90e0fa2
+    version: 163e400a4034aede11f962f2d675165108b1cb17
   espp/render3d:
     component_hash: 1f3a866877dae4797117894b7abe8b55beab32ae2354b745fe2c49938d1270c2
     dependencies:
@@ -296,15 +298,13 @@ dependencies:
       public: true
       version: ^1.6.1
     - git: https://github.com/esp-cpp/espp.git
-      name: espp/dirty_regions
-      path: components/dirty_regions
-      public: true
-      version: f8a831f1e4650e1a719065ef1be75099f90e0fa2
-    - git: https://github.com/esp-cpp/espp.git
       name: espp/render2d
       path: components/render2d
       public: true
-      version: f8a831f1e4650e1a719065ef1be75099f90e0fa2
+      version: 163e400a4034aede11f962f2d675165108b1cb17
+    - name: espp/dirty_regions
+      public: true
+      version: '>=1.0'
     source:
       path: ../components/tricorder_graphics
       type: local
@@ -315,6 +315,6 @@ direct_dependencies:
 - espp/render2d
 - espp/render3d
 - tricorder_graphics
-manifest_hash: ce767d24cc6770e0c4487060c40e4c9dce1d6d8eb6f2d60dc3f73f538b8227df
+manifest_hash: e28a49297a01a46709322c005ce0a4cf623516c9a89216d97c03771f5e3c78eb
 target: esp32s3
 version: 3.0.0

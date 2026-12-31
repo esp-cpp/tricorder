@@ -2,15 +2,21 @@ dependencies:
   espp/render3d:
     version: "^1.6.1"
     public: true
-  # Replace these Git sources with registry versions once esp-cpp/espp#1067 ships.
-  # Raster, widgets and instruments are all part of render2d.
-  espp/dirty_regions:
-    git: &espp https://github.com/esp-cpp/espp.git
-    version: &revision "f8a831f1e4650e1a719065ef1be75099f90e0fa2"
-    path: components/dirty_regions
-    public: true
   espp/render2d:
-    git: *espp
-    version: *revision
+    git: &espp https://github.com/esp-cpp/espp.git
+    version: &revision "163e400a4034aede11f962f2d675165108b1cb17"
     path: components/render2d
     public: true
+  espp/dirty_regions:
+    version: ">=1.0"
+    public: true
+
+# Use the same checksum implementation in render2d and the TFT transfer path.
+# Remove the override and use registry versions once both packages ship.
+overrides:
+  - espp/dirty_regions:
+      with:
+        espp/dirty_regions:
+          git: *espp
+          version: *revision
+          path: components/dirty_regions
