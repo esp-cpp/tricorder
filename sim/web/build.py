@@ -22,7 +22,7 @@ def graphics_components():
     guest = LockManager(sim / "dependencies.lock").load().solved_components
     device = LockManager(root / "dependencies.lock").load().solved_components
     components = {}
-    for name in ("render2d", "widgets", "instruments", "dirty_regions", "render3d",
+    for name in ("render2d", "dirty_regions", "render3d",
                  "math", "collision", "format"):
         key = f"espp/{name}"
         package = guest[key]

@@ -110,7 +110,7 @@ dependencies:
       git: https://github.com/esp-cpp/espp.git
       path: components/dirty_regions
       type: git
-    version: ed4a840e38ee4533f5afa55900cf89f82cdd78b5
+    version: f8a831f1e4650e1a719065ef1be75099f90e0fa2
   espp/dispatcher:
     component_hash: 22ae8af40ba18fab719e4be0235568850ec3b7570de47fe1026f6558e73e9ab5
     dependencies:
@@ -187,19 +187,6 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.6.1
-  espp/instruments:
-    component_hash: 228b53e1b226fd0c9b79dc48698ea340b43214b82055e263e36024aa7ba1bb10
-    dependencies:
-    - name: idf
-      version: '>=5.0'
-    - name: espp/widgets
-      public: true
-      version: '>=1.6.2'
-    source:
-      git: https://github.com/esp-cpp/espp.git
-      path: components/instruments
-      type: git
-    version: ed4a840e38ee4533f5afa55900cf89f82cdd78b5
   espp/logger:
     component_hash: fda7f2c8fefaf0128daa963d464598bb2e9601f598ccb8b00d5aa7eebd500322
     dependencies:
@@ -229,7 +216,7 @@ dependencies:
       type: service
     version: 1.6.1
   espp/render2d:
-    component_hash: d4eb79b9a87683326a0f242af734ec53470adfb8fa9a79ca8e2190f62c823e55
+    component_hash: ddf956c08ec7f58dbe1fb07674cd6b3beebf636f71fca8545fe21eac360027f8
     dependencies:
     - name: idf
       version: '>=5.0'
@@ -241,7 +228,7 @@ dependencies:
       git: https://github.com/esp-cpp/espp.git
       path: components/render2d
       type: git
-    version: ed4a840e38ee4533f5afa55900cf89f82cdd78b5
+    version: f8a831f1e4650e1a719065ef1be75099f90e0fa2
   espp/render3d:
     component_hash: 1f3a866877dae4797117894b7abe8b55beab32ae2354b745fe2c49938d1270c2
     dependencies:
@@ -320,19 +307,6 @@ dependencies:
       registry_url: https://components.espressif.com/
       type: service
     version: 1.6.1
-  espp/widgets:
-    component_hash: 5ee7366fb11f8172e65b374e15f81687e6dd69f9cffdc01b1bb807d9a8853eb4
-    dependencies:
-    - name: idf
-      version: '>=5.0'
-    - name: espp/render2d
-      public: true
-      version: '>=1.6.2'
-    source:
-      git: https://github.com/esp-cpp/espp.git
-      path: components/widgets
-      type: git
-    version: ed4a840e38ee4533f5afa55900cf89f82cdd78b5
   espressif/esp32-camera:
     component_hash: 0f387314ef24dcb2b2290333c8efeb3377d5916b862efdab7d4609c7b36bb7d3
     dependencies:
@@ -366,18 +340,16 @@ dependencies:
     - name: espp/render3d
       public: true
       version: ^1.6.1
-    - name: espp/dirty_regions
+    - git: https://github.com/esp-cpp/espp.git
+      name: espp/dirty_regions
+      path: components/dirty_regions
       public: true
-      version: ^1.6.2
-    - name: espp/render2d
+      version: f8a831f1e4650e1a719065ef1be75099f90e0fa2
+    - git: https://github.com/esp-cpp/espp.git
+      name: espp/render2d
+      path: components/render2d
       public: true
-      version: ^1.6.2
-    - name: espp/widgets
-      public: true
-      version: ^1.6.2
-    - name: espp/instruments
-      public: true
-      version: ^1.6.2
+      version: f8a831f1e4650e1a719065ef1be75099f90e0fa2
     source:
       path: components/tricorder_graphics
       type: local
@@ -388,16 +360,14 @@ direct_dependencies:
 - espp/dirty_regions
 - espp/i2c
 - espp/icm20948
-- espp/instruments
 - espp/logger
 - espp/render2d
 - espp/render3d
 - espp/task
 - espp/vl53l
-- espp/widgets
 - espressif/esp32-camera
 - idf
 - tricorder_graphics
-manifest_hash: 07056f11e92054100c87f647f652abd28ad2af89d5b2f715a328d5bf3793f47d
+manifest_hash: c054bf4018307aacab1820c043b0cd091c1a609bbe680c40ab382d37bc903877
 target: esp32s3
 version: 3.0.0

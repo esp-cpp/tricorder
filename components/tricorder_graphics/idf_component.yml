@@ -2,43 +2,15 @@ dependencies:
   espp/render3d:
     version: "^1.6.1"
     public: true
+  # Replace these Git sources with registry versions once esp-cpp/espp#1067 ships.
+  # Raster, widgets and instruments are all part of render2d.
   espp/dirty_regions:
-    version: "^1.6.2"
+    git: &espp https://github.com/esp-cpp/espp.git
+    version: &revision "f8a831f1e4650e1a719065ef1be75099f90e0fa2"
+    path: components/dirty_regions
     public: true
   espp/render2d:
-    version: "^1.6.2"
+    git: *espp
+    version: *revision
+    path: components/render2d
     public: true
-  espp/widgets:
-    version: "^1.6.2"
-    public: true
-  espp/instruments:
-    version: "^1.6.2"
-    public: true
-
-# Remove these overrides once the registry has all four components from
-# esp-cpp/espp#1067. Apply the pins to transitive dependencies too.
-overrides:
-  - espp/dirty_regions:
-      with:
-        espp/dirty_regions:
-          git: &espp https://github.com/esp-cpp/espp.git
-          version: &revision "ed4a840e38ee4533f5afa55900cf89f82cdd78b5"
-          path: components/dirty_regions
-  - espp/render2d:
-      with:
-        espp/render2d:
-          git: *espp
-          version: *revision
-          path: components/render2d
-  - espp/widgets:
-      with:
-        espp/widgets:
-          git: *espp
-          version: *revision
-          path: components/widgets
-  - espp/instruments:
-      with:
-        espp/instruments:
-          git: *espp
-          version: *revision
-          path: components/instruments

@@ -85,7 +85,7 @@ On the handheld the camera feeds RGB565 pixels directly to the display between t
 
 [GitHub Pages](https://esp-cpp.github.io/tricorder/) runs the C++ [simulator](main/simulator.hpp) in WebAssembly. Each tab has its own instrument and volatile record banks. Reload to reset. Both builds use the same input handling, simulated sensors, ESPP render3d scenes, firmware drawing code, and console. The [browser adapter](web/adapter.mjs) reads both RGB565 buffers directly from WebAssembly memory. Use QEMU to exercise the ESP32-S3 guest and serial path.
 
-To build locally, activate Emscripten 4.0.23 and use a Python virtual environment, Git and Node 22 or later from the repo root. Component Manager reuses the guest’s managed packages if present. Otherwise it restores only the eight graphics and support packages into `sim/build/web-components`. The build verifies their contents against both lockfiles. No ESP-IDF toolchain or QEMU installation is required for the browser.
+To build locally, activate Emscripten 4.0.23 and use a Python virtual environment, Git and Node 22 or later from the repo root. Component Manager reuses the guest’s managed packages if present. Otherwise it restores only the six graphics and support packages into `sim/build/web-components`. The build verifies their contents against both lockfiles. No ESP-IDF toolchain or QEMU installation is required for the browser.
 
 ~~~sh
 python3 -m pip install -r requirements.txt
@@ -158,7 +158,7 @@ This target injects debounced actions and synthetic samples. Lid blanking, indic
 
 All three targets use [Lcars](../main/lcars.hpp) and [DepthView](../main/depth.hpp).
 The four animated scans use the render2d Raster, widgets and instruments on a
-28.1 KiB indexed layer. The renderer composites text in four-row RGB565 strips.
+28.1 KiB indexed layer. Shapes and bitmap text share a canvas and draw in call order.
 Camera samples and transporter effects are composed before comparison, including
 frames where all text stays the same. The depth and attitude pages combine
 render3d with an 8 × 8 color map or a heading indicator. Invalid returns are black.

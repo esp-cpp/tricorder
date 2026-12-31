@@ -1,6 +1,6 @@
 #pragma once
 #include "attitude.hpp"
-#include "instruments.hpp"
+#include "render2d_instruments.hpp"
 #include "render3d.hpp"
 #include <algorithm>
 #include <array>
@@ -28,8 +28,9 @@ class DepthView {
   // render3d delivers wire-order strips. Convert only the HUD pixels.
   auto hud(int first) {
     return espp::render2d::Raster(espp::render2d::Rect{0, first, 240, 5},
-                                  [this, first](int x, int y, uint16_t ink) {
-                                    pixels[(y - first) * 240 + x] = __builtin_bswap16(ink);
+                                  [this, first](int x, int y, int count, uint16_t ink) {
+                                    std::fill_n(pixels.data() + (y - first) * 240 + x, count,
+                                                __builtin_bswap16(ink));
                                   });
   }
   static uint16_t color(float value) {
@@ -126,8 +127,8 @@ public:
     for (size_t strip = 0; strip < renderer.strips(); ++strip) {
       renderer.render(strip, pixels, depths);
       if (a.compass && strip < 8)
-        espp::instruments::compass(hud(int(strip) * 5), 219, 20, 15, a.heading * .017453293f,
-                                   {0x0843, 0x5557, 0x97ff, 0xfa28});
+        espp::render2d::instruments::Compass{.center = {219, 20}, .radius = 15}.draw(
+            hud(int(strip) * 5), a.heading * .017453293f, {0x0843, 0x5557, 0x97ff, 0xfa28});
       for (int y = 0; y < 5; ++y)
         s.line(30 + strip * 5 + y, pixels.data() + 240 * y);
     }
@@ -189,8 +190,9 @@ public:
         renderer.render(strip, pixels, depths);
         if (strip < 8) {
           auto layer = hud(int(strip) * 5);
-          espp::widgets::panel(layer, {200, 2, 38, 38}, 3, 0x5557, 1);
-          espp::instruments::heatmap(layer, {203, 5, 32, 32}, 8, 8, map);
+          espp::render2d::widgets::Panel{.bounds = {200, 2, 38, 38}, .radius = 3, .border = 1}.draw(
+              layer, 0x5557);
+          espp::render2d::instruments::Heatmap{.bounds = {203, 5, 32, 32}}.draw(layer, map);
         }
         for (int y = 0; y < 5; ++y)
           s.line(30 + strip * 5 + y, pixels.data() + 240 * y);

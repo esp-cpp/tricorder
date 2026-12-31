@@ -1,29 +1,32 @@
 #pragma once
-#include "instruments.hpp"
+#include "render2d_instruments.hpp"
 #include "survey_scan.hpp"
-#include <cassert>
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdio>
 #include <cstring>
 namespace scan {
-// The indexed layer alone uses 28.1 KiB. Text and transfer strips are separate.
+// The indexed layer alone uses 28.1 KiB. Text is drawn into the same layer.
 class Lcars {
   enum Ink { Black, Grid, Violet, Lilac, Ice, Gold, Red, White, Sea, Dim, Mid, Pale };
   static constexpr uint16_t colors[] = {0x0843, 0x2129, 0x52d2, 0xc51f, 0x97ff, 0xfd48,
                                         0xfb46, 0xffbc, 0x5e59, 0x10c6, 0x32d0, 0x5557};
   uint8_t buf[240 * 120]{};
-  // A bounded command list for overlay text. Particle counts do not affect it.
-  espp::render2d::Renderer overlay{{.width = 240,
-                                    .height = 240,
-                                    .strip_height = 4,
-                                    .max_things = 8,
-                                    .max_corners = 4,
-                                    .max_letters = 96,
-                                    .background = std::nullopt}};
   uint16_t strip[240 * 4];
   auto canvas() {
     return espp::render2d::Raster(espp::render2d::Rect{0, 0, 240, 240},
-                                  [this](int x, int y, uint16_t c) {
-                                    auto &v = buf[y * 120 + x / 2];
-                                    v = x & 1 ? (v & 15) | (c << 4) : (v & 240) | c;
+                                  [this](int x, int y, int count, uint16_t ink) {
+                                    // Preserve the neighboring pixel at each odd boundary.
+                                    auto *dest = buf + y * 120 + x / 2;
+                                    if (x & 1) {
+                                      *dest = (*dest & 15) | (ink << 4);
+                                      ++dest;
+                                      --count;
+                                    }
+                                    std::fill_n(dest, count / 2, static_cast<uint8_t>(ink * 17));
+                                    if (count & 1)
+                                      dest[count / 2] = (dest[count / 2] & 0xf0) | ink;
                                   });
   }
   void box(int x, int y, int w, int h, int c) { canvas().fill({x, y, w, h}, c); }
@@ -32,12 +35,13 @@ class Lcars {
   void arc(int x, int y, int r, float start, float sweep, int c, int width = 1) {
     canvas().arc(x, y, r, start, sweep, c, width);
   }
-  void bracket(int x, int y, int r) { espp::instruments::target(canvas(), x, y, r, Ice); }
+  void bracket(int x, int y, int r) {
+    espp::render2d::instruments::Target{.center = {x, y}, .radius = r}.draw(canvas(), Ice);
+  }
   void text(int x, int y, const char *s, int c, int scale = 2) {
-    espp::widgets::label(overlay, x, y, s, colors[c], scale);
+    espp::render2d::widgets::Label{.at = {x, y}, .scale = scale}.draw(canvas(), s, c);
   }
   template <class Output, class Compose> void present(Output &out, Compose compose) {
-    assert(overlay.is_valid() && !overlay.counts().left_out);
     out.window(0, 240);
     for (int y = 0; y < 240; y += 4) {
       for (int i = 0; i < 960; ++i) {
@@ -45,8 +49,6 @@ class Lcars {
         int ink = i & 1 ? v >> 4 : v & 15;
         strip[i] = compose(i % 240, y + i / 240, ink);
       }
-      // Even unchanged text has to be composited again over new camera pixels.
-      overlay.render(y / 4, strip);
       for (auto &p : strip)
         p = __builtin_bswap16(p);
       for (int j = 0; j < 4; ++j)
@@ -55,7 +57,8 @@ class Lcars {
   }
   static constexpr float tau = 6.2831853f;
   void life(const ScanFrame &f, float t, int phase) {
-    espp::instruments::Radar{120, 114, 76}.draw(canvas(), t * 2.4f, {Grid, Violet, Sea, Ice});
+    espp::render2d::instruments::Radar{.center = {120, 114}, .radius = 76}.draw(
+        canvas(), t * 2.4f, {Grid, Violet, Sea, Ice});
     if (f.holo) {
       int x = 117 + int(33 * sinf(t * .67f)), y = 103 + int(15 * cosf(t * .9f));
       for (int i = 0; i < std::min(phase, 58); i++) {
@@ -129,7 +132,7 @@ class Lcars {
           int offset = int(35 * sinf(i * .096f - t * 3 + k * delta) + 9 * sinf(i * .2f - t));
           trace[i - 18] = (50 - offset) / 100.f;
         }
-        espp::instruments::scope(canvas(), {18, 63, 203, 101}, trace, k ? Gold : Ice);
+        espp::render2d::instruments::scope(canvas(), {18, 63, 203, 101}, trace, k ? Gold : Ice);
       }
       text(19, 36, "REF 01", Ice);
       text(153, 36, "SIG 02", Gold);
@@ -143,7 +146,8 @@ class Lcars {
       for (size_t i = 0; i < levels.size(); ++i)
         if (f.history[i])
           levels[i] = (106 + int(f.history[i])) * .01f;
-      espp::instruments::spectrum(canvas(), {23, 70, 192, 100}, levels, {Black, Grid, Ice, Gold});
+      espp::render2d::instruments::spectrum(canvas(), {23, 70, 192, 100}, levels,
+                                            {Black, Grid, Ice, Gold});
       int n = f.history.back();
       strcpy(detail, "WI-FI MAX");
       strcpy(result, !f.radio ? "RF OFF" : !n ? "NO SIGNAL" : "PEAK RSSI");
@@ -153,7 +157,8 @@ class Lcars {
     }
   }
   void meter(float p) {
-    espp::widgets::segments(canvas(), {20, 187, 203, 9}, 29, 2, p, Lilac, Grid);
+    espp::render2d::widgets::Segments{.bounds = {20, 187, 203, 9}, .count = 29, .gap = 2}.draw(
+        canvas(), p, {.muted = Grid, .accent = Lilac});
   }
   void tracking(const ScanFrame &f, float t, float p) {
     int x = f.targetX, y = f.targetY;
@@ -239,7 +244,6 @@ public:
   // A simulated matter stream. Sequence time is independent of display refresh rate.
   template <class Output, class Feed>
   void beam(Output &out, unsigned ms, const ScanFrame &f, Feed feed) {
-    overlay.begin();
     memset(buf, 0, sizeof buf);
     float t = ms * .001f;
     auto ramp = [](float v) { return std::clamp(v, 0.f, 1.f); };
@@ -382,7 +386,6 @@ public:
   template <class Output, class Feed>
   void draw(Output &out, const ScanFrame &f, bool hold, bool recall, const char *status,
             Feed feed) {
-    overlay.begin();
     memset(buf, 0, sizeof buf);
     strcpy(value, "--");
     int phase = f.phase();
@@ -423,7 +426,7 @@ public:
     box(18, 205, 222, 35, Gold);
     text(26, 216, result, Black);
     if (f.page == Page::Transport && f.acquired() && !recall) {
-      espp::widgets::pill(canvas(), {175, 205, 65, 35}, Ice);
+      espp::render2d::widgets::pill(canvas(), {175, 205, 65, 35}, Ice);
       text(184, 216, "ACPT", Black);
     }
     present(out, [&](int x, int y, int index) -> uint16_t {

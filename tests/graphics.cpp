@@ -2,6 +2,8 @@
 // Build with ESPP render2d and dirty_regions, no display or camera required.
 #include "../main/lcars.hpp"
 #include "../main/transfers.hpp"
+#include <cassert>
+#include <cstdio>
 #include <cstdlib>
 struct Display {
   scan::Transfers bus;
