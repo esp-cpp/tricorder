@@ -1,10 +1,12 @@
+#include <cstring>
+
 #include "../sim/main/preview.hpp"
 #ifdef _WIN32
 #include <fcntl.h>
 #include <io.h>
 #endif
 static uint16_t image[240][400];
-int main() {
+int main(int argc, char **) {
 #ifdef _WIN32
   _setmode(_fileno(stdout), _O_BINARY);
 #endif
@@ -23,7 +25,7 @@ int main() {
       for (int x = 256; x < 384; x++)
         lit += image[y][x] != 0;
     assert(lit > 100);
-    if (fwrite(image, 1, sizeof image, stdout) != sizeof image)
+    if (argc == 1 && fwrite(image, 1, sizeof image, stdout) != sizeof image)
       return 1;
   }
 }

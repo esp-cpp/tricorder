@@ -123,9 +123,13 @@ idf.py -B build/device -p PORT flash monitor
 
 ### Managing espp dependencies
 
-The firmware and QEMU guest share [one graphics manifest](components/tricorder_graphics/idf_component.yml). Released components come from the Espressif registry. Until [espp #1067](https://github.com/esp-cpp/espp/pull/1067) ships, Component Manager resolves `dirty_regions` and `render2d` (including widgets and instruments) at one pinned Git revision, including indirect dependencies. The [browser build](sim/README.md) verifies the same sources against both lockfiles.
+The firmware and QEMU guest share [one graphics manifest](components/tricorder_graphics/idf_component.yml). Component Manager resolves the merged [render2d widgets and instruments](https://github.com/esp-cpp/espp/commit/163e400a4034aede11f962f2d675165108b1cb17) and `dirty_regions` at the same commit. A manifest override applies that pin to the checksum dependency inside `render2d` as well. Released components, including `render3d`, come from the registry. The [browser build](sim/README.md) verifies the same six packages against both lockfiles.
 
-Once both packages are published, replace the two Git sources with compatible registry version ranges. Run `idf.py -B build/device reconfigure` and `idf.py -C sim reconfigure` with the ESP32-S3 target selected, rerun the display tests and commit both `dependencies.lock` files together.
+Once both packages are published, remove the override and give both direct dependencies compatible registry version ranges. Run `idf.py -B build/device reconfigure` and `idf.py -C sim reconfigure` with the ESP32-S3 target selected. Commit the two refreshed lockfiles together after running the [display tests](sim/README.md#portable-tests).
+
+### Firmware API documentation
+
+Run `doxygen Doxyfile` from the repository root and open `build/docs/html/index.html`. The generated reference covers sensor acquisition, the shared screen and input code, the hardware drivers and the simulator adapters. The [display guide](sim/README.md#portable-tests) includes the host test commands and instructions for trying a different render2d revision without changing the firmware dependencies.
 
 [espp::Task](main/main.cpp) runs a nominal 1 Hz sampling loop. espp::I2c connects the sensors, fuel gauge, status display and five I/O expanders and espp::Logger mirrors readings to USB Serial/JTAG. A separate FreeRTOS task scans Wi-Fi and waits ten seconds between scans. The [display driver](main/panels.hpp) streams RGB565 rows over SPI and writes monochrome pages over I²C. The OLED shows pack voltage, estimated charge and control status even during HOLD. At 15% or below the gauge reads LOW. Dashes mean no valid sample. Restart after connecting modules.
 

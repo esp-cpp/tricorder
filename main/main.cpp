@@ -1,24 +1,35 @@
-#include "door.hpp"
+/// @file
+/// @brief Start the handheld, poll its controls and coordinate the sensor and display tasks.
+#include <algorithm>
+#include <array>
+#include <atomic>
+#include <chrono>
+#include <cstdio>
+#include <cstring>
+#include <mutex>
+#include <thread>
+
 #include "esp_event.h"
 #include "esp_netif.h"
 #include "esp_sleep.h"
 #include "esp_wifi.h"
+#include "logger.hpp"
+#include "nvs_flash.h"
+#include "task.hpp"
+
+#include "door.hpp"
 #include "head.hpp"
 #include "lcars.hpp"
 #include "lid.hpp"
-#include "logger.hpp"
 #include "measurements.hpp"
 #include "motion.hpp"
-#include "nvs_flash.h"
 #include "panels.hpp"
 #include "sound.hpp"
-#include "task.hpp"
-#include <atomic>
-#include <mutex>
-using namespace survey;
 
-using namespace std::chrono_literals;
 namespace {
+using namespace survey;
+using namespace std::chrono_literals;
+
 std::atomic<bool> enabled{true}, hold{false};
 std::atomic<scan::Page> page{scan::Page::Field};
 Panel door;
@@ -26,7 +37,7 @@ std::atomic<unsigned> radio_epoch{0};
 std::atomic<bool> holodeck{false};
 std::mutex guard;
 std::atomic<bool> low_battery{false};
-constexpr auto hall = GPIO_NUM_3;
+constexpr auto kHallPin = GPIO_NUM_3;
 std::atomic<bool> sleeping{false};
 std::mutex survey_io, radio_io;
 bool started = false; // protected by radio_io
@@ -43,21 +54,21 @@ void measure(espp::I2c &bus) {
   bus.write(0x23, &continuous, 1);
 }
 void wait_open(Lid &lid) {
-  ESP_ERROR_CHECK(gpio_wakeup_enable(hall, GPIO_INTR_HIGH_LEVEL));
+  ESP_ERROR_CHECK(gpio_wakeup_enable(kHallPin, GPIO_INTR_HIGH_LEVEL));
   ESP_ERROR_CHECK(esp_sleep_enable_gpio_wakeup());
   while (lid.closed) {
-    if (!gpio_get_level(hall)) {
+    if (!gpio_get_level(kHallPin)) {
       lid.update(false);
       // A release between the level check and sleep entry can reject sleep.
       if (esp_light_sleep_start() != ESP_OK)
         std::this_thread::sleep_for(10ms);
     } else {
       std::this_thread::sleep_for(10ms);
-      lid.update(gpio_get_level(hall));
+      lid.update(gpio_get_level(kHallPin));
     }
   }
   ESP_ERROR_CHECK(esp_sleep_disable_wakeup_source(ESP_SLEEP_WAKEUP_GPIO));
-  ESP_ERROR_CHECK(gpio_wakeup_disable(hall));
+  ESP_ERROR_CHECK(gpio_wakeup_disable(kHallPin));
 }
 void opening(espp::I2c &bus) {
   fx::suspended = false;
@@ -65,6 +76,7 @@ void opening(espp::I2c &bus) {
   bus.write(0x21, &crown, 1);
   fx::cue(fx::Boot);
 }
+/// @brief Suspend the sensors and displays, wait for Hall release and restore the panel.
 void fold(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &motion, Lid &lid) {
   sleeping = true;
   fx::suspended = true;
@@ -89,7 +101,7 @@ void fold(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &motion
 }
 void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &motion) {
   Lid lid;
-  Key remote[Count];
+  std::array<Key, Count> remote{};
   bool pending_accept = false;
   unsigned tick = 0;
   Lamps previous{255, 255, 255};
@@ -97,7 +109,7 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
   Key keys[3];
   bool main_connected = false;
   while (true) {
-    if (lid.update(gpio_get_level(hall)) && lid.closed) {
+    if (lid.update(gpio_get_level(kHallPin)) && lid.closed) {
       {
         std::lock_guard lock(guard);
         door.finish_beam(true);
@@ -137,9 +149,9 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
       connected = bus.read(0x24, &a, 1) && bus.read(0x25, &b, 1);
       if (connected) {
         std::lock_guard lock(guard);
-        bool was_down = remote[Accept].stable;
+        const auto mask = pressed(a, b);
         for (unsigned i = 0; i < Count; i++)
-          if (remote[i].press((pressed(a, b) & (1u << i)) != 0)) {
+          if (remote[i].press((mask & (1u << i)) != 0)) {
             auto action = static_cast<Action>(i);
             pending_accept = false;
             if (door.beaming) {
@@ -182,7 +194,7 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
                                                              : fx::Tick);
             }
           }
-        if (was_down && !remote[Accept].stable && pending_accept) {
+        if (pending_accept && !remote[Accept].stable) {
           pending_accept = false;
           if (door.energize(page.load(), holodeck.load(), beam_clock())) {
             hold = false;
@@ -195,8 +207,7 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
         }
       } else {
         pending_accept = false;
-        for (auto &key : remote)
-          key = Key{};
+        remote.fill(Key{});
       }
     }
     Lamps now;
@@ -219,11 +230,12 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
     std::this_thread::sleep_for(10ms);
   }
 }
+
 void radio(void *arg) {
-  auto &level = *static_cast<std::atomic<int> *>(arg);
   wifi_scan_config_t cfg{};
   cfg.scan_type = WIFI_SCAN_TYPE_PASSIVE;
   while (true) {
+    auto &level = *static_cast<std::atomic<int> *>(arg);
     std::unique_lock radio_lock(radio_io);
     if (sleeping.load() || !enabled.load()) {
       if (started)
@@ -259,12 +271,15 @@ void radio(void *arg) {
 }
 } // namespace
 
+/// @brief Initialize the handheld and run the input, radio and display tasks.
 extern "C" void app_main() {
+  using namespace survey;
+  using namespace std::chrono_literals;
   espp::Logger log({.tag = "Tricorder", .level = espp::Logger::Verbosity::INFO});
-  espp::I2c bus({.sda_io_num = GPIO_NUM_5,
-                 .scl_io_num = GPIO_NUM_6,
-                 .timeout_ms = espp::Vl53l5cx::i2c_timeout_ms(100000),
-                 .clk_speed = 100000});
+  static espp::I2c bus({.sda_io_num = GPIO_NUM_5,
+                        .scl_io_num = GPIO_NUM_6,
+                        .timeout_ms = espp::Vl53l5cx::i2c_timeout_ms(100000),
+                        .clk_speed = 100000});
   // The unpopulated Sense SD socket shares GPIO7/8/9 with SPI and I2S.
   ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_21, 1));
   ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT));
@@ -274,7 +289,7 @@ extern "C" void app_main() {
   static Motion motion(bus);
   head.stop();
   gpio_config_t input{};
-  input.pin_bit_mask = 1ULL << hall;
+  input.pin_bit_mask = 1ULL << kHallPin;
   input.mode = GPIO_MODE_INPUT;
   ESP_ERROR_CHECK(gpio_config(&input));
   // Keep the TFT in reset until the Hall switch has made its first conversion.
@@ -289,7 +304,7 @@ extern "C" void app_main() {
   panels.init();
   if (!fx::init())
     log.error("Audio unavailable");
-  if (gpio_get_level(hall))
+  if (gpio_get_level(kHallPin))
     opening(bus);
   measure(bus);
   static std::atomic<int> dbm{0};
@@ -313,7 +328,7 @@ extern "C" void app_main() {
            return false;
          }
          char rf[20] = "-- DBM", battery[20] = "BAT --", voltage[20] = "-- V";
-         uint8_t trigger[] = {0x24, 0}, data[6]{};
+         uint8_t data[6]{};
          uint8_t vreg = 2, sreg = 4;
          if (bus.write(0x36, &vreg, 1) && bus.read(0x36, data, 2)) {
            snprintf(voltage, sizeof voltage, "%.2f V", volts(data));
@@ -329,7 +344,8 @@ extern "C" void app_main() {
            strcpy(h, "-- % RH");
            strcpy(lux, "-- LX");
            strcpy(xyz, "-- -- --");
-           if (bus.write(0x44, trigger, 2)) {
+           constexpr uint8_t trigger[] = {0x24, 0};
+           if (bus.write(0x44, trigger, sizeof trigger)) {
              std::this_thread::sleep_for(20ms);
              if (bus.read(0x44, data, 6) && valid(data) && valid(data + 3)) {
                snprintf(t, sizeof t, "%.1f C", temperature(data));
@@ -362,7 +378,7 @@ extern "C" void app_main() {
            stream = door.streaming;
            review = door.reviewing;
            alert = door.alert;
-           auto &bank = door.bank();
+           const auto &bank = door.bank();
            snprintf(status, sizeof status, "%c %u/%u %s", door.selected ? 'E' : 'I',
                     review ? bank.cursor + 1 : 0, bank.size, door.message);
          }
@@ -387,8 +403,8 @@ extern "C" void app_main() {
                if (!gone)
                  return row[x];
                // Approximate the hidden surface from both sides of this live row.
-               int a = std::max(0, f.targetX - f.halfWidth - 4);
-               int b = std::min(239, f.targetX + f.halfWidth + 4);
+               int a = std::max(0, f.target_x - f.half_width - 4);
+               int b = std::min(239, f.target_x + f.half_width + 4);
                int w = (x - a) * 32 / (b - a);
                auto blend = [&](int mask) {
                  return (((row[a] & mask) * (32 - w) + (row[b] & mask) * w) >> 5) & mask;
@@ -400,17 +416,18 @@ extern "C" void app_main() {
            auto &f = view.frame;
            bool enter = f.page != shown || f.holo != simulation;
            if (!frozen || enter) {
-             bool previous = !enter && f.acquired();
+             const bool was_acquired = !enter && f.acquired();
              f.advance(shown, simulation);
              if (refresh && shown == scan::Page::Transport && !simulation)
                motion.sample();
              head.sample_scan(panels, f, motion.valid ? int(motion.data.rate.norm()) : -1,
                               enabled.load(), dbm.load(), radio_epoch.load());
+             const bool newly_acquired = !was_acquired && f.acquired();
              std::lock_guard lock(guard);
              if (!door.beaming && !door.alert && !door.reviewing && page.load() == selected &&
                  holodeck.load() == simulation) {
                door.live.frame = f;
-               if (fx::scanning.load() && !previous && f.acquired())
+               if (fx::scanning.load() && newly_acquired)
                  fx::cue(fx::Save);
              }
            } else
@@ -430,8 +447,14 @@ extern "C" void app_main() {
          if (review && !alert && scan::away(view.frame.page))
            lcars.draw(panels, view.frame, false, true, status);
          else if (shown == scan::Page::Field || shown == scan::Page::Spectrum)
-           panels.draw(view.temp, view.humidity, view.light, view.axes, view.rf, battery, voltage,
-                       frozen, shown == scan::Page::Spectrum, status, review, alert);
+           panels.draw({.reading = view,
+                        .battery = battery,
+                        .voltage = voltage,
+                        .status = status,
+                        .frozen = frozen,
+                        .spectrum = shown == scan::Page::Spectrum,
+                        .review = review,
+                        .alert = alert});
          if (shown == scan::Page::Attitude)
            head.graphics().attitude(panels, motion.data, motion.valid, frozen);
          if (shown == scan::Page::Inertial) {

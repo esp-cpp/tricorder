@@ -1,12 +1,19 @@
+/// @file motion.hpp
+/// @brief Bring up and sample the primary IMU or legacy accelerometer.
 #pragma once
-#include "attitude.hpp"
-#include "i2c.hpp"
-#include "icm20948.hpp"
-#include "measurements.hpp"
+
 #include <cstdio>
 
+#include "i2c.hpp"
+#include "icm20948.hpp"
+
+#include "attitude.hpp"
+#include "measurements.hpp"
+
 namespace survey {
-// J4 accepts either the Rev L level-shifted breakout or the original LIS3DH.
+/// @brief Sample a nine-axis IMU with an accelerometer-only fallback.
+///
+/// J4 accepts either the Rev L level-shifted breakout or the original LIS3DH.
 class Motion {
   using Imu = espp::Icm20948<>;
   espp::I2c &bus;
@@ -25,6 +32,8 @@ public:
              .read = [&b](uint8_t a, uint8_t *p, size_t n) { return b.read(a, p, n); },
              .imu_config = {.magnetometer_mode = Imu::MagnetometerMode::CONTINUOUS_MODE_10_HZ},
              .auto_init = false}) {}
+
+  /// @brief Release the active sensor for standby.
   void stop() {
     std::error_code ec;
     if (ready) {
@@ -39,6 +48,8 @@ public:
     ready = legacy = valid = false;
     retry = 0;
   }
+
+  /// @brief Refresh the latest body-frame readings and their formatted labels.
   void sample() {
     valid = false;
     snprintf(accel, sizeof accel, "-- -- --");
@@ -62,10 +73,10 @@ public:
       return;
     }
     if (legacy) {
-      uint8_t data[6];
-      legacy = bus.read_at_register(0x18, 0xa8, data, sizeof data);
+      uint8_t bytes[6];
+      legacy = bus.read_at_register(0x18, 0xa8, bytes, sizeof bytes);
       if (legacy)
-        snprintf(accel, sizeof accel, "%d %d %d", mg(data), mg(data + 2), mg(data + 4));
+        snprintf(accel, sizeof accel, "%d %d %d", mg(bytes), mg(bytes + 2), mg(bytes + 4));
       return;
     }
     auto a = imu.read_accelerometer(ec);

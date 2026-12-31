@@ -1,32 +1,40 @@
+/// @file preview.hpp
+/// @brief Adapt the panel write protocol to a native-endian pixel sink.
 #pragma once
+
+#include <cassert>
+#include <cstdio>
+#include <utility>
+
 #include "../../main/door.hpp"
 #include "../../main/interface.hpp"
 #include "../../main/transfers.hpp"
-#include <assert.h>
-#include <stdio.h>
 
-// Draw a 240-square ST7789 and a 128x64 SSD1306 at native pixel scale.
-template <class Sink> struct Preview : scan::Interface<Preview<Sink>> {
+/// @brief Forward synchronous TFT and OLED writes to a simulator or a test sink.
+///
+/// Draw a 240-square ST7789 and a 128x64 SSD1306 at native pixel scale.
+template <typename Sink> struct Preview : scan::Interface<Preview<Sink>> {
   Sink sink;
   unsigned lines = 0, pages = 0;
   scan::Transfers &transfers;
   Preview(Sink s, scan::Transfers &t)
-      : sink(s)
+      : sink(std::move(s))
       , transfers(t) {}
-  void window(int y, int h) { assert(y == int(lines) && y + h <= 240); }
+
+  /// @brief Check the requested window against the next expected row.
+  void window(int y, int h) const { assert(y == int(lines) && y + h <= 240); }
+
+  /// @brief Expand a completed dirty strip to native-order pixel runs.
   void line(int y, const uint16_t *data) {
     assert(y == int(lines));
     transfers.line(y, data, [this](const auto &r) {
-      uint16_t row[240];
-      for (int i = 0; i < r.height; ++i) {
-        for (int x = 0; x < r.width; ++x)
-          row[x] = __builtin_bswap16(r.pixels[i * r.width + x]);
-        sink(r.x, r.y + i, row, r.width);
-      }
+      for (int i = 0; i < r.height; ++i)
+        sink(r.x, r.y + i, r.pixels + i * r.width, r.width);
     });
     ++lines;
   }
-  bool oled_start() { return true; }
+
+  /// @brief Expand one vertical SSD1306 page into eight display rows.
   void oled_page(int page, const uint8_t *data) {
     assert(data[0] == 0x40 && page == int(pages));
     for (int bit = 0; bit < 8; bit++) {
@@ -37,6 +45,8 @@ template <class Sink> struct Preview : scan::Interface<Preview<Sink>> {
     }
     ++pages;
   }
+
+  /// @brief Draw one deterministic frame for offline UI regression tests.
   void scene(int step) {
     using namespace survey;
     Panel panel;
@@ -51,14 +61,19 @@ template <class Sink> struct Preview : scan::Interface<Preview<Sink>> {
     if (step == 4)
       panel.act(Alert);
     auto &sample = panel.shown();
-    auto &bank = panel.bank();
+    const auto &bank = panel.bank();
     char status[22];
     snprintf(status, sizeof status, "%c %u/%u %s", panel.selected ? 'E' : 'I',
              panel.reviewing ? bank.cursor + 1 : 0, bank.size, panel.message);
     lines = pages = 0;
-    this->draw(sample.temp, sample.humidity, sample.light, sample.axes, sample.rf,
-               step == 4 ? "LOW 12%" : "BAT 82%", "3.98 V", step == 2, alt, status, panel.reviewing,
-               panel.alert);
+    this->draw({.reading = sample,
+                .battery = step == 4 ? "LOW 12%" : "BAT 82%",
+                .voltage = "3.98 V",
+                .status = status,
+                .frozen = step == 2,
+                .spectrum = alt,
+                .review = panel.reviewing,
+                .alert = panel.alert});
     assert(lines == 240 && pages == 8);
   }
 };

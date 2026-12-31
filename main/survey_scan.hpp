@@ -1,16 +1,32 @@
+/// @file survey_scan.hpp
+/// @brief Keep the sensor state required to replay a scan without hardware.
 #pragma once
+
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstdint>
+
 #include "optics.hpp"
 #include "registration.hpp"
 
 namespace scan {
-// One compact record per scan. Never retain a camera buffer or a sensor pointer.
+/// @brief A replayable scan record without borrowed image or sensor pointers.
 struct ScanFrame {
   Page page = Page::Field;
   bool holo = false;
   unsigned tick = 0, survey = 0;
+
+  /// @brief Return the animation step in a 100-tick cycle.
   int phase() const { return tick % 100; }
+
+  /// @brief Return animation time in seconds at a nominal 10 Hz.
   float seconds() const { return (tick % 6000) * .1f; }
+
+  /// @brief Return the synthetic phase separation in radians.
   float variance() const { return 1.8f * (1 + cosf(seconds() * .95f)); }
+
+  /// @brief Test the current page and mode for a valid detection or pattern lock.
   bool acquired() const {
     switch (page) {
     case Page::Life:
@@ -30,16 +46,22 @@ struct ScanFrame {
   std::array<int8_t, 32> history{};
   std::array<uint8_t, 24 * 18> image{};
 
-  // Coordinates are stored once so saved records draw the exact projection used
-  // for acquisition, including the calibrated camera/ToF baseline.
+  /// @brief A projected zone in TFT pixels. A zero x coordinate means absent.
+  ///
+  /// Coordinates are stored once so saved records draw the exact projection used
+  /// for acquisition, including the calibrated camera/ToF baseline.
   struct Point {
     uint8_t x = 0, y = 0;
   };
   std::array<Point, 64> spots{};
-  int targetX = 120, targetY = 115, radius = 30;
-  uint8_t halfWidth = 30, halfHeight = 45;
-  unsigned lockedAt = 0;
+  int target_x = 120, target_y = 115, radius = 30;
+  uint8_t half_width = 30, half_height = 45;
+  unsigned locked_at = 0;
+
+  /// @brief Check whether a projected zone is within the near-surface tolerance.
   bool foreground(int i) const { return spots[i].x && mm[i] <= center + std::max(40, center / 12); }
+
+  /// @brief Find the connected surface containing the nearest visible zone.
   void locate(const Registration &cal) {
     spots.fill({});
     int seed = -1;
@@ -55,8 +77,8 @@ struct ScanFrame {
         center = mm[i];
       }
     }
-    targetX = 120;
-    targetY = 115;
+    target_x = 120;
+    target_y = 115;
     radius = 30;
     if (seed < 0)
       return;
@@ -79,12 +101,14 @@ struct ScanFrame {
         todo[n++] = uint8_t(k);
       }
     }
-    targetX = (left + right) / 2;
-    targetY = (top + bottom) / 2;
-    halfWidth = std::clamp((right - left) / 2 + 12, 14, 74);
-    halfHeight = std::clamp((bottom - top) / 2 + 12, 14, 77);
+    target_x = (left + right) / 2;
+    target_y = (top + bottom) / 2;
+    half_width = std::clamp((right - left) / 2 + 12, 14, 74);
+    half_height = std::clamp((bottom - top) / 2 + 12, 14, 77);
     radius = std::clamp(std::max(right - left, bottom - top) / 2 + 12, 16, 68);
   }
+
+  /// @brief Advance animation time, resetting history when the page or mode changes.
   void advance(Page p, bool simulation) {
     if (page != p || holo != simulation) {
       *this = {};
@@ -93,6 +117,8 @@ struct ScanFrame {
     } else
       ++tick;
   }
+
+  /// @brief Append a received signal strength in dBm or clear the radio history.
   void signal(bool on, int dbm) {
     radio = on;
     if (!on)
@@ -102,11 +128,13 @@ struct ScanFrame {
       history.back() = dbm >= -127 && dbm < 0 ? dbm : 0;
     }
   }
+
+  /// @brief Update range statistics. Only fresh, stable returns advance the lock.
   void measure(const std::array<uint16_t, 64> &data, bool connected, bool fresh,
-               const Registration &cal = optics) {
+               const Registration &cal = kOptics) {
     tof = connected;
     mm = data;
-    int last = center, oldX = targetX, oldY = targetY;
+    int last = center, old_x = target_x, old_y = target_y;
     bool locked = stable == 8;
     nearest = center = zones = 0;
     for (int i = 0; i < 64; i++) {
@@ -125,16 +153,20 @@ struct ScanFrame {
       spots.fill({});
     // Require real, consecutive central returns, a camera frame and low angular rate.
     if (!camera || !tof || rate < 0 || rate > 8 || !center || !last ||
-        std::abs(center - last) > 35 || !aimed() || std::abs(oldX - targetX) > 16 ||
-        std::abs(oldY - targetY) > 16)
+        std::abs(center - last) > 35 || !aimed() || std::abs(old_x - target_x) > 16 ||
+        std::abs(old_y - target_y) > 16)
       stable = 0;
     else if (fresh)
       stable = std::min(8, stable + 1);
     if (!locked && stable == 8)
-      lockedAt = tick;
+      locked_at = tick;
   }
-  bool aimed() const { return std::abs(targetX - 120) < 30 && std::abs(targetY - 120) < 30; }
-  template <class Pixel> void preview(bool valid, int gyro, Pixel pixel) {
+
+  /// @brief Check that the bracket center is within the central acquisition area.
+  bool aimed() const { return std::abs(target_x - 120) < 30 && std::abs(target_y - 120) < 30; }
+
+  /// @brief Capture a compact 24 by 18 luminance preview and angular rate for recall.
+  template <typename Pixel> void preview(bool valid, int gyro, Pixel pixel) {
     camera = valid;
     rate = gyro;
     if (!valid) {

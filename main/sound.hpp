@@ -1,10 +1,18 @@
+/// @file sound.hpp
+/// @brief Queue feedback cues for the I2S amplifier.
 #pragma once
+
+#include <algorithm>
+#include <atomic>
+#include <iterator>
+
 #include "audio.hpp"
 #include "freertos/queue.h"
+
 #include "wave.hpp"
-#include <atomic>
 
 namespace fx {
+/// @brief Indices of embedded audio clips in playback order.
 enum Cue : uint8_t { Boot, Tick, Save, Back, Alarm, Scan, Playback, Transport };
 #define ASSET(name)                                                                                \
   extern const uint8_t name##_start[] asm("_binary_" #name "_wav_start");                          \
@@ -28,11 +36,16 @@ inline QueueHandle_t requests = nullptr;
 inline std::atomic<int> volume{20};
 inline std::atomic<bool> busy{false}, scanning{true};
 inline std::atomic<bool> suspended{false};
+
+/// @brief Return whether playback is available, awake and audible.
 inline bool powered() { return requests && !suspended.load() && volume.load() > 0; }
+
+/// @brief Request feedback without blocking the UI.
 inline void cue(Cue sound) {
   if (powered() && (sound != Scan || (!busy.load() && !uxQueueMessagesWaiting(requests))))
     xQueueOverwrite(requests, &sound);
 }
+/// @brief Consume queued clips and stream stereo I2S frames.
 inline void worker(void *ptr) {
   auto &audio = *static_cast<espp::Audio *>(ptr);
   Cue sound;
@@ -60,6 +73,7 @@ inline void worker(void *ptr) {
     busy = false;
   }
 }
+/// @brief Prepare the audio queue and playback task.
 inline bool init() {
   espp::Audio::Config config{};
   config.app.sample_rate = 24000;
@@ -69,9 +83,8 @@ inline bool init() {
   config.hardware.pins.dout = GPIO_NUM_43;
   config.volume = 20;
   static espp::Audio audio(config);
-  for (auto clip : clips)
-    if (!clip.bytes)
-      return false;
+  if (std::any_of(std::begin(clips), std::end(clips), [](const auto &clip) { return !clip.bytes; }))
+    return false;
   if (!audio.initialize())
     return false;
   requests = xQueueCreate(1, sizeof(Cue));

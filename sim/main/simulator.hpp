@@ -1,11 +1,22 @@
+/// @file simulator.hpp
+/// @brief Share input handling, measurements and display output between QEMU and WebAssembly.
 #pragma once
+
+#include <algorithm>
+#include <cassert>
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+
 #include "../../main/depth.hpp"
 #include "../../main/lcars.hpp"
 #include "preview.hpp"
 #include "target.hpp"
 
-// One instrument per QEMU guest or browser tab. The adapters supply debounced
-// keys and consume the same native-endian RGB565 frames and telemetry.
+/// @brief One independent instrument with persistent display buffers per session.
+///
+/// One instrument per QEMU guest or browser tab. The adapters supply debounced
+/// keys and consume the same native-endian RGB565 frames and telemetry.
 template <typename Pixel> struct Simulator {
   static_assert(sizeof(Pixel) == 2);
   Pixel tft[240 * 240]{}, oled[128 * 64]{};
@@ -13,7 +24,7 @@ template <typename Pixel> struct Simulator {
   survey::Panel panel;
   scan::Transfers transfers;
   // Inclusive start, exclusive end for each eight-row TFT strip. A zero end is clean.
-  uint16_t spans[30][2]{};
+  uint16_t spans[scan::display::kHeight / scan::display::kStripHeight][2]{};
   scan::Lcars lcars;
   scan::DepthView depth;
   bool holo = false;
@@ -21,11 +32,12 @@ template <typename Pixel> struct Simulator {
   Page page = Page::Field;
   scan::Trace trace;
   bool motion = false, radar_ok = true, camera_ok = true;
-  int lockedReading = 0;
+  int locked_reading = 0;
   int warm = 0, depth_mode = 0;
   bool frozen = false, rf = true, closed = false, scans = true;
   int volume = 20, sample = 0, reading = 0;
 
+  /// @brief Apply one key or timer tick, then publish changed TFT spans and OLED pixels.
   void step(char key) {
     using namespace survey;
     for (auto &span : spans) {
@@ -34,7 +46,7 @@ template <typename Pixel> struct Simulator {
     }
     auto write = [this](int x, int y, const uint16_t *data, int width) {
       if (x < 240) {
-        auto &span = spans[y / 8];
+        auto &span = spans[y / scan::display::kStripHeight];
         span[0] = std::min<int>(span[0], x);
         span[1] = std::max<int>(span[1], x + width);
       }
@@ -54,7 +66,7 @@ template <typename Pixel> struct Simulator {
         key = '.';
     }
     if (key == 'a' && !closed && panel.energize(page, holo, now)) {
-      lockedReading = reading;
+      locked_reading = reading;
       frozen = false;
       key = 0;
     }
@@ -138,7 +150,7 @@ template <typename Pixel> struct Simulator {
         strcpy(panel.live.rf, "RF OFF");
     }
     const auto &v = panel.shown();
-    auto &b = panel.bank();
+    const auto &b = panel.bank();
     char status[22];
     snprintf(status, sizeof status, "%c %u/%u %s", panel.selected ? 'E' : 'I',
              panel.reviewing ? b.cursor + 1 : 0, b.size, panel.message);
@@ -155,13 +167,13 @@ template <typename Pixel> struct Simulator {
       auto shown = panel.reviewing || panel.alert ? Page::Field : page;
       if (panel.beaming) {
         // Keep the acquired canister in place while its display continues to scan.
-        Target scene{lockedReading};
+        Target scene{locked_reading};
         auto f = v.frame;
         // Known silhouette and bench shadow, including the area between ToF rays.
-        f.targetX = 120 + scene.offset();
-        f.targetY = 121;
-        f.halfWidth = 44;
-        f.halfHeight = 56;
+        f.target_x = 120 + scene.offset();
+        f.target_y = 121;
+        f.half_width = 44;
+        f.half_height = 56;
         lcars.beam(screen, panel.beam_time(now), f, [&](int x, int y, uint16_t ink, bool gone) {
           if (ink)
             return uint16_t(ink | 1);
@@ -192,8 +204,8 @@ template <typename Pixel> struct Simulator {
               f.signal(rf, -50 - sample % 24);
           } else {
             scan::Ranges ranges{};
-            int drift = reading % 18;
-            int shift = drift < 4 ? drift - 4 : drift > 14 ? drift - 14 : 0;
+            const int drift = reading % 18;
+            const int shift = drift - std::clamp(drift, 4, 14);
             for (int i = 0; !depth_mode && i < 64; i++) {
               int dx = i % 8 - 3 - shift, dy = i / 8 - 3;
               ranges[i] = dx * dx + dy * dy < 5 ? 540 + dy * 10 : 1400 + 30 * (i % 8);
@@ -301,8 +313,14 @@ template <typename Pixel> struct Simulator {
               camera_ok, frozen, trace.state, status);
       } else {
         trace = {};
-        screen.draw(v.temp, v.humidity, v.light, v.axes, v.rf, "BAT 82%", "3.98 V", frozen,
-                    shown == Page::Spectrum, status, panel.reviewing, panel.alert);
+        screen.draw({.reading = v,
+                     .battery = "BAT 82%",
+                     .voltage = "3.98 V",
+                     .status = status,
+                     .frozen = frozen,
+                     .spectrum = shown == Page::Spectrum,
+                     .review = panel.reviewing,
+                     .alert = panel.alert});
       }
       assert(screen.lines == 240 && screen.pages == 8);
       if (panel.streaming)

@@ -1,27 +1,39 @@
+/// @file target.hpp
+/// @brief Generate consistent depth samples and camera pixels for the moving test target.
 #pragma once
+
 #include "../../main/registration.hpp"
 
-// A sample canister on a lab bench. The camera and depth grid see the
-// same foreground silhouette through the calibrated rays.
+/// @brief Simulate a sample canister observed by both forward sensors.
+///
+/// A sample canister on a lab bench. The camera and depth grid see the
+/// same foreground silhouette through the calibrated rays.
 struct Target {
   int step;
   int offset() const {
     int k = step % 32;
     return k < 6 ? (k - 6) * 12 : k <= 20 ? 0 : k <= 26 ? (k - 20) * 12 : (29 - k) * 24;
   }
+
   bool moving() const { return step % 32 < 6 || step % 32 > 20; }
   bool hit(int x, int y) const {
     int a = x - 120 - offset(), b = y - 116;
     return std::abs(b) <= 46 && std::abs(a) <= (std::abs(b) > 40 ? 25 : 30);
   }
+
+  /// @brief Return the synthetic axial distance for a ToF zone in millimetres.
   int range(int i) const {
-    auto s = scan::optics.project(i, 540);
+    auto s = scan::kOptics.project(i, 540);
     return hit(int(s.u), int(s.v)) ? 540 : 1480;
   }
+
   static uint16_t rgb(int r, int g, int b) { return ((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3); }
+
+  /// @brief Sample the live scene or the revealed background in RGB565.
   uint16_t pixel(int x, int y, bool empty = false, int live = -1) const {
-    int u = x - 120 - offset(), a = std::abs(u), b = std::abs(y - 116);
+    const int u = x - 120 - offset();
     if (!empty && hit(x, y)) {
+      const int a = std::abs(u), b = std::abs(y - 116);
       int light = 198 - a * 4 - u;
       if (b > 36 || (b < 34 && b > 30)) {
         if (b == 40 || b == 32)
@@ -36,7 +48,8 @@ struct Target {
         if (b < 16 && a < 12) {
           if (y > 125)
             return 0x52ca;
-          return (y + (live < 0 ? step : live)) % 17 < 3 ? 0xe7ff : rgb(20, 190 - a * 5, 230 - a * 6);
+          return (y + (live < 0 ? step : live)) % 17 < 3 ? 0xe7ff
+                                                         : rgb(20, 190 - a * 5, 230 - a * 6);
         }
         return 0x1125;
       }

@@ -1,64 +1,104 @@
+/// @file lcars.hpp
+/// @brief Compose indexed LCARS graphics with live or recorded camera samples.
 #pragma once
-#include "render2d_instruments.hpp"
-#include "survey_scan.hpp"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
+#include <string_view>
+
+#include "display.hpp"
+#include "survey_scan.hpp"
+
 namespace scan {
-// The indexed layer alone uses 28.1 KiB. Text is drawn into the same layer.
+/// @brief Draw scan pages and the simulated transport sequence on both displays.
+///
+/// Each instance owns a four-bit indexed image and one native RGB565 row.
+/// Keep it off the task stack. An output must consume line() synchronously.
+/// The camera is sampled during composition and never retained by this class.
+///
+/// \section lcars_example Example
+/// \snippet graphics.cpp scan example
 class Lcars {
-  enum Ink { Black, Grid, Violet, Lilac, Ice, Gold, Red, White, Sea, Dim, Mid, Pale };
-  static constexpr uint16_t colors[] = {0x0843, 0x2129, 0x52d2, 0xc51f, 0x97ff, 0xfd48,
-                                        0xfb46, 0xffbc, 0x5e59, 0x10c6, 0x32d0, 0x5557};
-  uint8_t buf[240 * 120]{};
-  uint16_t strip[240 * 4]{};
+  enum Ink : uint8_t { Black, Grid, Violet, Lilac, Ice, Gold, Red, White, Sea, Dim, Mid, Pale };
+  static constexpr std::array<uint16_t, 12> kColors{display::kBackground,
+                                                    0x2129,
+                                                    0x52d2,
+                                                    0xc51f,
+                                                    0x97ff,
+                                                    0xfd48,
+                                                    0xfb46,
+                                                    0xffbc,
+                                                    0x5e59,
+                                                    0x10c6,
+                                                    0x32d0,
+                                                    0x5557};
+  static_assert(kColors.size() == Pale + 1 && kColors.size() <= 16);
+  static constexpr int kStride = display::kWidth / 2;
+  static_assert(display::kWidth % 2 == 0);
+  static constexpr espp::render2d::widgets::Theme kRadarTheme{
+      .grid = Grid, .muted = Violet, .accent = Sea, .highlight = Ice};
+  static constexpr espp::render2d::widgets::Theme kSpectrumTheme{
+      .grid = Black, .muted = Grid, .accent = Ice, .highlight = Gold};
+  static constexpr float kTau = espp::render2d::kTau;
+
+  // Raster clips each run. Only its first and last bytes can share a pixel
+  // with a previous draw call. The left pixel occupies the low nibble.
+  void fill_run(int x, int y, int count, uint16_t ink) {
+    auto *dest = indices_.data() + y * kStride + x / 2;
+    if (x & 1) {
+      *dest = (*dest & 0x0f) | (ink << 4);
+      ++dest;
+      --count;
+    }
+    std::fill_n(dest, count / 2, static_cast<uint8_t>(ink * 0x11));
+    if (count & 1)
+      dest[count / 2] = (dest[count / 2] & 0xf0) | ink;
+  }
+
   auto canvas() {
-    return espp::render2d::Raster(espp::render2d::Rect{0, 0, 240, 240},
-                                  [this](int x, int y, int count, uint16_t ink) {
-                                    // Preserve the neighboring pixel at each odd boundary.
-                                    auto *dest = buf + y * 120 + x / 2;
-                                    if (x & 1) {
-                                      *dest = (*dest & 15) | (ink << 4);
-                                      ++dest;
-                                      --count;
-                                    }
-                                    std::fill_n(dest, count / 2, static_cast<uint8_t>(ink * 17));
-                                    if (count & 1)
-                                      dest[count / 2] = (dest[count / 2] & 0xf0) | ink;
-                                  });
+    using namespace espp::render2d;
+    return Raster(Rect{0, 0, display::kWidth, display::kHeight},
+                  [this](int x, int y, int count, uint16_t ink) { fill_run(x, y, count, ink); });
   }
-  void box(int x, int y, int w, int h, int c) { canvas().fill({x, y, w, h}, c); }
-  void dot(int x, int y, int c) { canvas().dot(x, y, c); }
-  void line(int x, int y, int a, int b, int c) { canvas().line(x, y, a, b, c); }
-  void arc(int x, int y, int r, float start, float sweep, int c, int width = 1) {
-    canvas().arc(x, y, r, start, sweep, c, width);
+
+  void box(int x, int y, int width, int height, int ink) {
+    canvas().fill({x, y, width, height}, ink);
   }
-  void bracket(int x, int y, int r) {
-    espp::render2d::instruments::Target{.center = {x, y}, .radius = r}.draw(canvas(), Ice);
+
+  void dot(int x, int y, int ink) { canvas().dot(x, y, ink); }
+  void line(int x, int y, int end_x, int end_y, int ink) { canvas().line(x, y, end_x, end_y, ink); }
+
+  void arc(int x, int y, int radius, float start, float sweep, int ink, int width = 1) {
+    canvas().arc(x, y, radius, start, sweep, ink, width);
   }
-  void text(int x, int y, const char *s, int c, int scale = 2) {
-    espp::render2d::widgets::Label{.at = {x, y}, .scale = scale}.draw(canvas(), s, c);
+
+  void bracket(int x, int y, int radius) {
+    espp::render2d::instruments::Target{.center = {x, y}, .radius = radius}.draw(canvas(), Ice);
   }
-  template <class Output, class Compose> void present(Output &out, Compose compose) {
-    out.window(0, 240);
-    for (int y = 0; y < 240; y += 4) {
-      for (int i = 0; i < 960; ++i) {
-        auto v = buf[y * 120 + i / 2];
-        int ink = i & 1 ? v >> 4 : v & 15;
-        strip[i] = compose(i % 240, y + i / 240, ink);
+
+  void text(int x, int y, std::string_view message, int ink, int scale = 2) {
+    espp::render2d::widgets::Label{.at = {x, y}, .scale = scale}.draw(canvas(), message, ink);
+  }
+
+  template <typename Output, typename Compose> void present(Output &out, Compose &&compose) {
+    out.window(0, display::kHeight);
+    for (int y = 0; y < display::kHeight; ++y) {
+      for (int x = 0; x < display::kWidth; x += 2) {
+        const auto pair = indices_[y * kStride + x / 2];
+        row_[x] = compose(x, y, pair & 0x0f);
+        row_[x + 1] = compose(x + 1, y, pair >> 4);
       }
-      for (auto &p : strip)
-        p = __builtin_bswap16(p);
-      for (int j = 0; j < 4; ++j)
-        out.line(y + j, strip + 240 * j);
+      out.line(y, row_.data());
     }
   }
-  static constexpr float tau = 6.2831853f;
+
   void life(const ScanFrame &f, float t, int phase) {
-    espp::render2d::instruments::Radar{.center = {120, 114}, .radius = 76}.draw(
-        canvas(), t * 2.4f, {Grid, Violet, Sea, Ice});
+    espp::render2d::instruments::Radar{.center = {120, 114}, .radius = 76}.draw(canvas(), t * 2.4f,
+                                                                                kRadarTheme);
     if (f.holo) {
       int x = 117 + int(33 * sinf(t * .67f)), y = 103 + int(15 * cosf(t * .9f));
       for (int i = 0; i < std::min(phase, 58); i++) {
@@ -68,19 +108,20 @@ class Lcars {
       }
       bracket(x, y, 40 - std::min(phase, 54) / 3);
     } else if (f.echo == Echo::Motion) {
-      arc(120, 114, 22 + phase % 49, 0, tau, Gold, 3);
+      arc(120, 114, 22 + phase % 49, 0, kTau, Gold, 3);
       box(115, 109, 11, 11, Red);
     }
-    snprintf(result, sizeof result, "%s",
+    snprintf(result_, sizeof result_, "%s",
              f.holo ? (f.acquired() ? "COMM BADGE 07" : "RESOLVING") : echo_text(f.echo));
-    snprintf(detail, sizeof detail, "%s", f.holo ? "SIM BIO 07" : "RADAR / TOF");
+    snprintf(detail_, sizeof detail_, "%s", f.holo ? "SIM BIO 07" : "RADAR / TOF");
     if (f.holo)
-      snprintf(value, sizeof value, "MATCH %d%%", std::min(100, phase * 100 / 58));
+      snprintf(value_, sizeof value_, "MATCH %d%%", std::min(100, phase * 100 / 58));
     else if (f.nearest)
-      snprintf(value, sizeof value, "%d MM MIN", f.nearest);
+      snprintf(value_, sizeof value_, "%d MM MIN", f.nearest);
     else
-      strcpy(value, f.tof ? "NO RANGE" : "NO TOF");
+      strcpy(value_, f.tof ? "NO RANGE" : "NO TOF");
   }
+
   void geology(const ScanFrame &f, float t) {
     int peak = -1, bx = 0, by = 0;
     for (int j = 0; j < 8; j++)
@@ -106,19 +147,20 @@ class Lcars {
       line(25, 39, bx, 39, Gold);
       text(23, 44, f.holo ? "DL 07" : "MIN", Gold, 1);
     }
-    strcpy(result, f.holo     ? "DILITHIUM SEAM"
-                   : !f.tof   ? "NO TOF"
-                   : !f.zones ? "NO RETURNS"
-                              : "SURFACE / 8X8");
+    strcpy(result_, f.holo     ? "DILITHIUM SEAM"
+                    : !f.tof   ? "NO TOF"
+                    : !f.zones ? "NO RETURNS"
+                               : "SURFACE / 8X8");
     if (f.holo) {
-      strcpy(detail, "SIM GEO");
-      snprintf(value, sizeof value, "ORE %d%%", peak + 32);
+      strcpy(detail_, "SIM GEO");
+      snprintf(value_, sizeof value_, "ORE %d%%", peak + 32);
     } else {
-      snprintf(detail, sizeof detail, "%d/64 VALID", f.zones);
+      snprintf(detail_, sizeof detail_, "%d/64 VALID", f.zones);
       if (f.nearest)
-        snprintf(value, sizeof value, "%d MM MIN", f.nearest);
+        snprintf(value_, sizeof value_, "%d MM MIN", f.nearest);
     }
   }
+
   void space(const ScanFrame &f, float t) {
     for (int i = 20; i < 230; i += 20)
       line(i, 55, i, 170, Grid);
@@ -136,9 +178,9 @@ class Lcars {
       }
       text(19, 36, "REF 01", Ice);
       text(153, 36, "SIG 02", Gold);
-      strcpy(result, f.acquired() ? "IN PHASE" : "PHASE DRIFT");
-      strcpy(detail, "SIM / 047");
-      snprintf(value, sizeof value, "%d DEG", int(delta * 57.3f));
+      strcpy(result_, f.acquired() ? "IN PHASE" : "PHASE DRIFT");
+      strcpy(detail_, "SIM / 047");
+      snprintf(value_, sizeof value_, "%d DEG", int(delta * 57.3f));
       meter(1 - delta / 3.6f);
     } else {
       text(20, 36, "WI-FI / RSSI", Ice);
@@ -146,30 +188,31 @@ class Lcars {
       for (size_t i = 0; i < levels.size(); ++i)
         if (f.history[i])
           levels[i] = (106 + int(f.history[i])) * .01f;
-      espp::render2d::instruments::spectrum(canvas(), {23, 70, 192, 100}, levels,
-                                            {Black, Grid, Ice, Gold});
+      espp::render2d::instruments::spectrum(canvas(), {23, 70, 192, 100}, levels, kSpectrumTheme);
       int n = f.history.back();
-      strcpy(detail, "WI-FI MAX");
-      strcpy(result, !f.radio ? "RF OFF" : !n ? "NO SIGNAL" : "PEAK RSSI");
+      strcpy(detail_, "WI-FI MAX");
+      strcpy(result_, !f.radio ? "RF OFF" : !n ? "NO SIGNAL" : "PEAK RSSI");
       if (n)
-        snprintf(value, sizeof value, "%d DBM", n);
+        snprintf(value_, sizeof value_, "%d DBM", n);
       box(18 + int(f.tick % 50) * 4, 181, 5, 8, Lilac);
     }
   }
+
   void meter(float p) {
     espp::render2d::widgets::Segments{.bounds = {20, 187, 203, 9}, .count = 29, .gap = 2}.draw(
         canvas(), p, {.muted = Grid, .accent = Lilac});
   }
+
   void tracking(const ScanFrame &f, float t, float p) {
-    int x = f.targetX, y = f.targetY;
+    int x = f.target_x, y = f.target_y;
     bool locked = f.acquired();
-    unsigned elapsed = f.tick - f.lockedAt;
+    unsigned elapsed = f.tick - f.locked_at;
     // Stationary boresight and three counter-rotating gates.
     for (int i = 0; i < 3; i++) {
-      float a = i * tau / 3 + t * .58f;
+      float a = i * kTau / 3 + t * .58f;
       arc(120, 115, 66, a, 1.57f, i ? Lilac : Gold, 3);
       float turn = locked ? 0 : t * (1 - p);
-      arc(x, y, 18 + i * 8 + int((1 - p) * 19), i * tau / 3 - turn, 1.67f, locked ? Sea : Ice, 2);
+      arc(x, y, 18 + i * 8 + int((1 - p) * 19), i * kTau / 3 - turn, 1.67f, locked ? Sea : Ice, 2);
     }
     for (int i = 0; i < 64; i++) {
       auto spot = f.spots[i];
@@ -198,20 +241,20 @@ class Lcars {
         }
     }
     if (locked && elapsed < 6)
-      arc(x, y, 16 + elapsed * 8, 0, tau, White, 3);
+      arc(x, y, 16 + elapsed * 8, 0, kTau, White, 3);
     box(17, 184, 205, 15, Dim);
   }
+
   void transport(const ScanFrame &f, float t, int phase) {
     float p = f.holo ? std::min(1.f, phase / 68.f) : f.stable / 8.f;
-    int x = 120, y = 110;
     if (f.holo) {
-      x += int(44 * sinf(t * 2) * (1 - p));
-      y += int(24 * cosf(t) * (1 - p));
+      const int x = 120 + int(44 * sinf(t * 2) * (1 - p));
+      const int y = 110 + int(24 * cosf(t) * (1 - p));
       for (int i = 0; i < 65; i++)
         box(x + int(cosf(i * 2.4f) * (i % 13)), y + int((i * 7 + f.tick * 3) % 39) - 19, 2, 3,
             i % 2 ? Gold : White);
       for (int i = 0; i < 3; i++) {
-        float a = i * tau / 3 + t * (1 - p);
+        float a = i * kTau / 3 + t * (1 - p);
         arc(120, 110, 68, a, 1.87f, i ? Lilac : Gold, 4);
         arc(x, y, 26 + i * 10 + int((1 - p) * 17), -a, 1.82f, Ice, 3);
       }
@@ -220,31 +263,37 @@ class Lcars {
       tracking(f, t, p);
     meter(p);
     if (f.holo) {
-      strcpy(result, p >= 1 ? "PATTERN LOCK" : "ACQUIRING");
-      snprintf(detail, sizeof detail, "GATES %d/3", int(p * 3));
+      strcpy(result_, p >= 1 ? "PATTERN LOCK" : "ACQUIRING");
+      snprintf(detail_, sizeof detail_, "GATES %d/3", int(p * 3));
     } else {
-      strcpy(result, !f.camera    ? "NO CAMERA"
-                     : !f.tof     ? "NO TOF"
-                     : f.rate < 0 ? "NO IMU"
-                     : !f.center  ? "NO TARGET"
-                     : !f.aimed() ? "CENTER TARGET"
-                     : f.rate > 8 ? "HOLD STEADY"
-                     : p >= 1     ? "PATTERN LOCK"
-                                  : "ACQUIRING");
+      strcpy(result_, !f.camera    ? "NO CAMERA"
+                      : !f.tof     ? "NO TOF"
+                      : f.rate < 0 ? "NO IMU"
+                      : !f.center  ? "NO TARGET"
+                      : !f.aimed() ? "CENTER TARGET"
+                      : f.rate > 8 ? "HOLD STEADY"
+                      : p >= 1     ? "PATTERN LOCK"
+                                   : "ACQUIRING");
       if (f.center)
-        snprintf(detail, sizeof detail, "%d MM", f.center);
+        snprintf(detail_, sizeof detail_, "%d MM", f.center);
       else
-        strcpy(detail, "-- MM");
+        strcpy(detail_, "-- MM");
     }
-    snprintf(value, sizeof value, "STABLE %d/8", int(p * 8));
+    snprintf(value_, sizeof value_, "STABLE %d/8", int(p * 8));
   }
-  char result[22]{}, detail[22]{}, value[22]{};
+  std::array<uint8_t, kStride * display::kHeight> indices_{};
+  std::array<uint16_t, display::kWidth> row_{};
+  char result_[22]{}, detail_[22]{}, value_[22]{};
 
 public:
-  // A simulated matter stream. Sequence time is independent of display refresh rate.
-  template <class Output, class Feed>
-  void beam(Output &out, unsigned ms, const ScanFrame &f, Feed feed) {
-    memset(buf, 0, sizeof buf);
+  /// @brief Draw one frame of a simulated transport, independent of display refresh rate.
+  /// @param out Synchronous TFT and OLED sink.
+  /// @param ms Elapsed time since acceptance in milliseconds.
+  /// @param f Locked target and animation state.
+  /// @param feed Return native RGB565 at (x, y) given overlay ink and the removal mask.
+  template <typename Output, typename Feed>
+  void beam(Output &out, unsigned ms, const ScanFrame &f, Feed &&feed) {
+    indices_.fill(0);
     float t = ms * .001f;
     auto ramp = [](float v) { return std::clamp(v, 0.f, 1.f); };
     float charge = ramp(t / .6f), dissolve = ramp((t - .55f) / 1.8f),
@@ -263,33 +312,34 @@ public:
       box(0, 30 + i * 17, 8, 14, c);
       box(232, 30 + i * 17, 8, 14, c);
     }
-    int cx = f.targetX, cy = f.targetY, rx = f.halfWidth, ry = f.halfHeight;
+    int cx = f.target_x, cy = f.target_y, rx = f.half_width, ry = f.half_height;
     int front = cy + ry + 10 - int((2 * ry + 20) * dissolve);
     if (!f.holo) {
       // Leave the target visible through the filaments. Sweep the locked area
       // from the base up, carrying a cloud of bright fragments off the screen.
       int bottom = std::min(184, cy + ry), top = std::max(40, cy - ry);
-      if (t < 3.3f) {
+      if (t < 3.3f && bottom > top) {
         int width = int((rx + 5) * (1 - depart));
         for (int y : {top, bottom})
           for (int i = 0; i < 240; i++) {
-            float angle = i * tau / 240;
+            float angle = i * kTau / 240;
             if ((i + ms / 10) % 60 < 49)
               box(cx + int(width * cosf(angle)), y + int(6 * sinf(angle)), 2, 2,
                   i % 13 ? Ice : White);
           }
+        // Four full periods keep the phase positive for the leftmost filament.
         for (int i = -6; i <= 6; i++) {
           int x = cx + i * width / 6;
           for (int y = bottom - int((bottom - top) * charge); y < bottom; y++)
-            if ((y + ms / 9 + i * 21) % 37 < 12)
+            if ((y + static_cast<int>(ms / 9) + i * 21 + 4 * 37) % 37 < 12)
               dot(x, y, (i + int(ms / 75)) % 4 ? Violet : Ice);
         }
         uint32_t seed = 179;
-        auto next = [&]() { return (seed = 1664525u * seed + 1013904223u) >> 16; };
+        auto random_word = [&]() { return (seed = 1664525u * seed + 1013904223u) >> 16; };
         for (int i = 0; i < 540; i++) {
-          int y = bottom - next() % (bottom - top);
-          int x = cx + (int(next() % 201) - 100) * width / 110;
-          int rise = std::max(0, y - front) * (next() % 100) / 128;
+          int y = bottom - random_word() % (bottom - top);
+          int x = cx + (int(random_word() % 201) - 100) * width / 110;
+          int rise = std::max(0, y - front) * (random_word() % 100) / 128;
           if (y < front - 9 && i > 45)
             continue;
           y -= rise + int(depart * 140);
@@ -309,7 +359,7 @@ public:
         for (int j = 0; j < 3; j++) {
           float r = 51 + j * 7 + 4 * sinf(5 * t + j);
           for (int i = 0; i < 430; i++) {
-            float a = tau * i / 430;
+            float a = kTau * i / 430;
             int x = 120 + int(r * cosf(a)), y = end + int((7 + j * 2) * sinf(a));
             if ((i + int(t * 80) + j * 35) % 107 < 86)
               box(x, y, 2, 2, j == 1 ? Ice : Violet);
@@ -325,14 +375,14 @@ public:
         }
         // Repeatable point cloud. Each particle rises at its own velocity.
         uint32_t seed = 71;
-        auto rand = [&]() {
+        auto random_word = [&]() {
           seed = 1664525u * seed + 1013904223u;
           return seed >> 16;
         };
         for (int i = 0; i < 840; i++) {
-          float a = (int(rand() % 2001) - 1000) * .001f;
-          float y = (rand() % 124);
-          float depth = (rand() % 1000) * .001f;
+          float a = (int(random_word() % 2001) - 1000) * .001f;
+          float y = (random_word() % 124);
+          float depth = (random_word() % 1000) * .001f;
           float r = (y < 16 ? 19 : y < 24 ? 25 : y < 98 ? 31 : 23);
           bool free = depth < dissolve;
           if (free) {
@@ -349,7 +399,7 @@ public:
         if (t > .54f && t < 2.35f)
           box(74, sweep, 92, 2, White);
       } else {
-        arc(120, 103, 33, 0, tau, Sea, 3);
+        arc(120, 103, 33, 0, kTau, Sea, 3);
         for (int i = 0; i < 4; i++) {
           line(102, 102 + i, 115, 115 + i, White);
           line(115, 115 + i, 139, 88 + i, White);
@@ -364,30 +414,38 @@ public:
       if (!f.holo && x >= 10 && x < 230 && y >= 30 && y < 200) {
         int noise = ((x * 73 ^ y * 37 ^ x * y) & 15) - 8;
         bool gone = std::abs(x - cx) <= rx && std::abs(y - cy) <= ry && y >= front + noise;
-        return feed(x, y, index == Black ? 0 : colors[index], gone);
+        return feed(x, y, index == Black ? 0 : kColors[index], gone);
       }
-      return colors[index];
+      return kColors[index];
     });
     char percent[16];
     snprintf(percent, sizeof percent, "%d%%", level);
     out.oled("SIM / BEAM", phase, percent, level == 100 ? "TRANSFER OK" : "BUFFER 01");
   }
-  // Default feed for stored records. Live RGB565 pixels are composited only
-  // in the final scanline pass so no second full camera buffer is needed.
-  template <class Output>
+
+  /// @brief Present a stored preview or a scan that does not need a live camera.
+  /// @param out Synchronous TFT and OLED sink.
+  /// @param f Current or saved scan.
+  /// @param hold Display the hold marker.
+  /// @param recall Display the log marker and hide the transport action.
+  /// @param status Text for the last OLED line.
+  template <typename Output>
   void draw(Output &out, const ScanFrame &f, bool hold, bool recall, const char *status) {
     draw(out, f, hold, recall, status, [&f](int x, int y, uint16_t ink) {
       if (ink)
         return ink;
       int shade = f.image[(y - 30) / 10 * 24 + x / 10];
-      return colors[shade == 3 ? Ice : Dim + shade];
+      return kColors[shade == 3 ? Ice : Dim + shade];
     });
   }
-  template <class Output, class Feed>
+
+  /// @brief Present a live scan. The feed returns native RGB565 for (x, y, overlay).
+  /// @details An overlay of zero passes the camera sample through unchanged.
+  template <typename Output, typename Feed>
   void draw(Output &out, const ScanFrame &f, bool hold, bool recall, const char *status,
-            Feed feed) {
-    memset(buf, 0, sizeof buf);
-    strcpy(value, "--");
+            Feed &&feed) {
+    indices_.fill(0);
+    strcpy(value_, "--");
     int phase = f.phase();
     float t = f.seconds();
     const char *title = "";
@@ -424,7 +482,7 @@ public:
     text(190, 5, f.holo ? "SIM" : "SCI", Black);
     box(0, 205, 14, 35, Lilac);
     box(18, 205, 222, 35, Gold);
-    text(26, 216, result, Black);
+    text(26, 216, result_, Black);
     if (f.page == Page::Transport && f.acquired() && !recall) {
       espp::render2d::widgets::pill(canvas(), {175, 205, 65, 35}, Ice);
       text(184, 216, "ACPT", Black);
@@ -432,14 +490,14 @@ public:
     present(out, [&](int x, int y, int index) -> uint16_t {
       if (f.page == Page::Transport && !f.holo && f.camera && x >= 10 && x < 230 && y >= 30 &&
           y < 200)
-        return feed(x, y, index == Black ? 0 : colors[index]);
-      return colors[index];
+        return feed(x, y, index == Black ? 0 : kColors[index]);
+      return kColors[index];
     });
     out.oled(recall   ? (f.holo ? "SIM RECALL" : "SCI RECALL")
              : hold   ? (f.holo ? "SIM HOLD" : "SCI HOLD")
              : f.holo ? "HOLODECK"
                       : "SCIENCE",
-             detail, value, status);
+             detail_, value_, status);
   }
 };
 } // namespace scan

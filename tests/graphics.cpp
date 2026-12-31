@@ -1,18 +1,24 @@
 // Exercise the actual wire path, including the destructive strip compaction.
 // Build with ESPP render2d and dirty_regions, no display or camera required.
-#include "../main/lcars.hpp"
-#include "../main/transfers.hpp"
+#include <algorithm>
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <cstring>
+
+#include "../main/lcars.hpp"
+#include "../main/transfers.hpp"
+
 struct Display {
-  scan::Transfers bus;
+  scan::Transfers bus{scan::Transfers::Order::Spi};
   uint16_t reference[240 * 240]{}, panel[240 * 240]{};
   int pixels = 0, windows = 0;
   void window(int y, int h) { assert(y == 0 && h == 240); }
   void oled(const char *, const char *, const char *, const char *) {}
   void line(int y, const uint16_t *row) {
-    std::copy_n(row, 240, reference + y * 240);
+    // Independent reference for a panel that consumes the high byte first.
+    std::transform(row, row + 240, reference + y * 240,
+                   [](uint16_t p) { return static_cast<uint16_t>((p >> 8) | (p << 8)); });
     bus.line(y, row, [&](auto r) {
       pixels += r.count();
       ++windows;
@@ -28,9 +34,11 @@ int main() {
   static scan::Lcars lcd;
   using scan::Page;
   for (auto page : {Page::Life, Page::Geology, Page::Subspace, Page::Transport}) {
+    //! [scan example]
     scan::ScanFrame f;
     f.advance(page, true);
     lcd.draw(out, f, false, false, "OK");
+    //! [scan example]
     out.pixels = out.windows = 0;
     for (int i = 0; i < 100; i++) {
       f.advance(page, true);

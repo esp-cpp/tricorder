@@ -2,9 +2,9 @@ name: WebAssembly simulator
 on:
   push:
     branches: [main]
-    paths: ['main/**', 'sim/**', 'tests/graphics.cpp', 'components/**', 'dependencies.lock', 'requirements.txt', '.github/workflows/pages.yml']
+    paths: ['main/**', 'sim/**', 'tests/**', 'components/**', 'dependencies.lock', 'requirements.txt', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['main/**', 'sim/**', 'tests/graphics.cpp', 'components/**', 'dependencies.lock', 'requirements.txt', '.github/workflows/pages.yml']
+    paths: ['main/**', 'sim/**', 'tests/**', 'components/**', 'dependencies.lock', 'requirements.txt', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -37,6 +37,11 @@ jobs:
           source build/emsdk/emsdk_env.sh
           python3 sim/web/build.py --test
           node sim/web/check.mjs
+      - name: Run portable firmware and display tests
+        run: |
+          cmake -S tests -B build/host -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/host --parallel 2
+          ctest --test-dir build/host --output-on-failure
       - uses: actions/upload-pages-artifact@v5
         if: github.ref == 'refs/heads/main'
         with:

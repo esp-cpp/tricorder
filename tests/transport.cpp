@@ -10,10 +10,10 @@ int main() {
   ranges[24] = ranges[31] = 540;
   for (int i = 0; i < 10; i++)
     f.measure(ranges, true, true);
-  assert(f.targetX < 70 && !f.aimed() && !f.acquired());
+  assert(f.target_x < 70 && !f.aimed() && !f.acquired());
   ranges[24] = 0;
   f.measure(ranges, true, true);
-  assert(f.targetX > 170 && !f.acquired());
+  assert(f.target_x > 170 && !f.acquired());
   ranges.fill(0);
   ranges[27] = ranges[28] = ranges[35] = ranges[36] = 540;
   f.measure(ranges, true, true);
@@ -25,7 +25,7 @@ int main() {
     f.measure(ranges, true, true);
     assert(f.acquired() == (i == 7));
   }
-  assert(f.lockedAt == f.tick);
+  assert(f.locked_at == f.tick);
   f.rate = 20;
   f.measure(ranges, true, false);
   assert(!f.acquired());
@@ -34,7 +34,7 @@ int main() {
   f.measure(ranges, true, true);
   assert(!f.center && !f.zones && !f.acquired());
   // Projections behind the camera must not create targets.
-  auto cal = scan::optics;
+  auto cal = scan::kOptics;
   cal.tz = -900;
   ranges[27] = 540;
   f.measure(ranges, true, true, cal);

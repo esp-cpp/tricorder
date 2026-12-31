@@ -158,16 +158,19 @@ This target injects debounced actions and synthetic samples. Lid blanking, indic
 
 All three targets use [Lcars](../main/lcars.hpp) and [DepthView](../main/depth.hpp).
 The four animated scans use the render2d Raster, widgets and instruments on a
-28.1 KiB indexed layer. Shapes and bitmap text share a canvas and draw in call order.
+28.1 KiB indexed layer and one 480-byte RGB565 row. Shapes and bitmap text share a
+canvas and draw in call order. The TFT and the SSD1306 both use the espp small font.
+The OLED doubles glyph height and doubles width for lines of ten characters or less.
 Camera samples and transporter effects are composed before comparison, including
 frames where all text stays the same. The depth and attitude pages combine
 render3d with an 8 × 8 color map or a heading indicator. Invalid returns are black.
 The short red compass ray points toward magnetic north when the estimate is valid.
 
 [Transfers](../main/transfers.hpp) receives complete TFT rows in increasing order.
-One 3,840-byte buffer holds eight rows. RGB565 is already in wire order.
-DirtyRegions packs changed rectangles into that buffer, so each sink consumes them
-synchronously. The TFT driver programs both axes for each rectangle. It invalidates
+One 3,840-byte buffer holds eight native RGB565 rows. DirtyRegions compacts
+changed rectangles in place and swaps just the outgoing pixels for the SPI panel.
+The simulator consumes the native pixels directly. Both sinks finish reading each
+region before the next strip arrives. The TFT driver programs both axes for each rectangle. It invalidates
 the history on wake. The physical OLED retains its independent SSD1306 page cache.
 
 The simulator updates a persistent native-endian framebuffer. QEMU combines changes
@@ -182,16 +185,39 @@ behind a fixed overlay. The test reports mean pixel coverage and SPI window coun
 for 100 animated frames per Holodeck page. These are traffic estimates. Use hardware
 to measure actual frame time, bus overhead and RAM headroom.
 
-## Offline regression captures
+## Portable tests
 
-After a guest or browser build, run the following from the repository root with Clang and Python with Pillow installed. Use build/ui.exe on Windows.
+After a firmware, guest or browser build, run the following from the repository
+root with a C++20 compiler. CMake reuses the graphics packages restored by
+Component Manager. Use a fresh test directory after switching package sources.
 
 ~~~sh
-mkdir -p build
-dirty=sim/managed_components/espp__dirty_regions
-if [ ! -d "$dirty" ]; then dirty=sim/build/web-components/espp__dirty_regions; fi
-clang++ -std=c++20 -Wall -Werror -I"$dirty/include" tests/ui.cpp "$dirty/src/dirty_regions.cpp" -o build/ui
-python sim/snapshots.py build/ui
+cmake -S tests -B build/host -DCMAKE_BUILD_TYPE=Release
+cmake --build build/host --config Release
+ctest --test-dir build/host -C Release --output-on-failure
+~~~
+
+The [display test](../tests/display.cpp) checks OLED bit packing at both widths,
+camera bracket geometry, magnetic north and every depth cell. The [replay
+test](../tests/graphics.cpp) independently swaps the full reference frame and
+compares it pixel by pixel with the SPI rectangles. The other targets cover
+audio, sensor conversion, controls, power transitions and pattern lock.
+
+To test a local espp checkout, configure another directory with
+`-DRENDER2D_DIR=/absolute/path/to/espp/components/render2d`. Neither firmware
+lockfile changes. When `render2d_canvas.hpp` is available, the suite also draws
+the [RGB565 overlays](../main/display.hpp) with RendererCanvas and checks
+unchanged strips. The normal instrument uses Raster for the four-bit particle
+layer and for direct drawing on 3D strips. A moving camera can change the final
+pixels even if every overlay stays still.
+
+## Offline regression captures
+
+With Pillow installed, use the UI test executable to regenerate the viewer.
+For a multi-configuration generator, use the executable under Release.
+
+~~~sh
+python sim/snapshots.py build/host/ui_test
 ~~~
 
 Open renders/screens.html locally. The buttons and arrow keys switch between five fixed captures. Assertions check the 240 row and eight page transfers, bounds, header colors, OLED content, recall and distinct frames.

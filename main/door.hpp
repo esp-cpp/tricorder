@@ -1,14 +1,22 @@
+/// @file door.hpp
+/// @brief Handle physical keys, record banks and simulated transport transitions.
 #pragma once
+
+#include <chrono>
+#include <cstdint>
+
 #include "controls.hpp"
 #include "survey_scan.hpp"
-#include <chrono>
-#include <stdint.h>
+
 namespace survey {
+/// @brief Read the monotonic millisecond clock modulo 2^32.
 inline uint32_t beam_clock() {
   using namespace std::chrono;
   return uint32_t(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
 }
-// Physical order matches SW1..11 on the door. Active-low PCF8574 ports.
+/// @brief Door actions in switch order, starting at SW1.
+///
+/// Physical order matches SW1..11 on the door. Active-low PCF8574 ports.
 enum Action {
   Accept,
   Pool,
@@ -23,17 +31,23 @@ enum Action {
   External,
   Count
 };
+
+/// @brief Convert the two active-low input ports to a pressed-key mask.
 inline unsigned pressed(uint8_t a, uint8_t b) {
   return ~(unsigned(a) | (unsigned(b) << 8)) & ((1u << Count) - 1);
 }
+/// @brief One self-contained record for the display and the two memory banks.
 struct Reading {
   char temp[20] = "-- C", humidity[20] = "-- % RH", light[20] = "-- LX", axes[24] = "-- -- --",
        rf[20] = "-- DBM";
   scan::ScanFrame frame{};
 };
+
+/// @brief Eight records in insertion order. Appending to a full bank evicts the oldest.
 struct Library {
   Reading saved[8]{};
   unsigned size = 0, cursor = 0;
+  /// @brief Save a snapshot and select it as the newest record.
   void append(const Reading &reading) {
     if (size == 8) {
       for (unsigned i = 1; i < size; i++)
@@ -43,6 +57,8 @@ struct Library {
     cursor = size;
     saved[size++] = reading;
   }
+
+  /// @brief Erase the selected record and keep the cursor in bounds.
   void remove() {
     if (!size)
       return;
@@ -53,6 +69,8 @@ struct Library {
       --cursor;
   }
 };
+
+/// @brief Shared door state machine for the device and both simulators.
 struct Panel {
   Library banks[2]{};
   Reading live{};
@@ -60,9 +78,11 @@ struct Panel {
   bool reviewing = false, alert = false, streaming = false;
   const char *message = "READY";
   // A live lock may be held, but a recalled record never authorizes a transport.
-  static constexpr uint32_t duration = 4000;
+  static constexpr uint32_t kDurationMs = 4000;
   bool beaming = false;
   uint32_t beam_start = 0;
+
+  /// @brief Begin a simulated transport only on the live page with a matching lock.
   bool energize(scan::Page page, bool holo, uint32_t now) {
     if (beaming || reviewing || alert || page != scan::Page::Transport || live.frame.page != page ||
         live.frame.holo != holo || !live.frame.acquired())
@@ -72,6 +92,8 @@ struct Panel {
     message = "ENERGIZE";
     return true;
   }
+
+  /// @brief Clear the target lock and report completion or cancellation.
   void finish_beam(bool aborted) {
     if (!beaming)
       return;
@@ -79,11 +101,13 @@ struct Panel {
     live.frame = {};
     message = aborted ? "ABORT" : "COMPLETE";
   }
+
+  /// @brief Update the sequence and return one plus elapsed milliseconds, or zero when idle.
   uint32_t beam_time(uint32_t now) {
     if (!beaming)
       return 0;
     uint32_t elapsed = now - beam_start;
-    if (elapsed >= duration) {
+    if (elapsed >= kDurationMs) {
       finish_beam(false);
       return 0;
     }
@@ -91,7 +115,8 @@ struct Panel {
   }
   Library &bank() { return banks[selected]; }
   const Reading &shown() { return reviewing ? bank().saved[bank().cursor] : live; }
-  // Return true to request a page change.
+
+  /// @brief Apply one key event and return whether to advance the page.
   bool act(Action key) {
     auto &b = bank();
     switch (key) {
@@ -154,9 +179,13 @@ struct Panel {
     return false;
   }
 };
+
+/// @brief Output masks for the three indicator banks.
 struct Lamps {
   uint8_t main, crown, door;
 };
+
+/// @brief Encode the visible controls and status flags as expander outputs.
 inline Lamps lights(bool alt, bool hold, bool radio, bool review, bool alert, bool stream, bool low,
                     bool beat) {
   // P0..3 channel, P4..6 MODE/HOLD/RF, P7 power.
