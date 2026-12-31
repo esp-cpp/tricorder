@@ -2,7 +2,7 @@
 
 [Play in your browser](https://esp-cpp.github.io/tricorder/) · [Connect to local QEMU](http://127.0.0.1:8077/) · [Offline captures](../renders/screens.html)
 
-The local guest runs on Espressif's ESP32-S3 QEMU machine. The browser sends each key to the guest UART. The guest uses the same [display code](../main/interface.hpp) and [record bank logic](../main/door.hpp) as the handheld. ESPP writes two rectangles to one virtual 400 × 240 RGB565 panel. QMP captures that panel after every action. The browser extracts the TFT at (0,0), 240 × 240, and OLED at (256,88), 128 × 64. The OLED colors represent lit and unlit pixels.
+The local guest runs on Espressif's ESP32-S3 QEMU machine. The browser sends each key to the guest UART. The guest uses the same [display code](../main/interface.hpp) and [record bank logic](../main/door.hpp) as the handheld. ESPP writes the OLED and the changed TFT band to a shared virtual 400 × 240 RGB565 panel. QMP captures that panel after every action. The browser extracts the TFT at (0,0), 240 × 240, and OLED at (256,88), 128 × 64. The OLED colors represent lit and unlit pixels.
 
 ## Run
 
@@ -80,7 +80,7 @@ To build locally, activate Emscripten 4.0.23 and use Python 3 and Node 22 or lat
 ~~~sh
 git submodule update --init vendor/espp
 git -C vendor/espp submodule update --init --depth 1 components/format/detail/fmt
-python3 sim/web/build.py
+python3 sim/web/build.py --test
 node sim/web/check.mjs
 python3 -m http.server 8081 --bind 127.0.0.1 --directory sim/build/pages
 ~~~
@@ -139,13 +139,42 @@ Press **Y** and enable **AUTO**. A 100 mm square moves 250 mm in front of the ca
 
 This target injects debounced actions and synthetic samples. Lid blanking, indicators, volume and playback status are simulated. It does not emulate the physical switch buses, sleep current, radio scans, I²S audio output, optical capture or radar hardware. A separate test guest checks all fourteen actions, ACPT combinations, retained state and framebuffer changes without touching your current session.
 
+## Shared display pipeline
+
+All three targets use [Lcars](../main/lcars.hpp) and [DepthView](../main/depth.hpp).
+The four animated scans use the render2d Raster, widgets and instruments on a
+28.1 KiB indexed layer. The renderer composites text in four-row RGB565 strips.
+Camera samples and transporter effects are composed before comparison, including
+frames where all text stays the same. The depth and attitude pages combine
+render3d with an 8 × 8 color map or a heading indicator. Invalid returns are black.
+The short red compass ray points toward magnetic north when the estimate is valid.
+
+[Transfers](../main/transfers.hpp) receives complete TFT rows in increasing order.
+One 3,840-byte buffer holds eight rows. RGB565 is already in wire order.
+DirtyRegions packs changed rectangles into that buffer, so each sink consumes them
+synchronously. The TFT driver programs both axes for each rectangle. It invalidates
+the history on wake. The physical OLED retains its independent SSD1306 page cache.
+
+The simulator updates a persistent native-endian framebuffer. QEMU combines changes
+into one vertical band because its virtual panel waits for each transfer. The
+WebAssembly adapter exposes a half-open X range per eight-row strip to the canvas.
+Closing clears the framebuffers and invalidates the comparison history.
+
+With emsdk active, the build command above runs [the replay test](../tests/graphics.cpp)
+before building the site. It compares every reconstructed TFT pixel against the full
+renderer output, checks unchanged frames and invalidation, and varies the camera
+behind a fixed overlay. The test reports mean pixel coverage and SPI window counts
+for 100 animated frames per Holodeck page. These are traffic estimates. Use hardware
+to measure actual frame time, bus overhead and RAM headroom.
+
 ## Offline regression captures
 
 From the repository root, with Clang and Python with Pillow installed, run the following. Use build/ui.exe on Windows.
 
 ~~~sh
 mkdir -p build
-clang++ -std=c++20 -Wall -Werror tests/ui.cpp -o build/ui
+dirty=vendor/espp/components/dirty_regions
+clang++ -std=c++20 -Wall -Werror -I"$dirty/include" tests/ui.cpp "$dirty/src/dirty_regions.cpp" -o build/ui
 python sim/snapshots.py build/ui
 ~~~
 

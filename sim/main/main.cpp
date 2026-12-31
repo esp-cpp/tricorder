@@ -17,7 +17,17 @@ extern "C" void app_main() {
     sim.step(key);
     if (!sim.closed && sim.panel.streaming)
       puts(sim.csv);
-    board.write_lcd_lines(0, 0, 239, 239, sim.tft);
+    // The emulated panel waits for a display refresh after each rectangle.
+    // Present one contiguous band, including clean rows between dirty strips.
+    int first = 240, end = 0;
+    for (int i = 0; i < 30; ++i) {
+      if (sim.spans[i][1]) {
+        first = std::min(first, i * 8);
+        end = (i + 1) * 8;
+      }
+    }
+    if (end)
+      board.write_lcd_lines(0, first, 239, end - 1, sim.tft + first * 240);
     board.write_lcd_lines(256, 88, 383, 151, sim.oled);
     printf("SURVEY_UI %s\n", sim.state);
     fflush(stdout);

@@ -1,5 +1,6 @@
 #pragma once
 #include "attitude.hpp"
+#include "instruments.hpp"
 #include "render3d.hpp"
 #include <algorithm>
 #include <array>
@@ -24,6 +25,13 @@ class DepthView {
   std::array<uint16_t, 384> indices{};
   std::array<uint16_t, 1200> pixels{}, depths{};
 
+  // render3d delivers wire-order strips. Convert only the HUD pixels.
+  auto hud(int first) {
+    return espp::render2d::Raster(espp::render2d::Rect{0, first, 240, 5},
+                                  [this, first](int x, int y, uint16_t ink) {
+                                    pixels[(y - first) * 240 + x] = __builtin_bswap16(ink);
+                                  });
+  }
   static uint16_t color(float value) {
     // Same distance palette as ESPP's VL53L5CX console.
     constexpr int ramp[][3] = {{48, 18, 59},   {65, 102, 221}, {31, 201, 163}, {162, 234, 42},
@@ -117,6 +125,9 @@ public:
     s.window(30, 180);
     for (size_t strip = 0; strip < renderer.strips(); ++strip) {
       renderer.render(strip, pixels, depths);
+      if (a.compass && strip < 8)
+        espp::instruments::compass(hud(int(strip) * 5), 219, 20, 15, a.heading * .017453293f,
+                                   {0x0843, 0x5557, 0x97ff, 0xfa28});
       for (int y = 0; y < 5; ++y)
         s.line(30 + strip * 5 + y, pixels.data() + 240 * y);
     }
@@ -148,11 +159,13 @@ public:
     if (state) {
       s.depth_label(30, 180, 0xff2a, state);
     } else {
+      std::array<uint16_t, 64> map{};
       int n = 0;
       for (int i = 0; i < 64; ++i) {
         if (!mm[i])
           continue;
         auto ink = color(float(mm[i] - near_mm) / std::max(100, far_mm - near_mm));
+        map[i] = ink;
         for (int j = 0; j < 4; ++j) {
           float x = tanf((i % 8 - 3.5f + (j & 1 ? .46f : -.46f)) * .09817477f);
           float y = tanf((3.5f - i / 8 + (j & 2 ? -.46f : .46f)) * .09817477f);
@@ -174,6 +187,11 @@ public:
       s.window(30, 180);
       for (size_t strip = 0; strip < renderer.strips(); ++strip) {
         renderer.render(strip, pixels, depths);
+        if (strip < 8) {
+          auto layer = hud(int(strip) * 5);
+          espp::widgets::panel(layer, {200, 2, 38, 38}, 3, 0x5557, 1);
+          espp::instruments::heatmap(layer, {203, 5, 32, 32}, 8, 8, map);
+        }
         for (int y = 0; y < 5; ++y)
           s.line(30 + strip * 5 + y, pixels.data() + 240 * y);
       }

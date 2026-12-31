@@ -8,10 +8,13 @@ int main() {
 #ifdef _WIN32
   _setmode(_fileno(stdout), _O_BINARY);
 #endif
-  Preview screen([](int x, int y, const uint16_t *data, int width) {
-    assert(x >= 0 && x + width <= 400 && y >= 0 && y < 240);
-    memcpy(image[y] + x, data, width * 2);
-  });
+  scan::Transfers transfers;
+  Preview screen(
+      [](int x, int y, const uint16_t *data, int width) {
+        assert(x >= 0 && x + width <= 400 && y >= 0 && y < 240);
+        memcpy(image[y] + x, data, width * 2);
+      },
+      transfers);
   for (int step = 0; step < 5; ++step) {
     screen.scene(step);
     assert(image[0][0] == 0xfcb1 && image[36][0] == 0xff2a);

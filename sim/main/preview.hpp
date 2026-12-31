@@ -1,6 +1,7 @@
 #pragma once
 #include "../../main/door.hpp"
 #include "../../main/interface.hpp"
+#include "../../main/transfers.hpp"
 #include <assert.h>
 #include <stdio.h>
 
@@ -8,14 +9,21 @@
 template <class Sink> struct Preview : scan::Interface<Preview<Sink>> {
   Sink sink;
   unsigned lines = 0, pages = 0;
-  explicit Preview(Sink s)
-      : sink(s) {}
+  scan::Transfers &transfers;
+  Preview(Sink s, scan::Transfers &t)
+      : sink(s)
+      , transfers(t) {}
   void window(int y, int h) { assert(y == int(lines) && y + h <= 240); }
   void line(int y, const uint16_t *data) {
-    uint16_t row[240];
-    for (int x = 0; x < 240; x++)
-      row[x] = __builtin_bswap16(data[x]);
-    sink(0, y, row, 240);
+    assert(y == int(lines));
+    transfers.line(y, data, [this](const auto &r) {
+      uint16_t row[240];
+      for (int i = 0; i < r.height; ++i) {
+        for (int x = 0; x < r.width; ++x)
+          row[x] = __builtin_bswap16(r.pixels[i * r.width + x]);
+        sink(r.x, r.y + i, row, r.width);
+      }
+    });
     ++lines;
   }
   bool oled_start() { return true; }

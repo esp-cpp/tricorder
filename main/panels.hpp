@@ -4,6 +4,7 @@
 #include "i2c.hpp"
 #include "interface.hpp"
 #include "oled_cache.hpp"
+#include "transfers.hpp"
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -30,23 +31,28 @@ class Panels : public Interface<Panels> {
     if (args.size())
       send(true, args.begin(), args.size());
   }
-  void window(int y, int h) {
-    cmd(0x2b, {0, uint8_t(y), 0, uint8_t(y + h - 1)});
-    cmd(0x2c);
+  Transfers transfers;
+  void window(int, int) {}
+  void line(int y, const uint16_t *data) {
+    transfers.line(y, data, [this](const auto &r) {
+      cmd(0x2a, {0, uint8_t(r.x), 0, uint8_t(r.x + r.width - 1)});
+      cmd(0x2b, {0, uint8_t(r.y), 0, uint8_t(r.y + r.height - 1)});
+      cmd(0x2c);
+      send(true, r.pixels, r.count() * sizeof(uint16_t));
+    });
   }
-  void line(int, const uint16_t *data) { send(true, data, 240 * sizeof(uint16_t)); }
   OledCache oled_cache;
   bool oled_start() { return true; }
   void oled_page(int index, uint8_t *page) {
-    oled_cache.send(index, page, [this](const uint8_t *bytes, size_t n) {
-      return bus.write(0x3c, bytes, n);
-    });
+    oled_cache.send(index, page,
+                    [this](const uint8_t *bytes, size_t n) { return bus.write(0x3c, bytes, n); });
   }
 
 public:
   explicit Panels(espp::I2c &i)
       : bus(i) {}
   void init() {
+    transfers.invalidate();
     oled_cache.invalidate();
     using namespace std::chrono_literals;
     gpio_set_direction(dc, GPIO_MODE_OUTPUT);
@@ -84,6 +90,7 @@ public:
     std::this_thread::sleep_for(std::chrono::milliseconds(120));
   }
   void wake() {
+    transfers.invalidate();
     oled_cache.invalidate();
     cmd(0x11);
     std::this_thread::sleep_for(std::chrono::milliseconds(120));

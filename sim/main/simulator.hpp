@@ -11,6 +11,9 @@ template <typename Pixel> struct Simulator {
   Pixel tft[240 * 240]{}, oled[128 * 64]{};
   char state[128]{}, csv[160]{};
   survey::Panel panel;
+  scan::Transfers transfers;
+  // Inclusive start, exclusive end for each eight-row TFT strip. A zero end is clean.
+  uint16_t spans[30][2]{};
   scan::Lcars lcars;
   scan::DepthView depth;
   bool holo = false;
@@ -25,11 +28,20 @@ template <typename Pixel> struct Simulator {
 
   void step(char key) {
     using namespace survey;
+    for (auto &span : spans) {
+      span[0] = 240;
+      span[1] = 0;
+    }
     auto write = [this](int x, int y, const uint16_t *data, int width) {
-      auto *dst = x == 0 ? tft + y * 240 : oled + (y - 88) * 128;
+      if (x < 240) {
+        auto &span = spans[y / 8];
+        span[0] = std::min<int>(span[0], x);
+        span[1] = std::max<int>(span[1], x + width);
+      }
+      auto *dst = x < 240 ? tft + y * 240 + x : oled + (y - 88) * 128;
       memcpy(static_cast<void *>(dst), data, width * 2);
     };
-    Preview screen(write);
+    Preview screen(write, transfers);
     constexpr char controls[] = "apstxfnrkie";
     static_assert(sizeof(controls) == Count + 1);
     auto previous = page;
@@ -132,6 +144,11 @@ template <typename Pixel> struct Simulator {
              panel.reviewing ? b.cursor + 1 : 0, b.size, panel.message);
     screen.lines = screen.pages = 0;
     if (closed) {
+      transfers.invalidate();
+      for (auto &span : spans) {
+        span[0] = 0;
+        span[1] = 240;
+      }
       memset(static_cast<void *>(tft), 0, sizeof tft);
       memset(static_cast<void *>(oled), 0, sizeof oled);
     } else {

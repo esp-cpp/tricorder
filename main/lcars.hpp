@@ -1,73 +1,61 @@
 #pragma once
+#include "instruments.hpp"
 #include "survey_scan.hpp"
+#include <cassert>
 #include <cstring>
 namespace scan {
-inline const uint8_t *glyph(char);
 // Indexed RGB565 canvas, one shared display task. 28.1 KiB regardless of scene.
 class Lcars {
   enum Ink { Black, Grid, Violet, Lilac, Ice, Gold, Red, White, Sea, Dim, Mid, Pale };
   static constexpr uint16_t colors[] = {0x0843, 0x2129, 0x52d2, 0xc51f, 0x97ff, 0xfd48,
                                         0xfb46, 0xffbc, 0x5e59, 0x10c6, 0x32d0, 0x5557};
   uint8_t buf[240 * 120]{};
-  void dot(int x, int y, int c) {
-    if (unsigned(x) >= 240 || unsigned(y) >= 240)
-      return;
-    auto &v = buf[y * 120 + x / 2];
-    v = x & 1 ? (v & 15) | (c << 4) : (v & 240) | c;
+  // A bounded command list for overlay text. Particle counts do not affect it.
+  espp::render2d::Renderer overlay{{.width = 240,
+                                    .height = 240,
+                                    .strip_height = 4,
+                                    .max_things = 8,
+                                    .max_corners = 4,
+                                    .max_letters = 96,
+                                    .background = std::nullopt}};
+  uint16_t strip[240 * 4];
+  auto canvas() {
+    return espp::render2d::Raster(espp::render2d::Rect{0, 0, 240, 240},
+                                  [this](int x, int y, uint16_t c) {
+                                    auto &v = buf[y * 120 + x / 2];
+                                    v = x & 1 ? (v & 15) | (c << 4) : (v & 240) | c;
+                                  });
   }
-  void box(int x, int y, int w, int h, int c) {
-    for (int j = 0; j < h; j++)
-      for (int i = 0; i < w; i++)
-        dot(x + i, y + j, c);
+  void box(int x, int y, int w, int h, int c) { canvas().fill({x, y, w, h}, c); }
+  void dot(int x, int y, int c) { canvas().dot(x, y, c); }
+  void line(int x, int y, int a, int b, int c) { canvas().line(x, y, a, b, c); }
+  void arc(int x, int y, int r, float start, float sweep, int c, int width = 1) {
+    canvas().arc(x, y, r, start, sweep, c, width);
   }
-  void line(int x, int y, int a, int b, int c) {
-    int n = std::max(std::abs(a - x), std::abs(b - y));
-    if (!n) {
-      dot(x, y, c);
-      return;
-    }
-    for (int i = 0; i <= n; i++)
-      dot(x + (a - x) * i / n, y + (b - y) * i / n, c);
-  }
-  void arc(int x, int y, int r, float start, float length, int c, int w = 1) {
-    float a = cosf(start), b = sinf(start), cs = cosf(.012f), sn = sinf(.012f);
-    for (int i = 0; i <= int(length / .012f); i++) {
-      for (int j = 0; j < w; j++)
-        dot(x + int((r + j) * a), y + int((r + j) * b), c);
-      float u = a * cs - b * sn;
-      b = b * cs + a * sn;
-      a = u;
-    }
-  }
+  void bracket(int x, int y, int r) { espp::instruments::target(canvas(), x, y, r, Ice); }
   void text(int x, int y, const char *s, int c, int scale = 2) {
-    for (; *s; s++, x += 6 * scale) {
-      const auto *g = glyph(*s);
-      for (int i = 0; i < 5; i++)
-        for (int j = 0; j < 7; j++)
-          if (g[i] & (1 << j))
-            box(x + i * scale, y + j * scale, scale, scale, c);
-    }
+    espp::widgets::label(overlay, x, y, s, colors[c], scale);
   }
-  void bracket(int x, int y, int r) {
-    for (int i : {-1, 1})
-      for (int j : {-1, 1}) {
-        box(x + i * r - (i > 0 ? 10 : 0), y + j * r, 12, 2, Ice);
-        box(x + i * r, y + j * r - (j > 0 ? 10 : 0), 2, 12, Ice);
+  template <class Output, class Compose> void present(Output &out, Compose compose) {
+    assert(overlay.is_valid() && !overlay.counts().left_out);
+    out.window(0, 240);
+    for (int y = 0; y < 240; y += 4) {
+      for (int i = 0; i < 960; ++i) {
+        auto v = buf[y * 120 + i / 2];
+        int ink = i & 1 ? v >> 4 : v & 15;
+        strip[i] = compose(i % 240, y + i / 240, ink);
       }
+      // Even unchanged text has to be composited again over new camera pixels.
+      overlay.render(y / 4, strip);
+      for (auto &p : strip)
+        p = __builtin_bswap16(p);
+      for (int j = 0; j < 4; ++j)
+        out.line(y + j, strip + 240 * j);
+    }
   }
   static constexpr float tau = 6.2831853f;
   void life(const ScanFrame &f, float t, int phase) {
-    for (int i = 0; i < 4; i++)
-      arc(120, 114, 19 + i * 19, 0, tau, Grid);
-    line(42, 114, 198, 114, Grid);
-    line(120, 36, 120, 192, Grid);
-    for (int j = 15; j >= 0; j--) {
-      float a = t * 2.4f - j * .034f;
-      line(120, 114, 120 + int(76 * cosf(a)), 114 + int(76 * sinf(a)),
-           j > 8   ? Violet
-           : j > 1 ? Sea
-                   : Ice);
-    }
+    espp::instruments::Radar{120, 114, 76}.draw(canvas(), t * 2.4f, {Grid, Violet, Sea, Ice});
     if (f.holo) {
       int x = 117 + int(33 * sinf(t * .67f)), y = 103 + int(15 * cosf(t * .9f));
       for (int i = 0; i < std::min(phase, 58); i++) {
@@ -136,13 +124,12 @@ class Lcars {
     if (f.holo) {
       float delta = f.variance();
       for (int k = 0; k < 2; k++) {
-        int last = 0;
-        for (int i = 18; i < 221; i++) {
-          int y = 113 + int(35 * sinf(i * .096f - t * 3 + k * delta) + 9 * sinf(i * .2f - t));
-          if (i > 18)
-            line(i - 1, last, i, y, k ? Gold : Ice);
-          last = y;
+        std::array<float, 203> trace;
+        for (int i = 18; i < 221; ++i) {
+          int offset = int(35 * sinf(i * .096f - t * 3 + k * delta) + 9 * sinf(i * .2f - t));
+          trace[i - 18] = (50 - offset) / 100.f;
         }
+        espp::instruments::scope(canvas(), {18, 63, 203, 101}, trace, k ? Gold : Ice);
       }
       text(19, 36, "REF 01", Ice);
       text(153, 36, "SIG 02", Gold);
@@ -152,11 +139,11 @@ class Lcars {
       meter(1 - delta / 3.6f);
     } else {
       text(20, 36, "WI-FI / RSSI", Ice);
-      for (int i = 0; i < 32; i++) {
-        int h = std::clamp(106 + int(f.history[i]), 0, 100);
+      std::array<float, 32> levels{};
+      for (size_t i = 0; i < levels.size(); ++i)
         if (f.history[i])
-          box(23 + i * 6, 170 - h, 5, h, h > 45 ? Gold : Ice);
-      }
+          levels[i] = (106 + int(f.history[i])) * .01f;
+      espp::instruments::spectrum(canvas(), {23, 70, 192, 100}, levels, {Black, Grid, Ice, Gold});
       int n = f.history.back();
       strcpy(detail, "WI-FI MAX");
       strcpy(result, !f.radio ? "RF OFF" : !n ? "NO SIGNAL" : "PEAK RSSI");
@@ -166,8 +153,7 @@ class Lcars {
     }
   }
   void meter(float p) {
-    for (int i = 0; i < 29; i++)
-      box(20 + i * 7, 187, 5, 9, i < 29 * p ? Lilac : Grid);
+    espp::widgets::segments(canvas(), {20, 187, 203, 9}, 29, 2, p, Lilac, Grid);
   }
   void tracking(const ScanFrame &f, float t, float p) {
     int x = f.targetX, y = f.targetY;
@@ -253,6 +239,7 @@ public:
   // A simulated matter stream. Sequence time is independent of display refresh rate.
   template <class Output, class Feed>
   void beam(Output &out, unsigned ms, const ScanFrame &f, Feed feed) {
+    overlay.begin();
     memset(buf, 0, sizeof buf);
     float t = ms * .001f;
     auto ramp = [](float v) { return std::clamp(v, 0.f, 1.f); };
@@ -369,22 +356,14 @@ public:
     box(0, 205, 14, 35, Lilac);
     box(18, 205, 222, 35, Gold);
     text(26, 216, phase, Black);
-    uint16_t row[240];
-    out.window(0, 240);
-    for (int y = 0; y < 240; y++) {
-      for (int x = 0; x < 240; x++) {
-        auto v = buf[y * 120 + x / 2];
-        int index = x & 1 ? v >> 4 : v & 15;
-        uint16_t pixel = colors[index];
-        if (!f.holo && x >= 10 && x < 230 && y >= 30 && y < 200) {
-          int noise = ((x * 73 ^ y * 37 ^ x * y) & 15) - 8;
-          bool gone = std::abs(x - cx) <= rx && std::abs(y - cy) <= ry && y >= front + noise;
-          pixel = feed(x, y, index == Black ? 0 : pixel, gone);
-        }
-        row[x] = __builtin_bswap16(pixel);
+    present(out, [&](int x, int y, int index) -> uint16_t {
+      if (!f.holo && x >= 10 && x < 230 && y >= 30 && y < 200) {
+        int noise = ((x * 73 ^ y * 37 ^ x * y) & 15) - 8;
+        bool gone = std::abs(x - cx) <= rx && std::abs(y - cy) <= ry && y >= front + noise;
+        return feed(x, y, index == Black ? 0 : colors[index], gone);
       }
-      out.line(y, row);
-    }
+      return colors[index];
+    });
     char percent[16];
     snprintf(percent, sizeof percent, "%d%%", level);
     out.oled("SIM / BEAM", phase, percent, level == 100 ? "TRANSFER OK" : "BUFFER 01");
@@ -403,6 +382,7 @@ public:
   template <class Output, class Feed>
   void draw(Output &out, const ScanFrame &f, bool hold, bool recall, const char *status,
             Feed feed) {
+    overlay.begin();
     memset(buf, 0, sizeof buf);
     strcpy(value, "--");
     int phase = f.phase();
@@ -433,7 +413,7 @@ public:
       box(232, 30 + i * 17, 8, 14, i == int(f.tick % 10) ? White : i % 3 ? Lilac : Ice);
     }
     box(0, 0, 174, 25, Lilac);
-    box(177, 0, 63, 25, f.holo ? Gold : Ice);
+    canvas().rounded({177, 0, 63, 25}, {0, 12, 12, 0}, f.holo ? Gold : Ice);
     box(9, 0, 5, 25, Black);
     text(19, 5, title, Black);
     if (hold || recall)
@@ -443,23 +423,15 @@ public:
     box(18, 205, 222, 35, Gold);
     text(26, 216, result, Black);
     if (f.page == Page::Transport && f.acquired() && !recall) {
-      box(175, 205, 65, 35, Ice);
+      espp::widgets::pill(canvas(), {175, 205, 65, 35}, Ice);
       text(184, 216, "ACPT", Black);
     }
-    out.window(0, 240);
-    uint16_t row[240];
-    for (int y = 0; y < 240; y++) {
-      for (int x = 0; x < 240; x++) {
-        int v = buf[y * 120 + x / 2];
-        int index = x & 1 ? v >> 4 : v & 15;
-        uint16_t pixel = colors[index];
-        if (f.page == Page::Transport && !f.holo && f.camera && x >= 10 && x < 230 && y >= 30 &&
-            y < 200)
-          pixel = feed(x, y, index == Black ? 0 : pixel);
-        row[x] = __builtin_bswap16(pixel);
-      }
-      out.line(y, row);
-    }
+    present(out, [&](int x, int y, int index) -> uint16_t {
+      if (f.page == Page::Transport && !f.holo && f.camera && x >= 10 && x < 230 && y >= 30 &&
+          y < 200)
+        return feed(x, y, index == Black ? 0 : colors[index]);
+      return colors[index];
+    });
     out.oled(recall   ? (f.holo ? "SIM RECALL" : "SCI RECALL")
              : hold   ? (f.holo ? "SIM HOLD" : "SCI HOLD")
              : f.holo ? "HOLODECK"

@@ -2,7 +2,7 @@ name: WebAssembly simulator
 on:
   push:
     branches: [main]
-    paths: ['main/**', 'sim/**', 'vendor/espp', '.github/workflows/pages.yml']
+    paths: ['main/**', 'sim/**', 'tests/graphics.cpp', 'vendor/espp', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -32,7 +32,7 @@ jobs:
           build/emsdk/emsdk install 4.0.23
           build/emsdk/emsdk activate 4.0.23
           source build/emsdk/emsdk_env.sh
-          python3 sim/web/build.py
+          python3 sim/web/build.py --test
           node sim/web/check.mjs
       - uses: actions/upload-pages-artifact@v5
         with:

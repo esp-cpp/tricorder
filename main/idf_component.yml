@@ -22,3 +22,11 @@ dependencies:
     override_path: ../vendor/espp/components/icm20948
   espp/utils:
     override_path: ../vendor/espp/components/utils
+  espp/dirty_regions:
+    override_path: ../vendor/espp/components/dirty_regions
+  espp/render2d:
+    override_path: ../vendor/espp/components/render2d
+  espp/widgets:
+    override_path: ../vendor/espp/components/widgets
+  espp/instruments:
+    override_path: ../vendor/espp/components/instruments

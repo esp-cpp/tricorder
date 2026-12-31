@@ -1,0 +1,64 @@
+// Exercise the actual wire path, including the destructive strip compaction.
+// Build with ESPP render2d and dirty_regions, no display or camera required.
+#include "../main/lcars.hpp"
+#include "../main/transfers.hpp"
+#include <cstdlib>
+struct Display {
+  scan::Transfers bus;
+  uint16_t reference[240 * 240]{}, panel[240 * 240]{};
+  int pixels = 0, windows = 0;
+  void window(int y, int h) { assert(y == 0 && h == 240); }
+  void oled(const char *, const char *, const char *, const char *) {}
+  void line(int y, const uint16_t *row) {
+    std::copy_n(row, 240, reference + y * 240);
+    bus.line(y, row, [&](auto r) {
+      pixels += r.count();
+      ++windows;
+      for (int j = 0; j < r.height; ++j)
+        std::copy_n(r.pixels + j * r.width, r.width, panel + (r.y + j) * 240 + r.x);
+    });
+    if (y == 239 && memcmp(panel, reference, sizeof panel))
+      std::abort();
+  }
+};
+int main() {
+  static Display out;
+  static scan::Lcars lcd;
+  using scan::Page;
+  for (auto page : {Page::Life, Page::Geology, Page::Subspace, Page::Transport}) {
+    scan::ScanFrame f;
+    f.advance(page, true);
+    lcd.draw(out, f, false, false, "OK");
+    out.pixels = out.windows = 0;
+    for (int i = 0; i < 100; i++) {
+      f.advance(page, true);
+      lcd.draw(out, f, false, false, "OK");
+    }
+    std::printf("page %d: %.2f%% pixels, %.2f windows per frame\n", int(page), out.pixels / 57600.,
+                out.windows / 100.);
+    out.pixels = 0;
+    lcd.draw(out, f, false, false, "OK");
+    if (out.pixels)
+      std::abort();
+    out.bus.invalidate();
+    lcd.draw(out, f, false, false, "OK");
+    if (out.pixels != 57600)
+      std::abort();
+  }
+  scan::ScanFrame f;
+  f.advance(Page::Transport, false);
+  f.camera = true;
+  // Same overlay, different camera content.
+  for (int i = 1; i <= 3; ++i) {
+    out.pixels = 0;
+    lcd.draw(out, f, false, false, "OK",
+             [i](int, int, uint16_t ink) { return ink ? ink : uint16_t(i); });
+    if (!out.pixels)
+      std::abort();
+  }
+  for (int ms = 0; ms <= 3900; ms += 100)
+    lcd.beam(out, ms, f, [](int, int, uint16_t ink, bool gone) {
+      return ink ? ink : uint16_t(gone ? 10 : 20);
+    });
+  std::puts("PASS: full reference equals region replay, idle, wake, camera and transport");
+}
