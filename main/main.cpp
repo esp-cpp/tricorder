@@ -396,7 +396,7 @@ extern "C" void app_main() {
            }
            if (elapsed) {
              head.pause_scan();
-             auto &f = view.frame;
+             const auto &f = view.frame;
              const auto *image = f.holo ? nullptr : head.refresh_viewfinder();
              lcars.beam(panels, elapsed, f, [&](int x, int y, uint16_t ink, bool gone) {
                if (ink || !image)
