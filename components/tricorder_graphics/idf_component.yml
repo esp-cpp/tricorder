@@ -2,18 +2,26 @@ dependencies:
   espp/render3d:
     version: "^1.6.1"
     public: true
-  espp/render2d:
+  espp/lcars:
     git: &espp https://github.com/esp-cpp/espp.git
-    version: &revision "163e400a4034aede11f962f2d675165108b1cb17"
-    path: components/render2d
+    version: &revision "8c73540599f3b0a5ccf538156f52d1b1eb48b326"
+    path: components/lcars
+    public: true
+  espp/render2d:
+    version: ">=1.0"
     public: true
   espp/dirty_regions:
     version: ">=1.0"
     public: true
 
-# Use the same checksum implementation in render2d and the TFT transfer path.
-# Remove the override and use registry versions once both packages ship.
+# Share the renderer and strip checksums with LCARS until all three packages ship.
 overrides:
+  - espp/render2d:
+      with:
+        espp/render2d:
+          git: *espp
+          version: *revision
+          path: components/render2d
   - espp/dirty_regions:
       with:
         espp/dirty_regions:

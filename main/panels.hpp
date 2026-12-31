@@ -20,7 +20,7 @@ namespace scan {
 class Panels : public Interface<Panels> {
   friend class Interface<Panels>;
   friend class DepthView;
-  friend class Lcars;
+  friend class ScanDisplay;
   spi_device_handle_t spi_{};
   espp::I2c &bus_;
   static constexpr auto kDataCommand = GPIO_NUM_1, kReset = GPIO_NUM_2;

@@ -6,7 +6,7 @@
 #include <cstdlib>
 #include <cstring>
 
-#include "../main/lcars.hpp"
+#include "../main/scan_display.hpp"
 #include "../main/transfers.hpp"
 
 struct Display {
@@ -31,8 +31,34 @@ struct Display {
 };
 int main() {
   static Display out;
-  static scan::Lcars lcd;
+  static scan::ScanDisplay lcd;
   using scan::Page;
+  auto selected = Page::Field;
+  for (auto &entry : scan::kPages) {
+    assert(selected == entry.id);
+    selected = scan::next(selected);
+  }
+  assert(selected == Page::Field);
+
+  scan::ScanFrame lock;
+  lock.page = Page::Transport;
+  lock.holo = true;
+  lock.tick = 67;
+  assert(!scan::requests_transport(Page::Transport, lock, false));
+  lock.tick = 68;
+  assert(scan::requests_transport(Page::Transport, lock, false));
+  assert(!scan::requests_transport(Page::Transport, lock, true));
+  assert(!scan::requests_transport(Page::Life, lock, false));
+  lock.holo = false;
+  assert(!scan::requests_transport(Page::Transport, lock, false));
+  lock.stable = 8;
+  assert(scan::requests_transport(Page::Transport, lock, false));
+  // The actual TFT and the action resolver must agree on the recalled lock.
+  lcd.draw(out, lock, true, false, "OK");
+  const auto action_color = out.reference[222 * 240 + 179];
+  lcd.draw(out, lock, false, true, "OK");
+  assert(action_color != out.reference[222 * 240 + 179]);
+
   for (auto page : {Page::Life, Page::Geology, Page::Subspace, Page::Transport}) {
     //! [scan example]
     scan::ScanFrame f;

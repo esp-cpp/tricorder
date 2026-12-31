@@ -85,7 +85,7 @@ On the handheld the camera feeds RGB565 pixels directly to the display between t
 
 [GitHub Pages](https://esp-cpp.github.io/tricorder/) runs the C++ [simulator](main/simulator.hpp) in WebAssembly. Each tab has its own instrument and volatile record banks. Reload to reset. Both builds use the same input handling, simulated sensors, ESPP render3d scenes, firmware drawing code, and console. The [browser adapter](web/adapter.mjs) reads both RGB565 buffers directly from WebAssembly memory. Use QEMU to exercise the ESP32-S3 guest and serial path.
 
-To build locally, activate Emscripten 4.0.23 and use a Python virtual environment, Git and Node 22 or later from the repo root. Component Manager reuses the guest’s managed packages if present. Otherwise it restores only the six graphics and support packages into `sim/build/web-components`. The build verifies their contents against both lockfiles. No ESP-IDF toolchain or QEMU installation is required for the browser.
+To build locally, activate Emscripten 4.0.23 and use a Python virtual environment, Git and Node 22 or later from the repo root. Component Manager reuses the guest’s managed packages if present. Otherwise it restores only the seven graphics and support packages into `sim/build/web-components`. The build verifies their contents against both lockfiles. No ESP-IDF toolchain or QEMU installation is required for the browser.
 
 ~~~sh
 python3 -m pip install -r requirements.txt
@@ -156,7 +156,13 @@ This target injects debounced actions and synthetic samples. Lid blanking, indic
 | **Science pattern lock** | **Simulated transport over the camera** |
 | ![Lock](captures/sci-transport.png) | ![Transport](captures/dematerialize.png) |
 
-All three targets use [Lcars](../main/lcars.hpp) and [DepthView](../main/depth.hpp).
+All three targets use [ScanDisplay](../main/scan_display.hpp) and [DepthView](../main/depth.hpp).
+The [page table](../main/navigation.hpp) configures an `espp::lcars::Display` for the
+240 × 240 TFT. Physical keys advance through all twelve pages. The four survey
+pages use the component's title, animated rails, mode badge and status band.
+Only a live transporter lock enables ACPT. The door controller checks the
+mode, alert state and lock again before starting a simulated transport.
+The separate 128 × 64 door OLED keeps its compact four-line layout.
 The four animated scans use the render2d Raster, widgets and instruments on a
 28.1 KiB indexed layer and one 480-byte RGB565 row. Shapes and bitmap text share a
 canvas and draw in call order. The TFT and the SSD1306 both use the espp small font.

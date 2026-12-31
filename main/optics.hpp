@@ -25,9 +25,6 @@ enum class Page {
 /// @brief Return true for the four animated survey pages.
 inline bool away(Page p) { return p >= Page::Life && p < Page::Count; }
 
-/// @brief Advance one page with wraparound.
-inline Page next(Page p) { return Page((int(p) + 1) % int(Page::Count)); }
-
 /// @brief Presence sensor state including startup and fault conditions.
 enum class Echo { Offline, Warming, Clear, Motion };
 

@@ -1,4 +1,4 @@
-/// @file lcars.hpp
+/// @file scan_display.hpp
 /// @brief Compose indexed LCARS graphics with live or recorded camera samples.
 #pragma once
 
@@ -11,7 +11,7 @@
 #include <string_view>
 
 #include "display.hpp"
-#include "survey_scan.hpp"
+#include "navigation.hpp"
 
 namespace scan {
 /// @brief Draw scan pages and the simulated transport sequence on both displays.
@@ -22,7 +22,7 @@ namespace scan {
 ///
 /// \section lcars_example Example
 /// \snippet graphics.cpp scan example
-class Lcars {
+class ScanDisplay {
   enum Ink : uint8_t { Black, Grid, Violet, Lilac, Ice, Gold, Red, White, Sea, Dim, Mid, Pale };
   static constexpr std::array<uint16_t, 12> kColors{display::kBackground,
                                                     0x2129,
@@ -43,6 +43,13 @@ class Lcars {
       .grid = Grid, .muted = Violet, .accent = Sea, .highlight = Ice};
   static constexpr espp::render2d::widgets::Theme kSpectrumTheme{
       .grid = Black, .muted = Grid, .accent = Ice, .highlight = Gold};
+  // The frame draws into the same four-bit buffer as the instruments.
+  static constexpr auto kScreen = make_screen({.background = Black,
+                                               .header = Lilac,
+                                               .footer = Gold,
+                                               .accent = Ice,
+                                               .muted = Red,
+                                               .text = White});
   static constexpr float kTau = espp::render2d::kTau;
 
   // Raster clips each run. Only its first and last bytes can share a pixel
@@ -303,15 +310,6 @@ public:
                         : t < 2.35f ? "DEMATERIALIZE"
                         : t < 3.4f  ? "IN TRANSIT"
                                     : "COMPLETE";
-    box(0, 0, 170, 25, Lilac);
-    box(173, 0, 67, 25, Gold);
-    text(13, 5, "TRANSPORT", Black);
-    text(188, 5, "SIM", Black);
-    for (int i = 0; i < 10; i++) {
-      int c = i <= level / 10 ? Ice : Violet;
-      box(0, 30 + i * 17, 8, 14, c);
-      box(232, 30 + i * 17, 8, 14, c);
-    }
     int cx = f.target_x, cy = f.target_y, rx = f.half_width, ry = f.half_height;
     int front = cy + ry + 10 - int((2 * ry + 20) * dissolve);
     if (!f.holo) {
@@ -407,9 +405,13 @@ public:
       }
     }
     meter(level * .01f);
-    box(0, 205, 14, 35, Lilac);
-    box(18, 205, 222, 35, Gold);
-    text(26, 216, phase, Black);
+    auto screen = kScreen;
+    screen.select(Page::Transport);
+    screen.draw_frame(canvas(), {.badge = "SIM",
+                                 .message = phase,
+                                 .action = espp::lcars::Visibility::Hidden,
+                                 .badge_color = Gold,
+                                 .tick = ms / 100});
     present(out, [&](int x, int y, int index) -> uint16_t {
       if (!f.holo && x >= 10 && x < 230 && y >= 30 && y < 200) {
         int noise = ((x * 73 ^ y * 37 ^ x * y) & 15) - 8;
@@ -448,45 +450,32 @@ public:
     strcpy(value_, "--");
     int phase = f.phase();
     float t = f.seconds();
-    const char *title = "";
     switch (f.page) {
     case Page::Life:
-      title = "LIFE SIGNS";
       life(f, t, phase);
       break;
     case Page::Geology:
-      title = "GEOSCAN";
       geology(f, t);
       break;
     case Page::Subspace:
-      title = "SUBSPACE";
       space(f, t);
       break;
     case Page::Transport:
-      title = "TRANSPORT";
       transport(f, t, phase);
       break;
     default:
       return;
     }
-    for (int i = 0; i < 10; i++) {
-      box(0, 30 + i * 17, 8, 14, i < 4 ? Gold : i < 7 ? Red : Lilac);
-      box(232, 30 + i * 17, 8, 14, i == int(f.tick % 10) ? White : i % 3 ? Lilac : Ice);
-    }
-    box(0, 0, 174, 25, Lilac);
-    canvas().rounded({177, 0, 63, 25}, {0, 12, 12, 0}, f.holo ? Gold : Ice);
-    box(9, 0, 5, 25, Black);
-    text(19, 5, title, Black);
-    if (hold || recall)
-      text(144, 9, recall ? "LOG" : "HOLD", Black, 1);
-    text(190, 5, f.holo ? "SIM" : "SCI", Black);
-    box(0, 205, 14, 35, Lilac);
-    box(18, 205, 222, 35, Gold);
-    text(26, 216, result_, Black);
-    if (f.page == Page::Transport && f.acquired() && !recall) {
-      espp::render2d::widgets::pill(canvas(), {175, 205, 65, 35}, Ice);
-      text(184, 216, "ACPT", Black);
-    }
+    auto screen = kScreen;
+    screen.select(f.page);
+    screen.draw_frame(canvas(), {.badge = f.holo ? "SIM" : "SCI",
+                                 .message = result_,
+                                 .tag = recall ? "LOG"
+                                        : hold ? "HOLD"
+                                               : "",
+                                 .action = availability(f, recall),
+                                 .badge_color = f.holo ? Gold : Ice,
+                                 .tick = f.tick});
     present(out, [&](int x, int y, int index) -> uint16_t {
       if (f.page == Page::Transport && !f.holo && f.camera && x >= 10 && x < 230 && y >= 30 &&
           y < 200)

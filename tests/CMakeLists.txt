@@ -9,7 +9,7 @@ endif()
 # Use the packages already resolved by Component Manager. No checkout of espp is required.
 set(root "${CMAKE_CURRENT_SOURCE_DIR}/..")
 foreach(dir sim/managed_components managed_components sim/build/web-components)
-    if(EXISTS "${root}/${dir}/espp__render2d/include/render2d_raster.hpp")
+    if(EXISTS "${root}/${dir}/espp__lcars/include/lcars.hpp")
         set(packages "${root}/${dir}")
         break()
     endif()
@@ -24,7 +24,7 @@ set(dirty "${packages}/espp__dirty_regions")
 add_library(graphics STATIC "${dirty}/src/dirty_regions.cpp" "${RENDER2D_DIR}/src/render2d.cpp")
 target_compile_features(graphics PUBLIC cxx_std_20)
 target_include_directories(graphics PUBLIC
-    "${dirty}/include" "${RENDER2D_DIR}/include"
+    "${dirty}/include" "${RENDER2D_DIR}/include" "${packages}/espp__lcars/include"
     "${packages}/espp__collision/include" "${packages}/espp__math/include"
     "${packages}/espp__format/include" "${packages}/espp__format/detail/fmt/include"
 )

@@ -19,11 +19,11 @@
 
 #include "door.hpp"
 #include "head.hpp"
-#include "lcars.hpp"
 #include "lid.hpp"
 #include "measurements.hpp"
 #include "motion.hpp"
 #include "panels.hpp"
+#include "scan_display.hpp"
 #include "sound.hpp"
 
 namespace {
@@ -196,7 +196,9 @@ void buttons(espp::I2c &bus, scan::Panels &panels, scan::Head &head, Motion &mot
           }
         if (pending_accept && !remote[Accept].stable) {
           pending_accept = false;
-          if (door.energize(page.load(), holodeck.load(), beam_clock())) {
+          const auto selected = page.load();
+          if (scan::requests_transport(selected, door.live.frame, door.reviewing) &&
+              door.energize(selected, holodeck.load(), beam_clock())) {
             hold = false;
             if (fx::scanning.load())
               fx::cue(fx::Transport);
@@ -284,7 +286,7 @@ extern "C" void app_main() {
   ESP_ERROR_CHECK(gpio_set_level(GPIO_NUM_21, 1));
   ESP_ERROR_CHECK(gpio_set_direction(GPIO_NUM_21, GPIO_MODE_OUTPUT));
   static scan::Panels panels(bus);
-  static scan::Lcars lcars;
+  static scan::ScanDisplay lcars;
   static scan::Head head(bus);
   static Motion motion(bus);
   head.stop();

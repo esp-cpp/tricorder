@@ -9,7 +9,7 @@
 #include <cstring>
 
 #include "../../main/depth.hpp"
-#include "../../main/lcars.hpp"
+#include "../../main/scan_display.hpp"
 #include "preview.hpp"
 #include "target.hpp"
 
@@ -25,7 +25,7 @@ template <typename Pixel> struct Simulator {
   scan::Transfers transfers;
   // Inclusive start, exclusive end for each eight-row TFT strip. A zero end is clean.
   uint16_t spans[scan::display::kHeight / scan::display::kStripHeight][2]{};
-  scan::Lcars lcars;
+  scan::ScanDisplay lcars;
   scan::DepthView depth;
   bool holo = false;
   using Page = scan::Page;
@@ -65,7 +65,9 @@ template <typename Pixel> struct Simulator {
       else
         key = '.';
     }
-    if (key == 'a' && !closed && panel.energize(page, holo, now)) {
+    if (key == 'a' && !closed &&
+        scan::requests_transport(page, panel.live.frame, panel.reviewing) &&
+        panel.energize(page, holo, now)) {
       locked_reading = reading;
       frozen = false;
       key = 0;
@@ -82,7 +84,7 @@ template <typename Pixel> struct Simulator {
       }
       if (key >= '1' && key <= '4') {
         panel.act(Accept);
-        page = Page(int(Page::Life) + key - '1');
+        page = scan::kPages[static_cast<size_t>(Page::Life) + key - '1'].id;
       }
       if (key == 'm')
         page = scan::next(page);
