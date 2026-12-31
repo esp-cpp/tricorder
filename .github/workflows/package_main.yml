@@ -31,7 +31,6 @@ jobs:
     - name: Checkout repo
       uses: actions/checkout@v7
       with:
-        submodules: true
         fetch-depth: 0
 
     - name: Build Main Code
@@ -43,7 +42,7 @@ jobs:
         # the second command records the esptool version this build used, so
         # the packaging job packages the same one (its flash arguments follow it);
         # the third saves the sizes the size delta step reports and records
-        command: 'idf.py build && python -m esptool version | tail -1 > build/esptool_version.txt && idf.py size --format json2 --output-file build/idf_size.json'
+        command: 'python -m pip install -r requirements.txt && idf.py build && python -m esptool version | tail -1 > build/esptool_version.txt && idf.py size --format json2 --output-file build/idf_size.json'
 
     - name: Upload Build Outputs
       uses: actions/upload-artifact@v7

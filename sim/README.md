@@ -6,7 +6,7 @@ The local guest runs on Espressif's ESP32-S3 QEMU machine. The browser sends eac
 
 ## Run
 
-Initialize the pinned ESPP sources from the repository root with `git submodule update --init --depth 1 vendor/espp`.
+Install the pinned ESP-IDF Component Manager with `python -m pip install -r requirements.txt` from the repository root in your ESP-IDF environment. The guest build resolves the [shared graphics manifest](../components/tricorder_graphics/idf_component.yml) and [guest lockfile](dependencies.lock).
 
 In the configured Windows checkout run the following from the repository root. Use one server at a time. If the local page is already online, just open it.
 
@@ -85,11 +85,10 @@ On the handheld the camera feeds RGB565 pixels directly to the display between t
 
 [GitHub Pages](https://esp-cpp.github.io/tricorder/) runs the C++ [simulator](main/simulator.hpp) in WebAssembly. Each tab has its own instrument and volatile record banks. Reload to reset. Both builds use the same input handling, simulated sensors, ESPP render3d scenes, firmware drawing code, and console. The [browser adapter](web/adapter.mjs) reads both RGB565 buffers directly from WebAssembly memory. Use QEMU to exercise the ESP32-S3 guest and serial path.
 
-To build locally, activate Emscripten 4.0.23 and use Python 3 and Node 22 or later from the repo root.
+To build locally, activate Emscripten 4.0.23 and use a Python virtual environment, Git and Node 22 or later from the repo root. Component Manager reuses the guest’s managed packages if present. Otherwise it restores only the eight graphics and support packages into `sim/build/web-components`. The build verifies their contents against both lockfiles. No ESP-IDF toolchain or QEMU installation is required for the browser.
 
 ~~~sh
-git submodule update --init vendor/espp
-git -C vendor/espp submodule update --init --depth 1 components/format/detail/fmt
+python3 -m pip install -r requirements.txt
 python3 sim/web/build.py --test
 node sim/web/check.mjs
 python3 -m http.server 8081 --bind 127.0.0.1 --directory sim/build/pages
@@ -185,11 +184,12 @@ to measure actual frame time, bus overhead and RAM headroom.
 
 ## Offline regression captures
 
-From the repository root, with Clang and Python with Pillow installed, run the following. Use build/ui.exe on Windows.
+After a guest or browser build, run the following from the repository root with Clang and Python with Pillow installed. Use build/ui.exe on Windows.
 
 ~~~sh
 mkdir -p build
-dirty=vendor/espp/components/dirty_regions
+dirty=sim/managed_components/espp__dirty_regions
+if [ ! -d "$dirty" ]; then dirty=sim/build/web-components/espp__dirty_regions; fi
 clang++ -std=c++20 -Wall -Werror -I"$dirty/include" tests/ui.cpp "$dirty/src/dirty_regions.cpp" -o build/ui
 python sim/snapshots.py build/ui
 ~~~

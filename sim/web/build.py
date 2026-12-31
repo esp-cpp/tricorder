@@ -4,18 +4,53 @@ import shutil
 import sys
 import subprocess
 
+from idf_component_tools.hash_tools.validate import validate_hash_eq_hashdir
+from idf_component_tools.lock import LockManager
+from idf_component_tools.sources.fetcher import ComponentFetcher
+
 root = Path(__file__).resolve().parents[2]
 sim = root / "sim"
-components = root / "vendor/espp/components"
 out = sim / "build/pages"
 out.mkdir(parents=True, exist_ok=True)
 emcc = shutil.which("em++")
 if not emcc:
     raise SystemExit("Activate emsdk before running this script")
-modules = ("render2d", "widgets", "instruments", "dirty_regions", "render3d",
-           "math", "collision", "format", "format/detail/fmt")
-includes = [f"-I{components / name / 'include'}" for name in modules]
-graphics = [components / "render2d/src/render2d.cpp", components / "dirty_regions/src/dirty_regions.cpp"]
+
+
+def graphics_components():
+    """Restore only the host sources from the guest lock, without installing ESP-IDF."""
+    guest = LockManager(sim / "dependencies.lock").load().solved_components
+    device = LockManager(root / "dependencies.lock").load().solved_components
+    components = {}
+    for name in ("render2d", "widgets", "instruments", "dirty_regions", "render3d",
+                 "math", "collision", "format"):
+        key = f"espp/{name}"
+        package = guest[key]
+        if not package.component_hash or package.component_hash != device[key].component_hash:
+            raise SystemExit(f"{key} differs between builds. Refresh both ESP-IDF lockfiles.")
+        # Reuse a matching QEMU installation read-only. A browser-only build
+        # downloads into its own ignored folder, never into the guest project.
+        directory = sim / "managed_components" / f"espp__{name}"
+        if not matches(directory, package.component_hash):
+            directory = sim / "build/web-components" / f"espp__{name}"
+            if not matches(directory, package.component_hash):
+                print(f"Fetching {package}", flush=True)
+                ComponentFetcher(package, directory).download()
+        validate_hash_eq_hashdir(directory, package.component_hash)
+        components[name] = directory
+    return components
+
+
+def matches(directory, expected):
+    marker = directory / ".component_hash"
+    return marker.is_file() and marker.read_text(encoding="ascii").strip() == expected
+
+
+components = graphics_components()
+includes = [f"-I{path / 'include'}" for path in components.values()]
+includes.append(f"-I{components['format'] / 'detail/fmt/include'}")
+graphics = [components["render2d"] / "src/render2d.cpp",
+            components["dirty_regions"] / "src/dirty_regions.cpp"]
 if "--test" in sys.argv:
     benchmark = sim / "build/graphics-test.js"
     subprocess.run([emcc, "-std=c++20", "-O2", *includes, root / "tests/graphics.cpp",
@@ -26,7 +61,7 @@ subprocess.run([
     emcc, "-std=c++20", "-O3", "--no-entry", "-sMODULARIZE", "-sEXPORT_ES6",
     "-sENVIRONMENT=web,node", "-sFILESYSTEM=0", "-sEXPORTED_RUNTIME_METHODS=UTF8ToString,HEAPU16",
     *includes,
-    sim / "web/browser.cpp", components / "render3d/src/render3d.cpp",
+    sim / "web/browser.cpp", components["render3d"] / "src/render3d.cpp",
     *graphics,
     "-o", out / "tricorder.mjs",
 ], check=True)

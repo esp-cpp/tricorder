@@ -16,14 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-        with:
-          submodules: true
       - uses: espressif/esp-idf-ci-action@v1
         with:
           esp_idf_version: ${{ env.IDF_VERSION }}
           path: sim
           target: ${{ env.IDF_TARGET }}
-          command: idf.py build
+          command: 'python -m pip install -r ../requirements.txt && idf.py build'
   build:
 
     runs-on: ubuntu-latest
@@ -31,8 +29,6 @@ jobs:
     steps:
     - name: Checkout repo
       uses: actions/checkout@v7
-      with:
-        submodules: true
 
     - name: Build main
       uses: espressif/esp-idf-ci-action@v1
@@ -42,7 +38,7 @@ jobs:
         target: ${{ env.IDF_TARGET }}
         # the second command saves the sizes the size delta step reports, so
         # it does not build this commit again
-        command: 'idf.py build && idf.py size --format json2 --output-file build/idf_size.json'
+        command: 'python -m pip install -r requirements.txt && idf.py build && idf.py size --format json2 --output-file build/idf_size.json'
 
     # The base's sizes come from the build of the base commit on main (see
     # package_main.yml, record: true); the base is built only if there is none.

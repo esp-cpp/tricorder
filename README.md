@@ -112,14 +112,20 @@ Hold **ACPT**, then tap **TRICRDR** to play the demo, **FWD / RVS** to adjust vo
 
 ## Firmware
 
-Based on [esp-cpp/template at 8f72d4b](https://github.com/esp-cpp/template/tree/8f72d4bd66831e8170d9c480a8fa85e6bed66ac4). From an activated ESP-IDF v6.1 shell in the repository root, replace PORT with the XIAO serial port. The pinned ESPP submodule provides Icm20948, render3d, VL53L and their supporting components. Rev M uses a 6 MiB factory app on 8 MB flash. Regenerate any old sdkconfig with set-target and flash the partition table with the app. Leave microSD empty.
+Based on [esp-cpp/template at 8f72d4b](https://github.com/esp-cpp/template/tree/8f72d4bd66831e8170d9c480a8fa85e6bed66ac4). From an activated ESP-IDF v6.1 shell in the repository root, replace PORT with the XIAO serial port. ESP-IDF Component Manager installs espp automatically. Rev M uses a 6 MiB factory app on 8 MB flash. Regenerate any old sdkconfig with set-target and flash the partition table with the app. Leave microSD empty.
 
 ~~~sh
-git submodule update --init --depth 1 vendor/espp
+python -m pip install -r requirements.txt
 idf.py -B build/device set-target esp32s3
 idf.py -B build/device build
 idf.py -B build/device -p PORT flash monitor
 ~~~
+
+### Managing espp dependencies
+
+The firmware and QEMU guest share [one graphics manifest](components/tricorder_graphics/idf_component.yml). Released components come from the Espressif registry. Until [espp #1067](https://github.com/esp-cpp/espp/pull/1067) ships, Component Manager resolves `dirty_regions`, `render2d`, `widgets` and `instruments` at one pinned Git revision, including indirect dependencies. The [browser build](sim/README.md) verifies the same sources against both lockfiles.
+
+Once all four packages are published, set their version ranges to the first compatible release and remove the shared `overrides` section. Run `idf.py -B build/device reconfigure` and `idf.py -C sim reconfigure` with the ESP32-S3 target selected, rerun the display tests and commit both `dependencies.lock` files together.
 
 [espp::Task](main/main.cpp) runs a nominal 1 Hz sampling loop. espp::I2c connects the sensors, fuel gauge, status display and five I/O expanders and espp::Logger mirrors readings to USB Serial/JTAG. A separate FreeRTOS task scans Wi-Fi and waits ten seconds between scans. The [display driver](main/panels.hpp) streams RGB565 rows over SPI and writes monochrome pages over I²C. The OLED shows pack voltage, estimated charge and control status even during HOLD. At 15% or below the gauge reads LOW. Dashes mean no valid sample. Restart after connecting modules.
 

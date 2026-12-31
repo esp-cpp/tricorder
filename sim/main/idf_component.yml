@@ -1,16 +1,4 @@
 dependencies:
   espp/qemu: "^1.6.0"
-  espp/render3d:
-    override_path: ../../vendor/espp/components/render3d
-  espp/collision:
-    override_path: ../../vendor/espp/components/collision
-  espp/math:
-    override_path: ../../vendor/espp/components/math
-  espp/dirty_regions:
-    override_path: ../../vendor/espp/components/dirty_regions
-  espp/render2d:
-    override_path: ../../vendor/espp/components/render2d
-  espp/widgets:
-    override_path: ../../vendor/espp/components/widgets
-  espp/instruments:
-    override_path: ../../vendor/espp/components/instruments
+  tricorder_graphics:
+    path: ../../components/tricorder_graphics

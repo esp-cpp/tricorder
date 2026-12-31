@@ -2,9 +2,9 @@ name: WebAssembly simulator
 on:
   push:
     branches: [main]
-    paths: ['main/**', 'sim/**', 'tests/graphics.cpp', 'vendor/espp', '.github/workflows/pages.yml']
+    paths: ['main/**', 'sim/**', 'tests/graphics.cpp', 'components/**', 'dependencies.lock', 'requirements.txt', '.github/workflows/pages.yml']
   pull_request:
-    paths: ['main/**', 'sim/**', 'tests/graphics.cpp', 'vendor/espp', '.github/workflows/pages.yml']
+    paths: ['main/**', 'sim/**', 'tests/graphics.cpp', 'components/**', 'dependencies.lock', 'requirements.txt', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -19,10 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
         with:
-          submodules: true
-      - name: Fetch ESPP formatting headers
-        run: git -C vendor/espp submodule update --init --depth 1 components/format/detail/fmt
+          python-version: '3.12'
+      - name: Install ESP-IDF Component Manager
+        run: python3 -m pip install -r requirements.txt
       - uses: actions/checkout@v7
         with:
           repository: emscripten-core/emsdk
