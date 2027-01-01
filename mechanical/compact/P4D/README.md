@@ -40,11 +40,16 @@ Use plastic dummies for this revision. The 1 mm nominal gap is a geometric measu
 
 After downloading, open [the local player](../../../renders/P4D-exploded-loop.html) beside its MP4 file for continuous playback.
 
+## Check the downloaded kit
+
+From this folder run `python check.py` and `python verify.py --projects-only` to check the eight STL files and the two saved P4D beds against the manifest. Run `python -m unittest test_print_kit` to exercise the missing-file checks. The full `python verify.py` also checks the local slice logs and G-code after regenerating the beds.
+
 ## Regeneration
 
 From this folder using Blender 5.3, Python 3, PrusaSlicer and FFmpeg on PATH, run the following. The animation script uses NVIDIA OptiX when available and otherwise renders on the CPU. The existing P4C body project supplies the printer settings.
 
 ```text
+blender -b --factory-startup --python-exit-code 1 -P connectors.py
 blender -b ../P4C/P4C.blend --python-exit-code 1 -P design.py
 blender -b P4D.blend --python-exit-code 1 -P trial.py
 blender -b P4D.blend --python-exit-code 1 -P play.py
