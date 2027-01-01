@@ -11,6 +11,7 @@
 #include "door.hpp"
 #include "optics.hpp"
 #include "registration.hpp"
+#include "typography.hpp"
 
 namespace scan {
 /// @brief Values borrowed for one Field or Spectrum frame.
@@ -30,37 +31,33 @@ struct FieldView {
 template <typename Output> class Interface {
   Output &out() { return static_cast<Output &>(*this); }
 
-  void band(int y, int height, uint16_t color, std::string_view text, int scale = 3) {
-    using namespace espp::render2d;
+  void band(int y, int height, uint16_t color, std::string_view text) {
+    const display::Readout label(text, height);
     out().window(y, height);
-    const widgets::Label label{.at = {17, (height - 7 * scale) / 2}, .scale = scale};
     std::array<uint16_t, display::kWidth> pixels;
     for (int row = 0; row < height; ++row) {
       pixels.fill(display::kBackground);
-      const Raster canvas(Rect{0, row, display::kWidth, 1},
-                          [&pixels](int x, int, int count, uint16_t value) {
-                            std::fill_n(pixels.data() + x, count, value);
-                          });
-      canvas.fill({0, 0, 10, height - 3}, color);
-      label.draw(canvas, text, color);
+      if (row < height - 3)
+        std::fill_n(pixels.begin(), 10, color);
+      label.draw(row, pixels, color);
       out().line(y + row, pixels.data());
     }
   }
 
 public:
   /// @brief Send a title, fault message or footer around the 3D viewport.
-  void depth_label(int y, int h, uint16_t ink, const char *text) { band(y, h, ink, text, 2); }
+  void depth_label(int y, int h, uint16_t ink, const char *text) { band(y, h, ink, text); }
 
   /// @brief Show raw body-frame acceleration, angular velocity and magnetic field.
   void inertial(const char *accel, const char *gyro, const char *mag, bool valid, bool hold,
                 const char *status) {
-    band(0, 36, 0xfcb1, hold ? "IMU HOLD" : "IMU / XYZ", 3);
-    band(36, 26, 0x97ff, "ACCEL / MG", 2);
-    band(62, 42, 0xff2a, accel, 2);
-    band(104, 26, 0x97ff, "GYRO / DPS", 2);
-    band(130, 42, 0xfd08, valid ? gyro : "-- -- --", 2);
-    band(172, 26, 0x97ff, "MAG / UT", 2);
-    band(198, 42, 0xc51f, valid ? mag : "-- -- --", 2);
+    band(0, 36, 0xfcb1, hold ? "IMU HOLD" : "IMU / XYZ");
+    band(36, 26, 0x97ff, "ACCEL / MG");
+    band(62, 42, 0xff2a, accel);
+    band(104, 26, 0x97ff, "GYRO / °/s");
+    band(130, 42, 0xfd08, valid ? gyro : "-- -- --");
+    band(172, 26, 0x97ff, "MAG / µT");
+    band(198, 42, 0xc51f, valid ? mag : "-- -- --");
     oled(valid ? "9 AXIS" : "NO 9 AXIS", hold ? "HOLD" : "XYZ", status, "RAW FIELD");
   }
 
@@ -74,18 +71,18 @@ public:
          : view.frozen   ? "DATA HOLD"
          : view.spectrum ? "SPECTRUM"
                          : "FIELD / 07");
-    band(36, 54, 0xff2a, view.spectrum ? reading.rf : reading.temp, 4);
+    band(36, 54, 0xff2a, view.spectrum ? reading.rf : reading.temp);
     band(90, 44, 0x97ff, view.spectrum ? view.voltage : reading.humidity);
     band(134, 52, 0xc51f, view.spectrum ? view.battery : reading.light);
-    band(186, 54, 0xfd08, reading.axes, 2);
+    band(186, 54, 0xfd08, reading.axes);
     oled(view.battery, view.voltage, view.status, reading.rf);
   }
 
   /// @brief Plot presence events with the newest sample at the right. Bar height is binary.
   void presence(const Trace &trace, bool hold, const char *battery, const char *status) {
-    band(0, 36, 0xfcb1, hold ? "RADAR HOLD" : "PRESENCE", 3);
+    band(0, 36, 0xfcb1, hold ? "RADAR HOLD" : "PRESENCE");
     uint16_t color = trace.state == Echo::Motion ? 0xfb26 : 0x97ff;
-    band(36, 66, color, echo_text(trace.state), 4);
+    band(36, 66, color, echo_text(trace.state));
     out().window(102, 88);
     for (int y = 0; y < 88; ++y) {
       uint16_t row[240];
@@ -99,7 +96,7 @@ public:
       }
       out().line(102 + y, row);
     }
-    band(190, 50, 0xc51f, "EVENT HISTORY", 2);
+    band(190, 50, 0xc51f, "EVENT HISTORY");
     oled(battery, hold ? "RADAR HOLD" : "5.8 GHZ", status, echo_text(trace.state));
   }
 
@@ -128,9 +125,9 @@ public:
         out().line(y, row);
       }
     } else {
-      band(0, 52, 0xfcb1, "CAMERA", 3);
-      band(52, 132, 0xff2a, "NO FRAME", 4);
-      band(184, 56, 0x97ff, "CHECK FLEX", 3);
+      band(0, 52, 0xfcb1, "CAMERA");
+      band(52, 132, 0xff2a, "NO FRAME");
+      band(184, 56, 0x97ff, "CHECK FLEX");
     }
     oled(overlay ? "CAM + TOF" : "CAMERA",
          !valid ? "NO FRAME"
@@ -139,26 +136,33 @@ public:
          status, overlay ? (valid ? overlay->summary : "-- MM") : echo_text(echo));
   }
 
-  /// @brief Draw four status lines using the same small font as the TFT.
-  ///
-  /// The SSD1306 takes vertical groups of eight bits, low bit first. Double each
-  /// glyph row vertically and double columns only when the whole line fits.
+  /// @brief Render four 16-pixel status lines into vertical SSD1306 pages.
+  /// Use the compact bitmap for long messages, doubling only the row height.
   void oled(std::string_view first, std::string_view second, std::string_view third,
             std::string_view fourth) {
     using namespace espp::render2d;
     int index = 0;
     for (const auto text : {first, second, third, fourth}) {
-      const int scale = text.size() <= display::kOledWidth / (2 * kSmallFont.width) ? 2 : 1;
-      const int columns = display::kOledWidth / (scale * kSmallFont.width);
+      const bool compact = kFont16.size_of(text).x() > display::kOledWidth;
+      const int rows = compact ? 4 : 8;
       for (int half = 0; half < 2; ++half) {
         std::array<uint8_t, display::kOledWidth + 1> page{0x40};
-        const Raster canvas(Rect{0, half * 4, display::kOledWidth / scale, 4},
-                            [&page, scale](int x, int y, int count, uint16_t) {
-                              const auto bits = static_cast<uint8_t>(3u << (2 * (y % 4)));
-                              for (int i = x * scale; i < (x + count) * scale; ++i)
+        const Raster canvas(Rect{0, half * rows, display::kOledWidth, rows},
+                            [&page, compact](int x, int y, int count, uint16_t) {
+                              const auto bits = static_cast<uint8_t>(compact ? 3u << (2 * (y % 4))
+                                                                             : 1u << (y % 8));
+                              for (int i = x; i < x + count; ++i)
                                 page[1 + i] |= bits;
                             });
-        canvas.text(0, 0, text.substr(0, columns), 1);
+        if (!compact) {
+          canvas.text(0, 0, text, 1, 1, kFont16);
+        } else {
+          constexpr int columns = display::kOledWidth / kSmallFont.width;
+          const bool overflow = text.size() > columns;
+          canvas.text(0, 0, text.substr(0, overflow ? columns - 2 : columns), 1);
+          if (overflow)
+            canvas.text((columns - 2) * kSmallFont.width, 0, "..", 1);
+        }
         out().oled_page(index++, page.data());
       }
     }

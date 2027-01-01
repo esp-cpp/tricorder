@@ -24,25 +24,70 @@ struct StatusDisplay : scan::Interface<StatusDisplay> {
 };
 
 void check_oled() {
-  using espp::render2d::kSmallFont;
+  using namespace espp::render2d;
   StatusDisplay oled;
   constexpr std::array<std::string_view, 4> lines{"MATCH 100%", "PATTERN LOCK", "",
                                                   "1234567890123456789012"};
   oled.oled(lines[0], lines[1], lines[2], lines[3]);
   assert(oled.received == kOledPages);
-  for (int y = 0; y < 64; ++y) {
-    const auto text = lines[y / 16];
-    const int width = text.size() <= 10 ? 12 : 6;
-    for (int x = 0; x < kOledWidth; ++x) {
-      const auto index = x / width;
-      bool lit = false;
-      if (index < static_cast<int>(text.size()) && (index + 1) * width <= kOledWidth) {
-        const int row = (text[index] - kSmallFont.first) * 8 + y % 16 / 2;
-        lit = kSmallFont.lines[row] & (0x80 >> (x % width * 6 / width));
+  assert(kFont16.size_of(lines[1]).x() <= kOledWidth);
+  assert(kFont16.size_of(lines[3]).x() > kOledWidth);
+  // Compare every bit to the glyphs, independently of Raster and SSD1306 packing.
+  for (int i = 0; i < 4; ++i) {
+    const bool compact = i == 3;
+    const auto text = compact ? std::string_view("1234567890123456789..") : lines[i];
+    const auto &font = compact ? kSmallFont : kFont16;
+    std::array<std::array<bool, kOledWidth>, 16> expected{};
+    int pen = 0;
+    for (const char c : text) {
+      const auto glyph = font.letter(c);
+      for (int y = 0; y < 16; ++y) {
+        const int dy = (compact ? y / 2 : y) - glyph.top;
+        if (dy < 0 || dy >= glyph.height)
+          continue;
+        for (int dx = 0; dx < glyph.width; ++dx) {
+          const int x = pen + glyph.left + dx;
+          if (x >= 0 && x < kOledWidth && glyph.at(dx, dy) >= (1 << (glyph.bits - 1)))
+            expected[y][x] = true;
+        }
       }
-      assert(lit == bool(oled.pages[y / 8][x] & (1 << (y % 8))));
+      pen += glyph.advance;
+    }
+    for (int y = 0; y < 16; ++y)
+      for (int x = 0; x < kOledWidth; ++x)
+        assert(expected[y][x] == bool(oled.pages[2 * i + y / 8][x] & (1 << (y % 8))));
+  }
+}
+
+void check_readout() {
+  using namespace espp::render2d;
+  constexpr uint16_t ink = 0xffff;
+  const auto image = [](std::string_view text, int height) {
+    std::array<std::array<uint16_t, kWidth>, 54> rows{};
+    const Readout readout(text, height);
+    for (int row = 0; row < height; ++row) {
+      rows[row].fill(kBackground);
+      readout.draw(row, rows[row], ink);
+      assert(rows[row].front() == kBackground && rows[row].back() == kBackground);
+    }
+    return rows;
+  };
+  const auto temperature = image("22.1 C", 54);
+  const auto digit = kDigits48.letter('2');
+  bool edge = false;
+  for (int y = 0; y < digit.height; ++y) {
+    for (int x = 0; x < digit.width; ++x) {
+      const auto color = temperature[3 + digit.top + y][17 + digit.left + x];
+      assert(color == mix(kBackground, ink, digit.at(x, y), (1 << digit.bits) - 1));
+      edge |= color != ink && color != kBackground;
     }
   }
+  assert(edge);
+  assert(temperature == image("22.1 °C", 54));
+  assert(image("-127 DBM", 54) == image("-127 dBm", 54));
+  assert(image("MAG / µT", 26) != image("MAG /  T", 26));
+  assert(image("P -90°  R -180°", 30) != image("P -90  R -180 ", 30));
+  assert(image("-32768 -32768 -32768", 42) != image("-32768 -32768 -32767", 42));
 }
 
 void check_instruments() {
@@ -111,5 +156,6 @@ void check_instruments() {
 
 int main() {
   check_oled();
+  check_readout();
   check_instruments();
 }

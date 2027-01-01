@@ -88,10 +88,10 @@ public:
     }
     char top[24], angles[24], gravity[16], rate[16];
     if (a.compass)
-      snprintf(top, sizeof top, "%s MAG %03d DEG", hold ? "HOLD" : "EST", a.heading);
+      snprintf(top, sizeof top, "%s MAG %03d°", hold ? "HOLD" : "EST", a.heading);
     else
       snprintf(top, sizeof top, "%s HDG ---", hold ? "HOLD" : "IMU");
-    snprintf(angles, sizeof angles, "P %d  R %d DEG", a.pitch, a.roll);
+    snprintf(angles, sizeof angles, "P %d°  R %d°", a.pitch, a.roll);
     snprintf(gravity, sizeof gravity, "%.2f G", data.accel.norm());
     snprintf(rate, sizeof rate, "%.0f DPS", data.rate.norm());
     s.depth_label(0, 30, 0xfcb1, top);

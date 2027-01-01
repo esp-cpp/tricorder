@@ -12,6 +12,7 @@
 
 #include "display.hpp"
 #include "navigation.hpp"
+#include "render2d_fonts.hpp"
 
 namespace scan {
 /// @brief Draw scan pages and the simulated transport sequence on both displays.
@@ -101,9 +102,9 @@ class ScanDisplay {
     espp::render2d::instruments::Target{.center = {x, y}, .radius = radius}.draw(canvas(), Ice);
   }
 
-  void text(int x, int y, std::string_view message, int ink, bool small = false) {
-    const auto font = small ? espp::render2d::kSmallFont : espp::lcars::kPanelFont;
-    espp::render2d::widgets::Label{.at = {x, y}, .font = font}.draw(canvas(), message, ink);
+  void text(int x, int y, std::string_view message, int ink) {
+    espp::render2d::widgets::Label{.at = {x, y}, .font = espp::render2d::kFont16}.draw(
+        canvas(), message, ink);
   }
 
   template <typename Output, typename Compose> void present(Output &out, Compose &&compose) {
@@ -167,7 +168,7 @@ class ScanDisplay {
     if (peak >= 0) {
       line(bx, by, bx, 39, Gold);
       line(25, 39, bx, 39, Gold);
-      text(23, 44, f.holo ? "DL 07" : "MIN", Gold, true);
+      text(23, 42, f.holo ? "DL 07" : "MIN", Gold);
     }
     strcpy(result_, f.holo     ? "DILITHIUM SEAM"
                     : !f.tof   ? "NO TOF"
@@ -199,7 +200,7 @@ class ScanDisplay {
         espp::render2d::instruments::scope(canvas(), {18, 63, 203, 101}, trace, k ? Gold : Ice);
       }
       text(19, 36, "REF 01", Ice);
-      text(172, 36, "SIG 02", Gold);
+      text(167, 36, "SIG 02", Gold);
       strcpy(result_, f.acquired() ? "IN PHASE" : "PHASE DRIFT");
       strcpy(detail_, "SIM / 047");
       snprintf(value_, sizeof value_, "%d DEG", int(delta * 57.3f));

@@ -150,8 +150,10 @@ This target injects debounced actions and synthetic samples. Lid blanking, indic
 
 ## Shared display pipeline
 
-| QEMU 3D attitude and heading | QEMU depth surface and color map |
+| QEMU Field and status OLED | QEMU accelerometer, gyro and magnetometer |
 |---|---|
+| ![Field](captures/field.png) | ![IMU](captures/imu.png) |
+| **3D attitude and heading** | **Depth surface and color map** |
 | ![Attitude](captures/attitude.png) | ![Depth](captures/depth.png) |
 | **Science pattern lock** | **Simulated transport over the camera** |
 | ![Lock](captures/sci-transport.png) | ![Transport](captures/dematerialize.png) |
@@ -164,11 +166,20 @@ pixels. Camera samples and projected depth marks share a 12-pixel shift to
 the right so that the optical axis stays in the center of the plot.
 Only a live transporter lock enables ACPT. The door controller checks the
 mode, alert state and lock again before starting a simulated transport.
-The separate 128 × 64 door OLED keeps its compact four-line layout.
 The four animated scans use the render2d Raster, widgets and instruments on a
-28.1 KiB indexed layer and one 480-byte RGB565 row. Shapes and bitmap text share a
-canvas and draw in call order. The TFT and the SSD1306 both use the espp small font.
-The OLED doubles glyph height and doubles width for lines of ten characters or less.
+28.1 KiB indexed layer and one 480-byte RGB565 row. The merged LCARS component
+draws the condensed frame lettering. The plot labels use render2d’s 16-pixel font.
+
+[Readout](../main/typography.hpp) blends the proportional fonts into one TFT row
+at a time. Temperature, signal strength and illuminance use 48-pixel digits with
+24-pixel units when they fit. Other readings use the largest fitting 32, 24 or
+16-pixel face, with a compact bitmap fallback. The °C, °/s and µT symbols are
+for display only. Record storage and CSV units are unchanged.
+
+The 128 × 64 door OLED uses four 16-pixel lines. The monochrome Raster lights
+pixels with at least half coverage. Longer lines switch to a compact 6 × 8
+bitmap doubled vertically. Two trailing dots mark text beyond 21 columns.
+
 Camera samples and transporter effects are composed before comparison, including
 frames where all text stays the same. The depth and attitude pages combine
 render3d with an 8 × 8 color map or a heading indicator. Invalid returns are black.
@@ -205,7 +216,7 @@ cmake --build build/host --config Release
 ctest --test-dir build/host -C Release --output-on-failure
 ~~~
 
-The [display test](../tests/display.cpp) checks OLED bit packing at both widths,
+The [display test](../tests/display.cpp) checks glyph coverage, unit symbols, OLED packing and overflow,
 camera bracket geometry, magnetic north and every depth cell. The [replay
 test](../tests/graphics.cpp) independently swaps the full reference frame and
 compares it pixel by pixel with the SPI rectangles. The other targets cover
