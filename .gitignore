@@ -41,3 +41,6 @@ blender.log
 erc.txt
 drc.txt
 __pycache__/
+
+# Blender animation intermediates
+/mechanical/compact/P4D/frames/
