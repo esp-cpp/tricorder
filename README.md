@@ -4,9 +4,23 @@
 
 Try **TRANSPORT** (4), enable **SOUND**, then tap **ENERGIZE** (A) at pattern lock. Toggle **HOLODECK** (L) to try a fictional scan. Both screens run locally in your browser using the same C++ display code as the instrument.
 
-<img src="renders/survey.png" width="390" align="right" alt="Open silver and graphite scanner with two live-data display mockups and a folding reference panel">
-
 A TNG-inspired field instrument for the [ESPP](https://github.com/esp-cpp/espp) ecosystem. Open the shield, move the scanner through a room and watch the light level, acceleration and strongest nearby 2.4 GHz Wi-Fi signal change. An SHT31 measures temperature and relative humidity at the front vents.
+
+## Compact tricorder · P4D
+
+[![The compact tricorder opens, separates into its two housings, circuit boards and battery, then reassembles and closes](renders/P4D-exploded-loop.webp)](renders/P4D-exploded-loop.mp4)
+
+[Full-resolution video](renders/P4D-exploded-loop.mp4) · [Animated Blender scene](mechanical/compact/P4D/P4D%20loop.blend) · [Dry-fit guide and print beds](mechanical/compact/P4D/README.md)
+
+The 76.2 mm wide shell keeps the XIAO ESP32-S3 Sense and the folding keypad. Two removable bridges keep the battery in its tray. A pair of keyed retainers holds the fuel-gauge board. The main board captures all four pieces without extra screws. The animation shows both screens using a frame from the browser simulator.
+
+**Start with the [seven-piece retention trial](mechanical/compact/P4D/PolyLite%20PC/00d%20P4D%20retention%20trial.3mf)** before printing a full body. It uses about 11 g of PolyLite PC and needs no supports. Use plastic dummies until the pack, wiring and clearances have been verified on a physical build.
+
+[Blender fit assembly](mechanical/compact/P4D/P4D.blend) · [Main board](mechanical/compact/P3/Main) · [Door board](mechanical/compact/P3/Door) · [Design checks](mechanical/compact/P4D/README.md#review-evidence)
+
+## Earlier full-size hardware
+
+<img src="renders/survey.png" width="390" align="right" alt="Open silver and graphite scanner with two live-data display mockups and a folding reference panel">
 
 **Revision M** adds a [bolt-on IMU bridge and removable STEMMA QT cable](SENSORS.md#nine-axis-imu). Try the [three-piece IMU fit check](mechanical/draft/IMU%20trial.3mf) before printing a complete case.
 
