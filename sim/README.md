@@ -96,6 +96,13 @@ python3 -m http.server 8081 --bind 127.0.0.1 --directory sim/build/pages
 
 Open http://127.0.0.1:8081/. The [Pages workflow](../.github/workflows/pages.yml) tests and deploys this folder when simulator or firmware sources change on main. Only the five bundled sound cues are copied. The optional webcam stays local.
 
+After building, run `node sim/web/benchmark.mjs` to time all four scans in
+Science and Holodeck modes. It warms up each scene for 100 steps and measures
+500 more. Median and 95th percentile times include the simulator, rendering
+and the JavaScript adapter. The last column counts TFT pixels in changed
+eight-row spans. Browser presentation, LCD transfers and startup are excluded.
+Use the same computer and Node version when comparing builds.
+
 ## Sensor views
 
 ![Presence history and OLED](../renders/radar.png)

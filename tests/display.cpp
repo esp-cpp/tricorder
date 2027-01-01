@@ -24,17 +24,55 @@ struct StatusDisplay : scan::Interface<StatusDisplay> {
   }
 };
 
+void check_fonts() {
+  using namespace scan::antonio;
+  const auto &panel = scan::kNavigation.config().font;
+  assert(panel.lines.data() == kFont16.lines.data());
+  // Check all the baked data, including glyphs not exercised by a typical sample.
+  for (const auto *font : {&kFont16, &kFont24, &kFont32, &kDigits48}) {
+    assert(font->is_valid());
+    assert(std::is_sorted(font->more.begin(), font->more.end()));
+    const auto contiguous = font->glyphs.size() - font->more.size();
+    size_t offset = 0;
+    for (size_t i = 0; i < font->glyphs.size(); ++i) {
+      const auto code = i < contiguous ? U' ' + static_cast<char32_t>(i)
+                                       : static_cast<char32_t>(font->more[i - contiguous]);
+      const auto glyph = font->letter(code);
+      assert(font->glyphs[i].start == offset);
+      assert(glyph.lines == font->lines.data() + offset);
+      assert(glyph.advance > 0 && glyph.top >= 0 && glyph.top + glyph.height <= font->height);
+      offset += static_cast<size_t>(glyph.stride * glyph.height);
+      assert(offset <= font->lines.size());
+      bool visible = false;
+      for (int y = 0; y < glyph.height; ++y) {
+        for (int x = 0; x < glyph.width; ++x) {
+          if (glyph.at(x, y) == 0)
+            continue;
+          assert(x + glyph.left >= 0 && x + glyph.left < glyph.advance);
+          visible = true;
+        }
+      }
+      assert(visible == (code != U' '));
+    }
+    assert(offset == font->lines.size());
+    if (font != &kDigits48)
+      assert(font->letter(U'µ').height > 0);
+    assert(font->letter(U'°').height > 0);
+  }
+
+  // Verify the longest survey titles even with the wider HOLD tag present.
+  const auto layout = scan::kNavigation.layout();
+  const auto tag = std::max(35, 11 + static_cast<int>(panel.size_of("HOLD").x()));
+  for (const auto &page : scan::kPages)
+    assert(panel.size_of(page.title).x() + 8 <= layout.title.width - 44 - tag);
+  auto screen = scan::make_screen();
+  assert(screen.select(scan::Page::Transport));
+  assert(panel.size_of("ACPT").x() + 8 <= screen.layout().action.width);
+  assert(panel.size_of("PATTERN LOCK").x() + 8 <= screen.layout().message.width);
+}
+
 void check_oled() {
   using namespace espp::render2d;
-  assert(scan::kNavigation.config().font.lines.data() == scan::antonio::kFont16.lines.data());
-  for (const auto *font :
-       {&scan::antonio::kFont16, &scan::antonio::kFont24, &scan::antonio::kFont32}) {
-    assert(font->is_valid());
-    for (char32_t code : {U'A', U'°', U'µ'}) {
-      const auto glyph = font->letter(code);
-      assert(glyph.width > 0 && glyph.height > 0 && glyph.advance > 0);
-    }
-  }
   StatusDisplay oled;
   constexpr std::array<std::string_view, 4> lines{"MATCH 100%", "PATTERN LOCK", "",
                                                   "1234567890123456789012"};
@@ -165,6 +203,7 @@ void check_instruments() {
 } // namespace
 
 int main() {
+  check_fonts();
   check_oled();
   check_readout();
   check_instruments();
