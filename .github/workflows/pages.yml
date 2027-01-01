@@ -2,14 +2,16 @@ name: WebAssembly simulator
 on:
   push:
     branches: [main]
-    paths: ['main/**', 'sim/**', 'vendor/espp', '.github/workflows/pages.yml']
+    paths: ['main/**', 'sim/**', 'tests/**', 'components/**', 'dependencies.lock', 'requirements.txt', '.github/workflows/pages.yml']
+  pull_request:
+    paths: ['main/**', 'sim/**', 'tests/**', 'components/**', 'dependencies.lock', 'requirements.txt', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -17,10 +19,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
         with:
-          submodules: true
-      - name: Fetch ESPP formatting headers
-        run: git -C vendor/espp submodule update --init --depth 1 components/format/detail/fmt
+          python-version: '3.12'
+      - name: Install ESP-IDF Component Manager
+        run: python3 -m pip install -r requirements.txt
       - uses: actions/checkout@v7
         with:
           repository: emscripten-core/emsdk
@@ -32,9 +35,15 @@ jobs:
           build/emsdk/emsdk install 4.0.23
           build/emsdk/emsdk activate 4.0.23
           source build/emsdk/emsdk_env.sh
-          python3 sim/web/build.py
+          python3 sim/web/build.py --test
           node sim/web/check.mjs
+      - name: Run portable firmware and display tests
+        run: |
+          cmake -S tests -B build/host -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Release
+          cmake --build build/host --parallel 2
+          ctest --test-dir build/host --output-on-failure
       - uses: actions/upload-pages-artifact@v5
+        if: github.ref == 'refs/heads/main'
         with:
           path: sim/build/pages
 

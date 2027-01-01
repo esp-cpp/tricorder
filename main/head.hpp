@@ -1,17 +1,23 @@
+/// @file head.hpp
+/// @brief Coordinate camera, radar and ranging hardware on the survey task.
 #pragma once
+
+#include <chrono>
+
 #include "at581x.hpp"
-#include "depth.hpp"
 #include "esp_camera.h"
 #include "esp_heap_caps.h"
 #include "i2c.hpp"
 #include "img_converters.h"
+#include "vl53l5cx.hpp"
+
+#include "depth.hpp"
 #include "optics.hpp"
 #include "registration.hpp"
 #include "survey_scan.hpp"
-#include "vl53l5cx.hpp"
-#include <chrono>
 
 namespace scan {
+/// @brief Own the forward sensors. Call from the survey task with the shared bus available.
 class Head {
   using Clock = std::chrono::steady_clock;
   espp::I2c &bus;
@@ -22,7 +28,7 @@ class Head {
 
   using ToF = espp::Vl53l5cx;
   ToF tof;
-  ToF::RangingData data{};
+  ToF::RangingData ranging_data_{};
   DepthView depth;
   Overlay overlay;
   static constexpr Registration calibration{}; // Replace with tools/calibrate.py output.
@@ -38,7 +44,8 @@ class Head {
     ranging = tried = received = false;
     ranges.fill(0);
   }
-  template <class Screen>
+
+  template <typename Screen>
   void measure_depth(Screen &screen, bool hold, const char *status, bool fused = false,
                      bool data_only = false) {
     fresh = false;
@@ -58,9 +65,11 @@ class Head {
       deadline = Clock::now() + std::chrono::seconds(2);
     }
     if (ranging && (!hold || !received)) {
-      if (tof.is_data_ready(ec) && tof.get_ranging_data(data, ec)) {
+      if (tof.is_data_ready(ec) && tof.get_ranging_data(ranging_data_, ec)) {
         for (size_t i = 0; i < 64; ++i)
-          ranges[i] = data.is_valid(i) && data.distance_mm[i] > 0 ? data.distance_mm[i] : 0;
+          ranges[i] = ranging_data_.is_valid(i) && ranging_data_.distance_mm[i] > 0
+                          ? ranging_data_.distance_mm[i]
+                          : 0;
         fresh = received = true;
         deadline = Clock::now() + std::chrono::seconds(2);
       } else if (ec || Clock::now() > deadline) {
@@ -83,6 +92,7 @@ class Head {
                            : nullptr,
                status);
   }
+
   void stop_camera() {
     if (streaming)
       esp_camera_deinit();
@@ -90,6 +100,7 @@ class Head {
     heap_caps_free(pixels);
     pixels = nullptr;
   }
+
   void capture(bool hold) {
     if (hold && valid)
       return;
@@ -154,7 +165,8 @@ class Head {
   }
 
 public:
-  template <class Screen>
+  /// @brief Sample only the devices needed by the active Science page.
+  template <typename Screen>
   void sample_scan(Screen &screen, ScanFrame &f, int rate, bool radio, int dbm, unsigned survey) {
     if (f.holo || f.page == Page::Subspace) {
       if (active || attempted || tried)
@@ -180,19 +192,29 @@ public:
     }
     f.measure(ranges, ranging, fresh, calibration);
   }
-  // Borrowed only during the synchronous row transfers on the survey task.
+
+  /// @brief Borrow a camera frame until the next capture or stop. Null means unavailable.
+  ///
+  /// Borrowed only during the synchronous row transfers on the survey task.
   const uint16_t *viewfinder() const { return valid ? pixels : nullptr; }
+
+  /// @brief Capture and borrow a fresh image for the transport animation.
   const uint16_t *refresh_viewfinder() {
     capture(false);
     return viewfinder();
   }
+
+  /// @brief Extend the ranging deadline while the displayed record is held.
   void pause_scan() {
     if (ranging)
       deadline = Clock::now() + std::chrono::seconds(2);
   }
   Trace trace;
-  // Raw zone order for checking grid rotation and fine-tuning registration.
+
+  /// @brief Borrow the shared 3D workspace for an attitude or depth frame.
   DepthView &graphics() { return depth; }
+
+  /// @brief Write the raw sensor grid in row order for calibration.
   void log_depth() const {
     if (!received)
       return;
@@ -213,6 +235,8 @@ public:
       , tof({.write = [&b](uint8_t a, const uint8_t *p, size_t n) { return b.write(a, p, n); },
              .read = [&b](uint8_t a, uint8_t *p, size_t n) { return b.read(a, p, n); },
              .auto_init = false}) {}
+
+  /// @brief Stop active sensors before sleep or a page transition.
   void stop() {
     stop_depth();
     stop_camera();
@@ -221,7 +245,9 @@ public:
     active = ready = false;
     trace = {};
   }
-  template <class Screen>
+
+  /// @brief Refresh a camera, presence or depth page.
+  template <typename Screen>
   void update(Screen &screen, Page page, bool hold, const char *battery, const char *status) {
     if (page == Page::Overlay) {
       if (active)

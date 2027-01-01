@@ -1,6 +1,11 @@
+/// @file optics.hpp
+/// @brief Define display pages, radar states and presence history.
 #pragma once
-#include <stdint.h>
+
+#include <cstdint>
+
 namespace scan {
+/// @brief Pages in front-panel navigation order.
 enum class Page {
   Field,
   Spectrum,
@@ -16,9 +21,14 @@ enum class Page {
   Transport,
   Count
 };
+
+/// @brief Return true for the four animated survey pages.
 inline bool away(Page p) { return p >= Page::Life && p < Page::Count; }
-inline Page next(Page p) { return Page((int(p) + 1) % int(Page::Count)); }
+
+/// @brief Presence sensor state including startup and fault conditions.
 enum class Echo { Offline, Warming, Clear, Motion };
+
+/// @brief Return the display label for a radar state.
 inline const char *echo_text(Echo e) {
   switch (e) {
   case Echo::Offline:
@@ -31,10 +41,12 @@ inline const char *echo_text(Echo e) {
     return "MOTION";
   }
 }
+/// @brief Keep the most recent 30 presence samples with the newest in bit zero.
 struct Trace {
   Echo state = Echo::Offline;
   uint32_t bits = 0;
   int count = 0;
+  /// @brief Append a reading or reset history when the radar is unavailable.
   void push(Echo e) {
     state = e;
     if (e == Echo::Offline || e == Echo::Warming) {

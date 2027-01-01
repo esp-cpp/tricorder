@@ -16,21 +16,21 @@ int main() {
       }
   };
   feed(false, 500);
-  feed(true, Lid::open_samples - 1);
+  feed(true, Lid::kOpenSamples - 1);
   feed(false, 1);
   assert(lid.closed && !openings);
-  feed(true, Lid::open_samples);
+  feed(true, Lid::kOpenSamples);
   feed(true, 500);
   assert(!lid.closed && openings == 1);
   for (int i = 0; i < 20; ++i) {
-    feed(false, Lid::close_samples - 1);
+    feed(false, Lid::kCloseSamples - 1);
     feed(true, 1);
   }
   assert(!lid.closed && !sleeps && openings == 1);
   for (unsigned i = 1; i <= 100; ++i) {
-    feed(false, Lid::close_samples);
+    feed(false, Lid::kCloseSamples);
     assert(lid.closed && sleeps == i);
-    feed(true, Lid::open_samples);
+    feed(true, Lid::kOpenSamples);
     assert(!lid.closed && openings == i + 1);
   }
 }

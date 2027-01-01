@@ -1,0 +1,30 @@
+dependencies:
+  espp/render3d:
+    version: "^1.6.1"
+    public: true
+  espp/lcars:
+    git: &espp https://github.com/esp-cpp/espp.git
+    version: &revision "b94cda85d4edc0505ed475b0f2fbb2c527c16e33"
+    path: components/lcars
+    public: true
+  espp/render2d:
+    version: ">=1.0"
+    public: true
+  espp/dirty_regions:
+    version: ">=1.0"
+    public: true
+
+# Share the renderer and strip checksums with LCARS until all three packages ship.
+overrides:
+  - espp/render2d:
+      with:
+        espp/render2d:
+          git: *espp
+          version: *revision
+          path: components/render2d
+  - espp/dirty_regions:
+      with:
+        espp/dirty_regions:
+          git: *espp
+          version: *revision
+          path: components/dirty_regions

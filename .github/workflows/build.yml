@@ -9,9 +9,19 @@ env:
   IDF_TARGET: 'esp32s3'
   IDF_VERSION: 'v6.1'
   IDF_COMPONENT_MANAGER: "1" # whether to enable the component manager or not
-  FLASH_TOTAL_OVERRIDE: '3145728' # number of bytes of total flash (for percentage calculations)
+  FLASH_TOTAL_OVERRIDE: '6291456' # number of bytes of total flash (for percentage calculations)
 
 jobs:
+  guest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: espressif/esp-idf-ci-action@v1
+        with:
+          esp_idf_version: ${{ env.IDF_VERSION }}
+          path: sim
+          target: ${{ env.IDF_TARGET }}
+          command: 'python -m pip install -r ../requirements.txt && idf.py build'
   build:
 
     runs-on: ubuntu-latest
@@ -19,7 +29,6 @@ jobs:
     steps:
     - name: Checkout repo
       uses: actions/checkout@v7
-      # TODO: update this if you have submodules
 
     - name: Build main
       uses: espressif/esp-idf-ci-action@v1
@@ -29,7 +38,7 @@ jobs:
         target: ${{ env.IDF_TARGET }}
         # the second command saves the sizes the size delta step reports, so
         # it does not build this commit again
-        command: 'idf.py build && idf.py size --format json2 --output-file build/idf_size.json'
+        command: 'python -m pip install -r requirements.txt && idf.py build && idf.py size --format json2 --output-file build/idf_size.json'
 
     # The base's sizes come from the build of the base commit on main (see
     # package_main.yml, record: true); the base is built only if there is none.

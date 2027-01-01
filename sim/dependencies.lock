@@ -1,6 +1,6 @@
 dependencies:
   espp/base_component:
-    component_hash: e163cd04824bbe26db92d97702eaf43db56bc7b68673e9d66c57cb6e0fa5ad3b
+    component_hash: 02d8449e1ee9d5edc93e340096b8e94c5d425d65da5ea773bf09ae9bdf5fcc0e
     dependencies:
     - name: espp/logger
       registry_url: https://components.espressif.com
@@ -12,19 +12,33 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.6.0
+    version: 1.6.1
   espp/collision:
+    component_hash: 81722f561cb326710ab9ffbc3784ff9439421fc94db523b15a8acbb2953a5705
+    dependencies:
+    - name: espp/math
+      registry_url: https://components.espressif.com
+      require: private
+      version: '>=1.0'
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com
+      type: service
+    version: 1.6.1
+  espp/dirty_regions:
+    component_hash: 0b938d0c9e2f8172706b3c2cb89f09a1c612e7cdac0e8c8c2f1ab6840f35f2e3
     dependencies:
     - name: idf
       version: '>=5.0'
-    - name: espp/math
-      version: '>=1.0'
     source:
-      path: ../vendor/espp/components/collision
-      type: local
-    version: '*'
+      git: https://github.com/esp-cpp/espp.git
+      path: components/dirty_regions
+      type: git
+    version: b94cda85d4edc0505ed475b0f2fbb2c527c16e33
   espp/display:
-    component_hash: ca850e31aa52e93c32fbac5192feeeec7488b2906d195ec921cafc7d5dc58ef6
+    component_hash: ba0eae4bd97010dc71b2f337506ccba67756b86fedf63509995b431644d536dc
     dependencies:
     - name: espp/base_component
       registry_url: https://components.espressif.com
@@ -48,9 +62,9 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.6.0
+    version: 1.6.1
   espp/ethernet:
-    component_hash: 2d3045b1128dc0a3a900bd4146082ae54418b516c3ee95c1b14d6511597da66c
+    component_hash: 4d46d0166e952019484af1f13480f4892f787db4f7443e70d0021b1d551fc141
     dependencies:
     - name: espp/base_component
       registry_url: https://components.espressif.com
@@ -80,19 +94,31 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.6.0
+    version: 1.6.1
   espp/format:
-    component_hash: d37e46e6f3536feb0f54e048ac1ec050884599d0a0b2df5806a2210e39dd10f4
+    component_hash: 0599e7bf8b8baeacc0dea47550a03555ce2c139fbc32d4cba52a22f4b103910f
     dependencies:
     - name: idf
       require: private
       version: '>=5.0'
     source:
-      registry_url: https://components.espressif.com/
+      registry_url: https://components.espressif.com
       type: service
-    version: 1.6.0
+    version: 1.6.1
+  espp/lcars:
+    component_hash: 26db9fba4a6cd1e2c28d728d73e233011edccd345087f7d8f41babac014dd341
+    dependencies:
+    - name: idf
+      version: '>=5.0'
+    - name: espp/render2d
+      version: '>=1.6.2'
+    source:
+      git: https://github.com/esp-cpp/espp.git
+      path: components/lcars
+      type: git
+    version: b94cda85d4edc0505ed475b0f2fbb2c527c16e33
   espp/led:
-    component_hash: 48510fc64d5b901a6cb215357a2a37240e014c02d9e7db3ce9750d397d1488dd
+    component_hash: 7a571b8599ab0982dac6527061aa6c7dc98938b2abc9e786827c91bf4c2012be
     dependencies:
     - name: espp/base_component
       registry_url: https://components.espressif.com
@@ -108,9 +134,9 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.6.0
+    version: 1.6.1
   espp/logger:
-    component_hash: b81f54cade5a964a87f2dbfbf945918e2f1e418d5cbbc42abb44e7a4664b749a
+    component_hash: fda7f2c8fefaf0128daa963d464598bb2e9601f598ccb8b00d5aa7eebd500322
     dependencies:
     - name: espp/format
       registry_url: https://components.espressif.com
@@ -122,17 +148,21 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.6.0
+    version: 1.6.1
   espp/math:
+    component_hash: 420f9a411f8805cd9c8cc1b3dcb0ad0b4477f0d74dba05f006e32b105e1cc4fa
     dependencies:
-    - name: idf
-      version: '>=5.0'
     - name: espp/format
+      registry_url: https://components.espressif.com
+      require: private
       version: '>=1.0'
+    - name: idf
+      require: private
+      version: '>=5.0'
     source:
-      path: ../vendor/espp/components/math
-      type: local
-    version: '*'
+      registry_url: https://components.espressif.com
+      type: service
+    version: 1.6.1
   espp/qemu:
     component_hash: cde1b18ff9b3ae961741adca3b11475edf3fb6188919601eb69c27e6618f1322
     dependencies:
@@ -167,20 +197,42 @@ dependencies:
     - esp32c3
     - esp32s3
     version: 1.6.0
-  espp/render3d:
+  espp/render2d:
+    component_hash: 0c19ddd0b335ec3f865144c0347dfae10a31d6d6b64dad602d8ecad17f11c109
     dependencies:
     - name: idf
       version: '>=5.0'
     - name: espp/collision
       version: '>=1.0'
+    - name: espp/dirty_regions
+      version: '>=1.0'
     - name: espp/math
       version: '>=1.0'
     source:
-      path: ../vendor/espp/components/render3d
-      type: local
-    version: '*'
+      git: https://github.com/esp-cpp/espp.git
+      path: components/render2d
+      type: git
+    version: b94cda85d4edc0505ed475b0f2fbb2c527c16e33
+  espp/render3d:
+    component_hash: 1f3a866877dae4797117894b7abe8b55beab32ae2354b745fe2c49938d1270c2
+    dependencies:
+    - name: espp/collision
+      registry_url: https://components.espressif.com
+      require: private
+      version: '>=1.0'
+    - name: espp/math
+      registry_url: https://components.espressif.com
+      require: private
+      version: '>=1.0'
+    - name: idf
+      require: private
+      version: '>=5.0'
+    source:
+      registry_url: https://components.espressif.com/
+      type: service
+    version: 1.6.1
   espp/sdcard:
-    component_hash: 6d64d806d06a3a6e6446625897f3eb21a7862d7ad063bcbda4d53391538726ae
+    component_hash: b8e7432919b06b592fdd6e86e15df0c5ffe8c65679c7c28b03f3b1d3ca7cc5d8
     dependencies:
     - name: espp/base_component
       registry_url: https://components.espressif.com
@@ -192,9 +244,9 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.6.0
+    version: 1.6.1
   espp/task:
-    component_hash: 960090a2c407e2e30512a0c907799294431fac365b3beaef2c9f3a70636435bf
+    component_hash: 8971d99fef7cedbfd71f3f13b64778056f75860097b76710c4b51edd59b95ffd
     dependencies:
     - name: espp/base_component
       registry_url: https://components.espressif.com
@@ -206,7 +258,7 @@ dependencies:
     source:
       registry_url: https://components.espressif.com
       type: service
-    version: 1.6.0
+    version: 1.6.1
   espressif/esp_lcd_qemu_rgb:
     component_hash: e8981dd7399504a5ab647ce28a4876f8467c03b759895f50c24f0cb6095faaa0
     dependencies:
@@ -252,11 +304,33 @@ dependencies:
       registry_url: https://components.espressif.com
       type: service
     version: 9.6.1
+  tricorder_graphics:
+    dependencies:
+    - name: espp/render3d
+      public: true
+      version: ^1.6.1
+    - git: https://github.com/esp-cpp/espp.git
+      name: espp/lcars
+      path: components/lcars
+      public: true
+      version: b94cda85d4edc0505ed475b0f2fbb2c527c16e33
+    - name: espp/render2d
+      public: true
+      version: '>=1.0'
+    - name: espp/dirty_regions
+      public: true
+      version: '>=1.0'
+    source:
+      path: ../components/tricorder_graphics
+      type: local
+    version: '*'
 direct_dependencies:
-- espp/collision
-- espp/math
+- espp/dirty_regions
+- espp/lcars
 - espp/qemu
+- espp/render2d
 - espp/render3d
-manifest_hash: f3c9bc06ab705a9295779e0e9ce293a6b86e039c0d422e20de17ede9099a0a7d
+- tricorder_graphics
+manifest_hash: f59c6ec7fb5b3c829f4ef830802227bb1dd232fb5842a81fceebc61112eef240
 target: esp32s3
 version: 3.0.0

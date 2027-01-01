@@ -2,11 +2,11 @@
 
 [Play in your browser](https://esp-cpp.github.io/tricorder/) · [Connect to local QEMU](http://127.0.0.1:8077/) · [Offline captures](../renders/screens.html)
 
-The local guest runs on Espressif's ESP32-S3 QEMU machine. The browser sends each key to the guest UART. The guest uses the same [display code](../main/interface.hpp) and [record bank logic](../main/door.hpp) as the handheld. ESPP writes two rectangles to one virtual 400 × 240 RGB565 panel. QMP captures that panel after every action. The browser extracts the TFT at (0,0), 240 × 240, and OLED at (256,88), 128 × 64. The OLED colors represent lit and unlit pixels.
+The local guest runs on Espressif's ESP32-S3 QEMU machine. The browser sends each key to the guest UART. The guest uses the same [display code](../main/interface.hpp) and [record bank logic](../main/door.hpp) as the handheld. ESPP writes the OLED and the changed TFT band to a shared virtual 400 × 240 RGB565 panel. QMP captures that panel after every action. The browser extracts the TFT at (0,0), 240 × 240, and OLED at (256,88), 128 × 64. The OLED colors represent lit and unlit pixels.
 
 ## Run
 
-Initialize the pinned ESPP sources from the repository root with `git submodule update --init --depth 1 vendor/espp`.
+Install the pinned ESP-IDF Component Manager with `python -m pip install -r requirements.txt` from the repository root in your ESP-IDF environment. The guest build resolves the [shared graphics manifest](../components/tricorder_graphics/idf_component.yml) and [guest lockfile](dependencies.lock).
 
 In the configured Windows checkout run the following from the repository root. Use one server at a time. If the local page is already online, just open it.
 
@@ -30,6 +30,16 @@ python run.py
 Open http://127.0.0.1:8077/ on the same machine. Stop a foreground run with Ctrl+C. The server is loopback-only. All tabs share one guest, so use one active controller. A new process starts with empty banks. The launcher uses SDL's dummy video backend to service display transfers without a second window. QMP uses private pipes and the serial link uses a temporary local port. The IDF simulator image is for QEMU only. Never flash it onto the instrument.
 
 ## Away team
+
+![Four animated Holodeck scans from WebAssembly](captures/lcars.gif)
+
+To recreate the clip from a local WebAssembly build on a little-endian host, run
+the following from the repository root.
+
+~~~sh
+node sim/web/capture.mjs
+ffmpeg -f rawvideo -pix_fmt rgb565le -s 480x480 -framerate 10 -i sim/build/lcars.rgb565 -vf 'split[a][b];[a]palettegen=max_colors=128[p];[b][p]paletteuse=dither=none' -loop 0 sim/captures/lcars.gif
+~~~
 
 Use **1–4** to start a scan. **L** switches between Science and Holodeck. **Shift+N** sends the equivalent ACPT + INPUT chord. From a legacy page the chord opens Life Signs. The original eight instrument views stay available. Their readings are independent of the Holodeck setting.
 
@@ -75,17 +85,23 @@ On the handheld the camera feeds RGB565 pixels directly to the display between t
 
 [GitHub Pages](https://esp-cpp.github.io/tricorder/) runs the C++ [simulator](main/simulator.hpp) in WebAssembly. Each tab has its own instrument and volatile record banks. Reload to reset. Both builds use the same input handling, simulated sensors, ESPP render3d scenes, firmware drawing code, and console. The [browser adapter](web/adapter.mjs) reads both RGB565 buffers directly from WebAssembly memory. Use QEMU to exercise the ESP32-S3 guest and serial path.
 
-To build locally, activate Emscripten 4.0.23 and use Python 3 and Node 22 or later from the repo root.
+To build locally, activate Emscripten 4.0.23 and use a Python virtual environment, Git and Node 22 or later from the repo root. Component Manager reuses the guest’s managed packages if present. Otherwise it restores only the seven graphics and support packages into `sim/build/web-components`. The build verifies their contents against both lockfiles. No ESP-IDF toolchain or QEMU installation is required for the browser.
 
 ~~~sh
-git submodule update --init vendor/espp
-git -C vendor/espp submodule update --init --depth 1 components/format/detail/fmt
-python3 sim/web/build.py
+python3 -m pip install -r requirements.txt
+python3 sim/web/build.py --test
 node sim/web/check.mjs
 python3 -m http.server 8081 --bind 127.0.0.1 --directory sim/build/pages
 ~~~
 
 Open http://127.0.0.1:8081/. The [Pages workflow](../.github/workflows/pages.yml) tests and deploys this folder when simulator or firmware sources change on main. Only the five bundled sound cues are copied. The optional webcam stays local.
+
+After building, run `node sim/web/benchmark.mjs` to time all four scans in
+Science and Holodeck modes. It warms up each scene for 100 steps and measures
+500 more. Median and 95th percentile times include the simulator, rendering
+and the JavaScript adapter. The last column counts TFT pixels in changed
+eight-row spans. Browser presentation, LCD transfers and startup are excluded.
+Use the same computer and Node version when comparing builds.
 
 ## Sensor views
 
@@ -139,14 +155,103 @@ Press **Y** and enable **AUTO**. A 100 mm square moves 250 mm in front of the ca
 
 This target injects debounced actions and synthetic samples. Lid blanking, indicators, volume and playback status are simulated. It does not emulate the physical switch buses, sleep current, radio scans, I²S audio output, optical capture or radar hardware. A separate test guest checks all fourteen actions, ACPT combinations, retained state and framebuffer changes without touching your current session.
 
-## Offline regression captures
+## Shared display pipeline
 
-From the repository root, with Clang and Python with Pillow installed, run the following. Use build/ui.exe on Windows.
+| QEMU Field and status OLED | QEMU accelerometer, gyro and magnetometer |
+|---|---|
+| ![Field](captures/field.png) | ![IMU](captures/imu.png) |
+| **3D attitude and heading** | **Depth surface and color map** |
+| ![Attitude](captures/attitude.png) | ![Depth](captures/depth.png) |
+| **Science pattern lock** | **Simulated transport over the camera** |
+| ![Lock](captures/sci-transport.png) | ![Transport](captures/dematerialize.png) |
+
+All three targets use [ScanDisplay](../main/scan_display.hpp) and [DepthView](../main/depth.hpp).
+The [page table](../main/navigation.hpp) configures an `espp::lcars::Display` for the
+240 × 240 TFT. Physical keys advance through all twelve pages. The four survey
+pages use the component's title, curved page column, mode badge and status band. The plot is 208 × 172
+pixels. Camera samples and projected depth marks share a 12-pixel shift to
+the right so that the optical axis stays in the center of the plot.
+Only a live transporter lock enables ACPT. The door controller checks the
+mode, alert state and lock again before starting a simulated transport.
+The four animated scans use the render2d Raster, widgets and instruments on a
+28.1 KiB indexed layer and one 480-byte RGB565 row. The [page configuration](../main/navigation.hpp)
+sets the LCARS frame to Antonio Bold at 16 pixels. Plot labels and the status
+OLED share the same one-bit glyphs. The rail numbers use the small espp bitmap.
+All three builds include [the same glyph tables](../main/antonio.hpp).
+
+The [Antonio sources](../fonts/antonio) include Bold and Regular under the
+[SIL Open Font License](../fonts/antonio/OFL.txt). The tables are checked in.
+Only regeneration requires Pillow (tested with 13.0.0 and FreeType 2.14.3).
+Run `python tools/make_antonio.py` at the repository root, or pass `--check`
+to verify them. The generator maps the micro sign to Antonio's Greek mu for µT.
+Ship the license with copies of the simulator or firmware.
+
+[Readout](../main/typography.hpp) blends the proportional fonts into one TFT row
+at a time. Temperature, signal strength and illuminance use 48-pixel digits with
+24-pixel units when they fit. Other readings use the largest fitting 32, 24 or
+16-pixel face, with a compact bitmap fallback. The °C, °/s and µT symbols are
+for display only. Record storage and CSV units are unchanged.
+
+The 128 × 64 door OLED uses four 16-pixel lines. Longer lines switch to a compact 6 × 8
+bitmap doubled vertically. Two trailing dots mark text beyond 21 columns.
+
+Camera samples and transporter effects are composed before comparison, including
+frames where all text stays the same. The depth and attitude pages combine
+render3d with an 8 × 8 color map or a heading indicator. Invalid returns are black.
+The short red compass ray points toward magnetic north when the estimate is valid.
+
+[Transfers](../main/transfers.hpp) receives complete TFT rows in increasing order.
+One 3,840-byte buffer holds eight native RGB565 rows. DirtyRegions compacts
+changed rectangles in place and swaps just the outgoing pixels for the SPI panel.
+The simulator consumes the native pixels directly. Both sinks finish reading each
+region before the next strip arrives. The TFT driver programs both axes for each rectangle. It invalidates
+the history on wake. The physical OLED retains its independent SSD1306 page cache.
+
+The simulator updates a persistent native-endian framebuffer. QEMU combines changes
+into one vertical band because its virtual panel waits for each transfer. The
+WebAssembly adapter exposes a half-open X range per eight-row strip to the canvas.
+Closing clears the framebuffers and invalidates the comparison history.
+
+With emsdk active, the build command above runs [the replay test](../tests/graphics.cpp)
+before building the site. It compares every reconstructed TFT pixel against the full
+renderer output, checks unchanged frames and invalidation, and varies the camera
+behind a fixed overlay. The test reports mean pixel coverage and SPI window counts
+for 100 animated frames per Holodeck page. These are traffic estimates. Use hardware
+to measure actual frame time, bus overhead and RAM headroom.
+
+## Portable tests
+
+After a firmware, guest or browser build, run the following from the repository
+root with a C++20 compiler. CMake reuses the graphics packages restored by
+Component Manager. Use a fresh test directory after switching package sources.
 
 ~~~sh
-mkdir -p build
-clang++ -std=c++20 -Wall -Werror tests/ui.cpp -o build/ui
-python sim/snapshots.py build/ui
+cmake -S tests -B build/host -DCMAKE_BUILD_TYPE=Release
+cmake --build build/host --config Release
+ctest --test-dir build/host -C Release --output-on-failure
+~~~
+
+The [display test](../tests/display.cpp) checks glyph coverage, unit symbols, OLED packing and overflow,
+camera bracket geometry, magnetic north and every depth cell. The [replay
+test](../tests/graphics.cpp) independently swaps the full reference frame and
+compares it pixel by pixel with the SPI rectangles. The other targets cover
+audio, sensor conversion, controls, power transitions and pattern lock.
+
+To test a local espp checkout, configure another directory with
+`-DRENDER2D_DIR=/absolute/path/to/espp/components/render2d`. Neither firmware
+lockfile changes. When `render2d_canvas.hpp` is available, the suite also draws
+the [RGB565 overlays](../main/display.hpp) with RendererCanvas and checks
+unchanged strips. The normal instrument uses Raster for the four-bit particle
+layer and for direct drawing on 3D strips. A moving camera can change the final
+pixels even if every overlay stays still.
+
+## Offline regression captures
+
+With Pillow installed, use the UI test executable to regenerate the viewer.
+For a multi-configuration generator, use the executable under Release.
+
+~~~sh
+python sim/snapshots.py build/host/ui_test
 ~~~
 
 Open renders/screens.html locally. The buttons and arrow keys switch between five fixed captures. Assertions check the 240 row and eight page transfers, bounds, header colors, OLED content, recall and distinct frames.

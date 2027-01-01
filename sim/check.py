@@ -50,6 +50,24 @@ def verify(vm):
     def surface():
         pixels=(vm.work/'panel.ppm').read_bytes().split(b'\n',3)[3]
         return b''.join(pixels[y*1200:y*1200+720] for y in range(30,210))
+    def inset():
+        data=surface()
+        return [data[3*(240*y+x):3*(240*y+x)+3] for y in range(2,40) for x in range(201,239)]
+    def zones():
+        data=surface()
+        cells=[]
+        for row in range(8):
+            for col in range(8):
+                block={data[3*(240*y+x):3*(240*y+x)+3]
+                       for x in range(203+4*col,207+4*col)
+                       for y in range(5+4*row,9+4*row)}
+                assert len(block)==1, (row,col,block)
+                cells.append(block.pop())
+        return cells
+    cells=zones()
+    assert len(set(cells))>10 and cells[7]==bytes(3) and cells.count(bytes(3))==1
+    assert any(b>175 and r<90 for r,g,b in cells)
+    assert any(r>200 and b<60 for r,g,b in cells)
     original=surface()
     assert len(set(zip(original[::3],original[1::3],original[2::3])))>=10
     assert tap('.')['pixels']!=depth['pixels']
@@ -61,7 +79,9 @@ def verify(vm):
     tap('z',closed=1)
     tap('z',closed=0,alt=4)
     blank=tap('b',depth_mode=1)
+    assert len(set(inset()))==1
     missing=tap('b',depth_mode=2)
+    assert len(set(inset()))==1
     assert len({blank['pixels'],missing['pixels'],depth['pixels']})==3
     tap('b',depth_mode=0)
     fusion=tap('t',alt=5)
@@ -108,6 +128,7 @@ def verify(vm):
     tap('j',alt=6)
     pose=tap('t',alt=7)
     capture('attitude',pose)
+    assert sum(r>240 and g<90 and b<90 for r,g,b in inset())>=8
     assert tap('.')['pixels']!=pose['pixels']
     held=tap('h',hold=1)
     assert tap('.')['pixels']==held['pixels']
@@ -115,6 +136,7 @@ def verify(vm):
     tap('q',alt=7)
     disturbed=tap('b')
     capture('disturbed',disturbed)
+    assert len(set(inset()))==1
     missing=tap('b')
     assert missing['pixels']!=disturbed['pixels']
     assert tap('b')['pixels']!=missing['pixels']

@@ -35,7 +35,8 @@ int main() {
   assert(p.bank().size == 7);
   p.act(Stream);
   assert(p.streaming);
-  assert(p.act(Tricorder));
+  const bool advance = p.act(Tricorder);
+  assert(advance);
   p.act(Alert);
   assert(p.alert);
   p.act(Accept);

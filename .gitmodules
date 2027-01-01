@@ -1,3 +1,0 @@
-[submodule "vendor/espp"]
-	path = vendor/espp
-	url = https://github.com/esp-cpp/espp.git
