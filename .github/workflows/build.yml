@@ -12,6 +12,16 @@ env:
   FLASH_TOTAL_OVERRIDE: '6291456' # number of bytes of total flash (for percentage calculations)
 
 jobs:
+  print-kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check compact meshes, saved print beds and missing-file regressions
+        working-directory: mechanical/compact/P4D
+        run: |
+          python3 check.py
+          python3 verify.py --projects-only
+          python3 -m unittest test_print_kit
   guest:
     runs-on: ubuntu-latest
     steps:
@@ -52,3 +62,7 @@ jobs:
         idf_component_manager: ${{ env.IDF_COMPONENT_MANAGER }}
         flash_total_override: ${{ env.FLASH_TOTAL_OVERRIDE }}
         head_size_json: build/idf_size.json
+        # The fallback build runs in a new container when the base has no size artifact.
+        build_command: |
+          if [ -f requirements.txt ]; then python -m pip install -r requirements.txt; fi
+          idf.py build
