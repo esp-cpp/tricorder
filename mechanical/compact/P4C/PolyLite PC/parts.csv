@@ -1,0 +1,83 @@
+bed,number,part,source,x_mm,y_mm,width_mm,depth_mm,height_mm,supports
+00 P4C retention trial,1,P4 trial OLED,compact/P4C/print/P4 trial OLED.stl,29,108,40.98,34.87,21.23,1
+00 P4C retention trial,2,P4 OLED gauge,compact/P4C/print/P4 OLED gauge.stl,58,65,28.0,18.0,4.0,0
+00 P4C retention trial,3,P4 trial TFT,compact/P4C/print/P4 trial TFT.stl,103,109,50.0,18.1,10.66,1
+00 P4C retention trial,4,P4 trial TFT insert,compact/P4C/print/P4 trial TFT insert.stl,110,82,34.0,15.0,4.0,0
+00 P4C retention trial,5,P4 screen strap,compact/P4C/print/P4 screen strap.stl,105,63,44.6,4.6,1.86,0
+00 P4C retention trial,6,P4 trial door,compact/P4C/print/P4 trial door.stl,171,108,21.17,16.7,14.41,1
+00 P4C retention trial,7,P4 trial back,compact/P4C/print/P4 trial back.stl,171,76,15.61,3.0,14.41,1
+00 P4C retention trial,8,P4 OLED bridge,compact/P4C/print/P4 OLED bridge.stl,54,45,39.5,4.6,4.33,0
+00a P4C pilot trial,1,P4 trial pilots,compact/P4C/print/P4 trial pilots.stl,90,87,30.0,32.0,23.6,0
+00a P4C pilot trial,2,P4 trial pilot bridge,compact/P4C/print/P4 trial pilot bridge.stl,137,88,22.5,4.32,2.2,0
+00a P4C pilot trial,3,P4 trial pilot bridge,compact/P4C/print/P4 trial pilot bridge.stl,137,101,22.5,4.32,2.2,0
+00a P4C pilot trial,4,P4 trial pilot bridge,compact/P4C/print/P4 trial pilot bridge.stl,137,114,22.5,4.32,2.2,0
+00c P4C nose assembly,1,P4 nose,compact/P4C/print/P4 nose.stl,43,121,76.2,27.2,18.03,0
+00c P4C nose assembly,2,P4 sensor comb,compact/P4C/print/P4 sensor comb.stl,43,63,70.4,24.6,3.4,1
+00c P4C nose assembly,3,P4 radar gauge,compact/P4C/print/P4 radar gauge.stl,159,56,39.0,9.0,4.45,1
+00c P4C nose assembly,4,P4 camera gauge,compact/P4C/print/P4 camera gauge.stl,159,96,14.0,14.0,7.25,1
+00c P4C nose assembly,5,P4 depth gauge,compact/P4C/print/P4 depth gauge.stl,159,136,12.7,17.8,3.1,1
+00b P4C crown trial,1,P4 trial crown,compact/P4C/print/P4 trial crown.stl,34,116,76.2,35.0,26.4,1
+00b P4C crown trial,2,P4 sensor comb,compact/P4C/print/P4 sensor comb.stl,34,42,70.4,24.6,3.4,1
+00b P4C crown trial,3,P4 BH1750 gauge,compact/P4C/print/P4 BH1750 gauge.stl,154,61,14.0,12.0,1.6,0
+00b P4C crown trial,4,P4 MAX98357A gauge,compact/P4C/print/P4 MAX98357A gauge.stl,190,61,19.4,17.8,1.6,0
+00b P4C crown trial,5,P4 SHT31 gauge,compact/P4C/print/P4 SHT31 gauge.stl,154,98,17.0,18.0,1.6,0
+00b P4C crown trial,6,P4 Speaker gauge,compact/P4C/print/P4 Speaker gauge.stl,190,98,11.8,19.4,15.2,0
+00b P4C crown trial,7,P4 nose,compact/P4C/print/P4 nose.stl,144,141,76.2,27.2,18.03,0
+00b P4C crown trial,8,P4 OLED gauge,compact/P4C/print/P4 OLED gauge.stl,40,80,28.0,18.0,4.0,0
+00b P4C crown trial,9,P4 OLED bridge,compact/P4C/print/P4 OLED bridge.stl,40,168,39.5,4.6,4.33,0
+00b P4C crown trial,10,P4 BH1750 bridge,compact/P4C/print/P4 BH1750 bridge.stl,92,169,23.25,4.32,2.2,0
+00b P4C crown trial,11,P4 MAX98357A bridge,compact/P4C/print/P4 MAX98357A bridge.stl,125,130,7.95,27.74,2.2,0
+00b P4C crown trial,12,P4 SHT31 bridge,compact/P4C/print/P4 SHT31 bridge.stl,86,87,26.44,4.32,2.2,0
+00b P4C crown trial,13,P4 Speaker bridge,compact/P4C/print/P4 Speaker bridge.stl,122,68,13.06,23.82,2.2,0
+01 P4C body,1,P4 tray,compact/P4C/print/P4 tray.stl,27,42,76.2,123.81,26.0,1
+01 P4C body,2,P4 front,compact/P4C/print/P4 front.stl,145,42,76.2,111.98,33.25,1
+01 P4C body,3,P4 nose,compact/P4C/print/P4 nose.stl,145,166,76.2,27.2,18.03,0
+01 P4C body,4,P4 OLED bridge,compact/P4C/print/P4 OLED bridge.stl,24,183,39.5,4.6,4.33,0
+01 P4C body,5,P4 BH1750 bridge,compact/P4C/print/P4 BH1750 bridge.stl,89,183,23.25,4.32,2.2,0
+01 P4C body,6,P4 MAX98357A bridge,compact/P4C/print/P4 MAX98357A bridge.stl,42,16,27.74,7.95,2.2,0
+01 P4C body,7,P4 SHT31 bridge,compact/P4C/print/P4 SHT31 bridge.stl,102,16,26.44,4.32,2.2,0
+01 P4C body,8,P4 Speaker bridge,compact/P4C/print/P4 Speaker bridge.stl,163,12,23.82,13.06,2.2,0
+02 P4C door and keys,1,P4 door,compact/P4C/print/P4 door.stl,19,56,75.6,94.04,20.57,1
+02 P4C door and keys,2,P4 back,compact/P4C/print/P4 back.stl,145,67,69.65,69.65,5.9,1
+02 P4C door and keys,3,P4 main key 01,compact/P4C/print/P4 main key.stl,19,175,17.6,12.5,10.3,1
+02 P4C door and keys,4,P4 main key 02,compact/P4C/print/P4 main key.stl,56,175,17.6,12.5,10.3,1
+02 P4C door and keys,5,P4 main key 03,compact/P4C/print/P4 main key.stl,93,175,17.6,12.5,10.3,1
+02 P4C door and keys,6,P4 door key 01,compact/P4C/print/P4 door key.stl,14,24,13.8,8.0,5.3,0
+02 P4C door and keys,7,P4 door key 02,compact/P4C/print/P4 door key.stl,34,24,13.8,8.0,5.3,0
+02 P4C door and keys,8,P4 door key 03,compact/P4C/print/P4 door key.stl,54,24,13.8,8.0,5.3,0
+02 P4C door and keys,9,P4 door key 04,compact/P4C/print/P4 door key.stl,74,24,13.8,8.0,5.3,0
+02 P4C door and keys,10,P4 door key 05,compact/P4C/print/P4 door key.stl,94,24,13.8,8.0,5.3,0
+02 P4C door and keys,11,P4 door key 06,compact/P4C/print/P4 door key.stl,114,24,13.8,8.0,5.3,0
+02 P4C door and keys,12,P4 door key 07,compact/P4C/print/P4 door key.stl,134,24,13.8,8.0,5.3,0
+02 P4C door and keys,13,P4 door key 08,compact/P4C/print/P4 door key.stl,154,24,13.8,8.0,5.3,0
+02 P4C door and keys,14,P4 door key 09,compact/P4C/print/P4 door key.stl,174,24,13.8,8.0,5.3,0
+02 P4C door and keys,15,P4 door key 10,compact/P4C/print/P4 door key.stl,194,24,13.8,8.0,5.3,0
+02 P4C door and keys,16,P4 door key 11,compact/P4C/print/P4 door key.stl,214,24,13.8,8.0,5.3,0
+02 P4C door and keys,17,Axle 01,Plastic gauge,150,177,2.0,26,1.71,0
+02 P4C door and keys,18,Axle 02,Plastic gauge,190,177,2.0,26,1.71,0
+03 P4C fit gauges and brackets,1,P4 main gauge,compact/P4C/print/P4 main gauge.stl,12,87,60.96,105.41,5.9,0
+03 P4C fit gauges and brackets,2,P4 door gauge,compact/P4C/print/P4 door gauge.stl,84,122,68.58,63.5,5.9,0
+03 P4C fit gauges and brackets,3,P4 pack gauge,compact/P4C/print/P4 pack gauge.stl,165,122,36.0,60.0,7.0,0
+03 P4C fit gauges and brackets,4,P4 TFT gauge,compact/P4C/print/P4 TFT gauge.stl,84,77,34.0,34.0,4.0,0
+03 P4C fit gauges and brackets,5,P4 screen strap,compact/P4C/print/P4 screen strap.stl,138,90,44.6,4.6,1.86,0
+03 P4C fit gauges and brackets,6,P4 IMU bridge,compact/P4C/print/P4 IMU bridge.stl,200,84,24.82,16.71,4.4,1
+03 P4C fit gauges and brackets,7,P4 radar gauge,compact/P4C/print/P4 radar gauge.stl,12,45,39.0,9.0,4.45,1
+03 P4C fit gauges and brackets,8,P4 camera gauge,compact/P4C/print/P4 camera gauge.stl,68,45,14.0,14.0,7.25,1
+03 P4C fit gauges and brackets,9,P4 depth gauge,compact/P4C/print/P4 depth gauge.stl,124,45,12.7,17.8,3.1,1
+03 P4C fit gauges and brackets,10,P4 sensor comb,compact/P4C/print/P4 sensor comb.stl,12,11,70.4,24.6,3.4,1
+03 P4C fit gauges and brackets,11,P4 OLED gauge,compact/P4C/print/P4 OLED gauge.stl,100,11,28.0,18.0,4.0,0
+03 P4C fit gauges and brackets,12,P4 BH1750 gauge,compact/P4C/print/P4 BH1750 gauge.stl,211,108,14.0,12.0,1.6,0
+03 P4C fit gauges and brackets,13,P4 MAX98357A gauge,compact/P4C/print/P4 MAX98357A gauge.stl,211,133,19.4,17.8,1.6,0
+03 P4C fit gauges and brackets,14,P4 SHT31 gauge,compact/P4C/print/P4 SHT31 gauge.stl,211,158,17.0,18.0,1.6,0
+03 P4C fit gauges and brackets,15,P4 Speaker gauge,compact/P4C/print/P4 Speaker gauge.stl,211,183,11.8,19.4,15.2,0
+03 P4C fit gauges and brackets,16,Case catch 01,Plastic gauge,171,48,6.0,6.0,2,0
+03 P4C fit gauges and brackets,17,Case catch 02,Plastic gauge,186,48,6.0,6.0,2,0
+03 P4C fit gauges and brackets,18,Door catch 01,Plastic gauge,201,48,6.0,6.0,1.5,0
+03 P4C fit gauges and brackets,19,Door catch 02,Plastic gauge,216,48,6.0,6.0,1.5,0
+03 P4C fit gauges and brackets,20,Stop disc 01,Plastic gauge,171,20,8.0,8.0,1.5,0
+03 P4C fit gauges and brackets,21,Stop disc 02,Plastic gauge,186,20,8.0,8.0,1.5,0
+03 P4C fit gauges and brackets,22,Stop disc 03,Plastic gauge,201,20,8.0,8.0,1.5,0
+03 P4C fit gauges and brackets,23,Stop disc 04,Plastic gauge,216,20,8.0,8.0,1.5,0
+03 P4C fit gauges and brackets,24,Wake disc,Plastic gauge,213,65,4.0,4.0,1,0
+03 P4C fit gauges and brackets,25,P4 J10 shoe,compact/P4C/print/P4 J10 shoe.stl,152,18,7.0,5.24,2.9,0
+03 P4C fit gauges and brackets,26,P4 J1 shoe,compact/P4C/print/P4 J1 shoe.stl,152,44,7.0,5.36,2.9,0
