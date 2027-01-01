@@ -4,7 +4,7 @@ dependencies:
     public: true
   espp/lcars:
     git: &espp https://github.com/esp-cpp/espp.git
-    version: &revision "880e9ce22cc50ee3f9aafa3782e62698e16ea384"
+    version: &revision "54300050bef831f5efd2925df22bb76b82079f0f"
     path: components/lcars
     public: true
   espp/render2d:
