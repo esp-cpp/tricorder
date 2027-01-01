@@ -167,8 +167,17 @@ the right so that the optical axis stays in the center of the plot.
 Only a live transporter lock enables ACPT. The door controller checks the
 mode, alert state and lock again before starting a simulated transport.
 The four animated scans use the render2d Raster, widgets and instruments on a
-28.1 KiB indexed layer and one 480-byte RGB565 row. The merged LCARS component
-draws the condensed frame lettering. The plot labels use render2d’s 16-pixel font.
+28.1 KiB indexed layer and one 480-byte RGB565 row. The [page configuration](../main/navigation.hpp)
+sets the LCARS frame to Antonio Bold at 16 pixels. Plot labels and the status
+OLED share the same one-bit glyphs. The rail numbers use the small espp bitmap.
+All three builds include [the same glyph tables](../main/antonio.hpp).
+
+The [Antonio sources](../fonts/antonio) include Bold and Regular under the
+[SIL Open Font License](../fonts/antonio/OFL.txt). The tables are checked in.
+Only regeneration requires Pillow (tested with 13.0.0 and FreeType 2.14.3).
+Run `python tools/make_antonio.py` at the repository root, or pass `--check`
+to verify them. The generator maps the micro sign to Antonio's Greek mu for µT.
+Ship the license with copies of the simulator or firmware.
 
 [Readout](../main/typography.hpp) blends the proportional fonts into one TFT row
 at a time. Temperature, signal strength and illuminance use 48-pixel digits with
@@ -176,8 +185,7 @@ at a time. Temperature, signal strength and illuminance use 48-pixel digits with
 16-pixel face, with a compact bitmap fallback. The °C, °/s and µT symbols are
 for display only. Record storage and CSV units are unchanged.
 
-The 128 × 64 door OLED uses four 16-pixel lines. The monochrome Raster lights
-pixels with at least half coverage. Longer lines switch to a compact 6 × 8
+The 128 × 64 door OLED uses four 16-pixel lines. Longer lines switch to a compact 6 × 8
 bitmap doubled vertically. Two trailing dots mark text beyond 21 columns.
 
 Camera samples and transporter effects are composed before comparison, including

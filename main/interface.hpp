@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <string_view>
 
+#include "antonio.hpp"
 #include "display.hpp"
 #include "door.hpp"
 #include "optics.hpp"
@@ -143,7 +144,7 @@ public:
     using namespace espp::render2d;
     int index = 0;
     for (const auto text : {first, second, third, fourth}) {
-      const bool compact = kFont16.size_of(text).x() > display::kOledWidth;
+      const bool compact = antonio::kFont16.size_of(text).x() > display::kOledWidth;
       const int rows = compact ? 4 : 8;
       for (int half = 0; half < 2; ++half) {
         std::array<uint8_t, display::kOledWidth + 1> page{0x40};
@@ -155,7 +156,7 @@ public:
                                 page[1 + i] |= bits;
                             });
         if (!compact) {
-          canvas.text(0, 0, text, 1, 1, kFont16);
+          canvas.text(0, 0, text, 1, 1, antonio::kFont16);
         } else {
           constexpr int columns = display::kOledWidth / kSmallFont.width;
           const bool overflow = text.size() > columns;

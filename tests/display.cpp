@@ -5,6 +5,7 @@
 #include <string_view>
 
 #include "../main/interface.hpp"
+#include "../main/navigation.hpp"
 
 #if __has_include("render2d_canvas.hpp")
 #include "render2d_canvas.hpp"
@@ -25,18 +26,27 @@ struct StatusDisplay : scan::Interface<StatusDisplay> {
 
 void check_oled() {
   using namespace espp::render2d;
+  assert(scan::kNavigation.config().font.lines.data() == scan::antonio::kFont16.lines.data());
+  for (const auto *font :
+       {&scan::antonio::kFont16, &scan::antonio::kFont24, &scan::antonio::kFont32}) {
+    assert(font->is_valid());
+    for (char32_t code : {U'A', U'°', U'µ'}) {
+      const auto glyph = font->letter(code);
+      assert(glyph.width > 0 && glyph.height > 0 && glyph.advance > 0);
+    }
+  }
   StatusDisplay oled;
   constexpr std::array<std::string_view, 4> lines{"MATCH 100%", "PATTERN LOCK", "",
                                                   "1234567890123456789012"};
   oled.oled(lines[0], lines[1], lines[2], lines[3]);
   assert(oled.received == kOledPages);
-  assert(kFont16.size_of(lines[1]).x() <= kOledWidth);
-  assert(kFont16.size_of(lines[3]).x() > kOledWidth);
+  assert(scan::antonio::kFont16.size_of(lines[1]).x() <= kOledWidth);
+  assert(scan::antonio::kFont16.size_of(lines[3]).x() > kOledWidth);
   // Compare every bit to the glyphs, independently of Raster and SSD1306 packing.
   for (int i = 0; i < 4; ++i) {
     const bool compact = i == 3;
     const auto text = compact ? std::string_view("1234567890123456789..") : lines[i];
-    const auto &font = compact ? kSmallFont : kFont16;
+    const auto &font = compact ? kSmallFont : scan::antonio::kFont16;
     std::array<std::array<bool, kOledWidth>, 16> expected{};
     int pen = 0;
     for (const char c : text) {
@@ -73,7 +83,7 @@ void check_readout() {
     return rows;
   };
   const auto temperature = image("22.1 C", 54);
-  const auto digit = kDigits48.letter('2');
+  const auto digit = scan::antonio::kDigits48.letter('2');
   bool edge = false;
   for (int y = 0; y < digit.height; ++y) {
     for (int x = 0; x < digit.width; ++x) {

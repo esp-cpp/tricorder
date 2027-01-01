@@ -44,6 +44,9 @@ jobs:
         # the third saves the sizes the size delta step reports and records
         command: 'python -m pip install -r requirements.txt && idf.py build && python -m esptool version | tail -1 > build/esptool_version.txt && idf.py size --format json2 --output-file build/idf_size.json'
 
+    - name: Include the Antonio font license
+      run: cp fonts/antonio/OFL.txt build/Antonio-OFL.txt
+
     - name: Upload Build Outputs
       uses: actions/upload-artifact@v7
       id: zip_step
@@ -55,6 +58,7 @@ jobs:
         path: |
           build/*.bin
           build/*.elf
+          build/Antonio-OFL.txt
           build/bootloader/bootloader.bin
           build/partition_table/partition-table.bin
           build/flasher_args.json
@@ -71,6 +75,7 @@ jobs:
         files: |
           build/*.bin
           build/*.elf
+          build/Antonio-OFL.txt
           build/bootloader/bootloader.bin
           build/partition_table/partition-table.bin
           build/flasher_args.json

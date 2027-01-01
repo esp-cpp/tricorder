@@ -6,6 +6,7 @@
 
 #include "lcars.hpp"
 
+#include "antonio.hpp"
 #include "display.hpp"
 #include "survey_scan.hpp"
 
@@ -31,7 +32,8 @@ constexpr Screen make_screen(espp::lcars::Theme theme = {}) {
                  .height = display::kHeight,
                  .pages = kPages,
                  .theme = theme,
-                 .navigation = false});
+                 .navigation = false,
+                 .font = antonio::kFont16});
 }
 /// @brief Copy this initial state when routing an input snapshot.
 inline constexpr auto kNavigation = make_screen();

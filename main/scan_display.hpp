@@ -10,9 +10,9 @@
 #include <cstring>
 #include <string_view>
 
+#include "antonio.hpp"
 #include "display.hpp"
 #include "navigation.hpp"
-#include "render2d_fonts.hpp"
 
 namespace scan {
 /// @brief Draw scan pages and the simulated transport sequence on both displays.
@@ -103,8 +103,8 @@ class ScanDisplay {
   }
 
   void text(int x, int y, std::string_view message, int ink) {
-    espp::render2d::widgets::Label{.at = {x, y}, .font = espp::render2d::kFont16}.draw(
-        canvas(), message, ink);
+    espp::render2d::widgets::Label{.at = {x, y}, .font = antonio::kFont16}.draw(canvas(), message,
+                                                                                ink);
   }
 
   template <typename Output, typename Compose> void present(Output &out, Compose &&compose) {

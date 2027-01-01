@@ -6,8 +6,8 @@
 #include <array>
 #include <string_view>
 
+#include "antonio.hpp"
 #include "display.hpp"
-#include "render2d_fonts.hpp"
 
 namespace scan::display {
 /// @brief A single readout, optionally split into large digits and a smaller unit.
@@ -20,26 +20,27 @@ public:
       , height_(height) {
     using namespace espp::render2d;
     const auto split = text.find(' ');
-    if (height >= kDigits48.height && split != std::string_view::npos && split > 0) {
+    if (height >= antonio::kDigits48.height && split != std::string_view::npos && split > 0) {
       const auto number = text.substr(0, split);
       auto unit = text.substr(split + 1);
       if (unit == "C")
         unit = "°C";
       else if (unit == "DBM")
         unit = "dBm";
-      const int x = kLeft + static_cast<int>(kDigits48.size_of(number).x()) + 8;
+      const int x = kLeft + static_cast<int>(antonio::kDigits48.size_of(number).x()) + 8;
       if ((unit == "°C" || unit == "dBm" || unit == "LX") &&
           number.find_first_not_of("0123456789+-.") == std::string_view::npos &&
           number.find_first_of("0123456789") != std::string_view::npos &&
-          x + kFont24.size_of(unit).x() <= kRight) {
-        font_ = &kDigits48;
+          x + antonio::kFont24.size_of(unit).x() <= kRight) {
+        font_ = &antonio::kDigits48;
         text_ = number;
         unit_ = unit;
         unit_x_ = x;
         return;
       }
     }
-    for (const auto *face : {&kFont32, &kFont24, &kFont16, &kSmallFont}) {
+    for (const auto *face :
+         {&antonio::kFont32, &antonio::kFont24, &antonio::kFont16, &kSmallFont}) {
       if (face->height <= height && face->size_of(text).x() <= kRight - kLeft) {
         font_ = face;
         return;
@@ -52,8 +53,10 @@ public:
   void draw(int row, std::array<uint16_t, kWidth> &pixels, uint16_t ink) const {
     draw_run(pixels, row, kLeft, (height_ - font_->height) / 2, *font_, text_, ink);
     if (!unit_.empty())
-      draw_run(pixels, row, unit_x_, (height_ - espp::render2d::kFont24.height) / 2 + 7,
-               espp::render2d::kFont24, unit_, ink);
+      draw_run(pixels, row, unit_x_,
+               (height_ - antonio::kDigits48.height) / 2 + antonio::kDigits48Baseline -
+                   antonio::kFont24Baseline,
+               antonio::kFont24, unit_, ink);
   }
 
 private:
@@ -82,6 +85,6 @@ private:
 
   std::string_view text_, unit_;
   int height_, unit_x_{};
-  const espp::render2d::Font *font_ = &espp::render2d::kFont16;
+  const espp::render2d::Font *font_ = &antonio::kFont16;
 };
 } // namespace scan::display

@@ -69,7 +69,10 @@ html = (sim / "console.html").read_text(encoding="utf8")
 html = html.replace('<html lang="en">', '<html lang="en" data-wasm>').replace('QEMU', 'WebAssembly')
 gallery = (sim / "web/boards.html").read_text(encoding="utf8")
 assert html.count("</details>") == 1
-html = html.replace("</details>", "</details>\n" + gallery)
+license_file = "Antonio-OFL.txt"
+shutil.copyfile(root / "fonts/antonio/OFL.txt", out / license_file)
+credit = f'<p><a href="{license_file}">Antonio font · SIL Open Font License 1.1</a></p>'
+html = html.replace("</details>", credit + "</details>\n" + gallery)
 shutil.copytree(sim / "web/boards", out / "boards", dirs_exist_ok=True)
 (out / "index.html").write_text(html, encoding="utf8")
 shutil.copyfile(sim / "web/adapter.mjs", out / "adapter.mjs")
