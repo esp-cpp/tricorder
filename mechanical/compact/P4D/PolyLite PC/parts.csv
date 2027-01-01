@@ -1,0 +1,21 @@
+bed,number,part,source,x,y,width,depth,height,supports
+00d P4D retention trial,1,P4D trial saddle,compact/P4D/print/P4D trial saddle.stl,63,117,49.0,15.0,14.0,0
+00d P4D retention trial,2,P4D pack section,compact/P4D/print/P4D pack section.stl,68,95,36.0,14.0,7.0,0
+00d P4D retention trial,3,P4D battery bridge,compact/P4D/print/P4D battery bridge.stl,64,78,47.0,10.2,5.2,0
+00d P4D retention trial,4,P4D trial gauge,compact/P4D/print/P4D trial gauge.stl,127,111,37.0,27.0,6.8,0
+00d P4D retention trial,5,P4D gauge dummy,compact/P4D/print/P4D gauge dummy.stl,133,82,25.7,20.3,1.6,0
+00d P4D retention trial,6,P4D gauge key L,compact/P4D/print/P4D gauge key L.stl,175,91,11.2,14.0,4.53,0
+00d P4D retention trial,7,P4D gauge key R,compact/P4D/print/P4D gauge key R.stl,175,114,11.2,14.0,4.53,0
+01 P4D body,1,P4D tray,compact/P4D/print/P4D tray.stl,27,42,76.2,123.81,26.0,1
+01 P4D body,2,P4 front,compact/P4C/print/P4 front.stl,145,42,76.2,111.98,33.25,1
+01 P4D body,3,P4 nose,compact/P4C/print/P4 nose.stl,145,166,76.2,27.2,18.03,0
+01 P4D body,4,P4 OLED bridge,compact/P4C/print/P4 OLED bridge.stl,24,183,39.5,4.6,4.33,0
+01 P4D body,5,P4 BH1750 bridge,compact/P4C/print/P4 BH1750 bridge.stl,89,183,23.25,4.32,2.2,0
+01 P4D body,6,P4 MAX98357A bridge,compact/P4C/print/P4 MAX98357A bridge.stl,42,16,27.74,7.95,2.2,0
+01 P4D body,7,P4 SHT31 bridge,compact/P4C/print/P4 SHT31 bridge.stl,81,14,26.44,4.32,2.2,0
+01 P4D body,8,P4 Speaker bridge,compact/P4C/print/P4 Speaker bridge.stl,163,12,23.82,13.06,2.2,0
+01 P4D body,9,P4D battery bridge 01,compact/P4D/print/P4D battery bridge.stl,119,48,10.2,47.0,5.2,0
+01 P4D body,10,P4D battery bridge 02,compact/P4D/print/P4D battery bridge.stl,119,109,10.2,47.0,5.2,0
+01 P4D body,11,P4D gauge key L,compact/P4D/print/P4D gauge key L.stl,120,168,11.2,14.0,4.53,0
+01 P4D body,12,P4D gauge key R,compact/P4D/print/P4D gauge key R.stl,120,188,11.2,14.0,4.53,0
+01 P4D body,13,P4D gauge dummy,compact/P4D/print/P4D gauge dummy.stl,115,9,25.7,20.3,1.6,0

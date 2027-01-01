@@ -1,0 +1,23 @@
+00:00.890  blend            | Read blend: ".\mechanical\compact\P4D\P4D.blend"
+CHECKED 7 axial paths x 121 steps
+CONFLICTS 0 []
+Terminations ['J6 lead 1', 'J6 lead 2', 'J6 lead 3', 'J6 lead 4', 'J7 lead 1', 'J7 lead 2']
+CHECKED 68 through hole tail envelopes, diameter 2.10 projection 2.0
+CONFLICTS 0 []
+CHECKED 165 hinge and live flex poses
+CONFLICTS 0 []
+P4D battery bridge contacts [(0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.025, 'P4D tray'), (0.325, 'P4 main gauge')]
+P4D battery bridge.001 contacts [(0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.025, 'P4D tray'), (0.325, 'P4 main gauge')]
+P4D gauge key L contacts [(0.375, 'P4D tray'), (0.375, 'Gauge'), (0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.025, 'P4D tray'), (0.325, 'P4 main gauge')]
+P4D gauge key R contacts [(0.375, 'Gauge'), (0.375, 'P4D tray'), (0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.025, 'P4D tray'), (0.325, 'P4 main gauge')]
+Gauge contacts [(0.375, 'P4D gauge key L'), (0.375, 'P4D gauge key R'), (0.425, 'P4D tray'), (0.425, 'P4D tray'), (0.025, 'P4D tray'), (0.325, 'P4D gauge key L')]
+P4 pack gauge contacts [(1.225, 'P4D battery bridge'), (1.225, 'P4D battery bridge'), (1.025, 'P4D tray'), (1.025, 'P4D tray'), (0.525, 'P4D tray'), (1.425, 'P4D battery bridge')]
+J6 lead 1 first <=0.5 (inf, 'none')
+J6 lead 2 first <=0.5 (inf, 'none')
+J6 lead 3 first <=0.5 (inf, 'none')
+J6 lead 4 first <=0.5 (inf, 'none')
+J7 lead 1 first <=0.5 (inf, 'none')
+J7 lead 2 first <=0.5 (inf, 'none')
+Blender 5.3.1 (hash 6dba84d904e6 built 2026-12-08 02:50:58)
+
+Blender quit
